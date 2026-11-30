@@ -561,14 +561,33 @@ export function PriceChart({
     {
       const seen = new Set<number>()
       const candleData: CandlestickData<Time>[] = []
+      // Median close guards against a single cross-pair spike wick collapsing the pane.
+      const closes = view
+        .map((c) => c.close)
+        .filter((v) => Number.isFinite(v))
+        .sort((a, b) => a - b)
+      const midClose = closes.length
+        ? closes[Math.floor(closes.length / 2)]!
+        : null
       for (const c of view) {
         if (!Number.isFinite(c.time) || seen.has(c.time)) continue
         seen.add(c.time)
+        let high = Math.max(c.open, c.high, c.close)
+        let low = Math.min(c.open, c.low, c.close)
+        if (
+          midClose != null &&
+          midClose > 0 &&
+          (Math.abs(high - midClose) / midClose > 0.04 ||
+            Math.abs(low - midClose) / midClose > 0.04)
+        ) {
+          high = Math.max(c.open, c.close)
+          low = Math.min(c.open, c.close)
+        }
         candleData.push({
           time: c.time as UTCTimestamp,
           open: c.open,
-          high: Math.max(c.open, c.high, c.close),
-          low: Math.min(c.open, c.low, c.close),
+          high,
+          low,
           close: c.close,
         })
       }

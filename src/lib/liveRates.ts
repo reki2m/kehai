@@ -468,6 +468,10 @@ export function applyLiveTick(
   timeframe: Timeframe,
 ): Candle[] {
   if (!candles.length || !Number.isFinite(price)) return candles
+  // Ignore a tick from the previous pair still in flight after a switch.
+  if (!tipPriceCompatible(candles[candles.length - 1]!.close, price)) {
+    return candles
+  }
   const step = tfSeconds(timeframe)
   const now = Math.floor(Date.now() / 1000)
   const barTime = alignBarTime(now, step)
@@ -643,9 +647,20 @@ export function mergeRemoteCandles(
   return out.slice(-360)
 }
 
+/** Live tip is only valid when it sits near the bar's own price (blocks cross-pair spikes). */
+function tipPriceCompatible(barClose: number, livePrice: number): boolean {
+  if (!Number.isFinite(barClose) || !Number.isFinite(livePrice) || barClose === 0) {
+    return false
+  }
+  const rel = Math.abs(livePrice - barClose) / Math.abs(barClose)
+  // FX pairs differ by orders of magnitude (EURUSD ~1.1 vs USDJPY ~160).
+  return rel <= 0.02
+}
+
 /**
  * Never let a remote/archive refresh rewind the tip behind what the user
  * already sees (or strip the live quote off the forming bar).
+ * Rejects live prices / prev tips that look like another instrument.
  */
 export function preserveLiveTip(
   prev: Candle[],
@@ -653,20 +668,39 @@ export function preserveLiveTip(
   livePrice: number | null | undefined,
 ): Candle[] {
   if (!next.length) return next
+  const safeLive =
+    livePrice != null &&
+    Number.isFinite(livePrice) &&
+    tipPriceCompatible(next[next.length - 1]!.close, livePrice)
+      ? livePrice
+      : null
+
   if (!prev.length) {
-    if (livePrice == null || !Number.isFinite(livePrice)) return next
+    if (safeLive == null) return next
     const tip = { ...next[next.length - 1]! }
-    tip.close = livePrice
-    tip.high = Math.max(tip.high, livePrice)
-    tip.low = Math.min(tip.low, livePrice)
+    tip.close = safeLive
+    tip.high = Math.max(tip.high, safeLive)
+    tip.low = Math.min(tip.low, safeLive)
     return [...next.slice(0, -1), tip]
   }
   const p = prev[prev.length - 1]!
   const n = next[next.length - 1]!
+  // Previous tip from another pair (or wild gap) — ignore it entirely.
+  if (!tipPriceCompatible(n.close, p.close)) {
+    if (safeLive == null) return next
+    return [
+      ...next.slice(0, -1),
+      {
+        ...n,
+        close: safeLive,
+        high: Math.max(n.high, safeLive),
+        low: Math.min(n.low, safeLive),
+      },
+    ]
+  }
   if (p.time > n.time) {
     const base = next.filter((c) => c.time < p.time)
-    const close =
-      livePrice != null && Number.isFinite(livePrice) ? livePrice : p.close
+    const close = safeLive != null ? safeLive : p.close
     base.push({
       ...p,
       close,
@@ -676,8 +710,7 @@ export function preserveLiveTip(
     return base
   }
   if (p.time === n.time) {
-    const close =
-      livePrice != null && Number.isFinite(livePrice) ? livePrice : n.close
+    const close = safeLive != null ? safeLive : n.close
     return [
       ...next.slice(0, -1),
       {

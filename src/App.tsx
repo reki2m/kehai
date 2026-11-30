@@ -346,24 +346,31 @@ export default function App() {
           setCandles((prev) => {
             const step =
               TIMEFRAMES.find((t) => t.id === timeframe)?.seconds ?? 60
-            const tip =
-              initial || prev.length < 30
-                ? sanitizeCandles(live.candles, step)
-                : mergeRemoteCandles(
-                    live.candles,
-                    prev.length > archive.length
-                      ? prev.slice(-Math.max(400, live.candles.length + 50))
-                      : prev,
-                    timeframe,
-                    livePriceRef.current,
-                  )
+            // Fresh pair/tf load: never merge with previous pair's bars.
+            if (initial || prev.length < 30) {
+              const tip = sanitizeCandles(live.candles, step)
+              const merged = archive.length
+                ? mergeArchiveCandles(archive, tip, step)
+                : tip
+              return preserveLiveTip([], merged, live.lastPrice)
+            }
+            const tip = mergeRemoteCandles(
+              live.candles,
+              prev.length > archive.length
+                ? prev.slice(-Math.max(400, live.candles.length + 50))
+                : prev,
+              timeframe,
+              livePriceRef.current,
+            )
             const merged = archive.length
               ? mergeArchiveCandles(archive, tip, step)
               : tip
             return preserveLiveTip(prev, merged, livePriceRef.current)
           })
-          if (live.lastPrice != null && livePriceRef.current == null) {
-            setLivePrice(live.lastPrice)
+          if (live.lastPrice != null) {
+            if (initial || livePriceRef.current == null) {
+              setLivePrice(live.lastPrice)
+            }
           }
           if (initial) {
             setLiveSource(live.source)
@@ -407,7 +414,7 @@ export default function App() {
     }
   }, [pairId, timeframe, pair])
 
-  // ペア変更時は急変検知・価格履歴をリセット（1分20p / 10分50p）
+  // ペア変更時は足・価格・急変検知を全部捨てる（前銘柄の tip マージで長いヒゲが付くのを防ぐ）
   useEffect(() => {
     shockRef.current = new ShockDetector({
       pip: pair.pip,
@@ -418,12 +425,15 @@ export default function App() {
     })
     priceHistRef.current = []
     lastFiveSpoken.current = null
+    livePriceRef.current = null
+    setCandles([])
+    setLivePrice(null)
     setShockReport(null)
     setLiveBid(null)
     setLiveAsk(null)
     setLastQuoteAtMs(null)
     staleAnnounced.current = false
-  }, [pairId, pair.pip])
+  }, [pairId, timeframe, pair.pip])
 
   // ライブ価格を履歴に積む（変動読み上げ用・最大12分）
   useEffect(() => {
