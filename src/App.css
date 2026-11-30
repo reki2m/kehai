@@ -515,22 +515,45 @@
   font-size: clamp(1.05rem, 1.6vw, 1.35rem);
 }
 
-.rq-age-line {
+.rq-bar-sec-line {
   display: flex;
   flex-wrap: wrap;
   align-items: baseline;
-  gap: 0.45rem;
-  margin-top: 0.1rem;
+  gap: 0.55rem;
   font-family: var(--font-mono);
   font-variant-numeric: tabular-nums;
-  font-size: 0.72rem;
-  letter-spacing: 0.04em;
+  font-size: clamp(1.05rem, 1.5vw, 1.35rem);
+  font-weight: 700;
+  color: var(--text);
+  line-height: 1.1;
+}
+
+.rq-bar-sec-total {
+  font-size: 0.72em;
+  font-weight: 600;
   color: var(--muted);
 }
 
-.rq-age-sec {
-  color: var(--text);
-  font-weight: 600;
+.rq-bar-sec-line em {
+  font-style: normal;
+  font-size: 0.72rem;
+  font-weight: 500;
+  color: var(--muted);
+  letter-spacing: 0.04em;
+}
+
+.rq-bar-sec-track {
+  margin-top: 0.28rem;
+  height: 3px;
+  border-radius: 999px;
+  background: rgba(148, 163, 184, 0.22);
+  overflow: hidden;
+}
+
+.rq-bar-sec-track > i {
+  display: block;
+  height: 100%;
+  background: linear-gradient(90deg, #5eead4, #e8c47c);
 }
 
 .entry-pick-backdrop {

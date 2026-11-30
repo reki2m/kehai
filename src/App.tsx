@@ -540,9 +540,9 @@ export default function App() {
     }
   }, [])
 
-  // Tick age display + stale escalation without waiting for the next quote.
+  // 1s tick: M1 bar second counter under rates + quote freshness.
   useEffect(() => {
-    const id = window.setInterval(() => setFreshClock(Date.now()), 2000)
+    const id = window.setInterval(() => setFreshClock(Date.now()), 1000)
     return () => window.clearInterval(id)
   }, [])
 
@@ -2160,20 +2160,13 @@ export default function App() {
               ask={ask}
               openLabel={inPosition ? stats.open?.side : null}
               openPips={inPosition ? openPips : null}
-              ageSec={freshness.quoteAgeSec}
-              clockJst={
-                lastQuoteAtMs != null
-                  ? (() => {
-                      const p = toJstParts(Math.floor(lastQuoteAtMs / 1000))
-                      return `${p.h}:${p.min}:${p.sec}`
-                    })()
-                  : last
-                    ? (() => {
-                        const p = toJstParts(last.time)
-                        return `${p.h}:${p.min}:${p.sec}`
-                      })()
-                    : null
+              barSeconds={
+                TIMEFRAMES.find((t) => t.id === timeframe)?.seconds ?? 60
               }
+              barElapsedSec={Math.floor(
+                (freshClock / 1000) %
+                  (TIMEFRAMES.find((t) => t.id === timeframe)?.seconds ?? 60),
+              )}
             />
             {openLevels && (
               <div className="rate-levels" aria-label="利確とロスカット">
