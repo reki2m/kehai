@@ -549,15 +549,18 @@ export default function App() {
     setDeskAnomaly(a)
     if (anomalySpokenIdRef.current !== a.id) {
       anomalySpokenIdRef.current = a.id
-      announceAnomalyPanel({
-        pairLabel: a.pairLabel,
-        direction: a.dir,
-        label: a.label,
-        pips: a.movePct ?? a.pips,
-        summary: a.cause.summary,
-        confidence: a.cause.confidence,
-        kind: a.kind,
-      })
+      // 介入警戒はフック側でサイレン＋読み上げ済み
+      if (a.label !== '介入警戒') {
+        announceAnomalyPanel({
+          pairLabel: a.pairLabel,
+          direction: a.dir,
+          label: a.label,
+          pips: a.movePct ?? a.pips,
+          summary: a.cause.summary,
+          confidence: a.cause.confidence,
+          kind: a.kind,
+        })
+      }
     }
     if (a.pairId === pairId) {
       setShockReport({

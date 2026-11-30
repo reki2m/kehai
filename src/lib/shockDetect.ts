@@ -17,6 +17,10 @@ export interface ShockRule {
   label: string
   /** ルール単位のクールダウン秒 */
   cooldownSec?: number
+  /** If set, only fire for this direction (e.g. intervention = DOWN). */
+  directionOnly?: 'UP' | 'DOWN'
+  /** Optional tag for special handlers (e.g. intervention). */
+  tag?: string
 }
 
 export interface ShockHit {
@@ -26,6 +30,7 @@ export interface ShockHit {
   label: string
   price: number
   thresholdPips: number
+  tag?: string
 }
 
 export interface ShockDetectorOptions {
@@ -64,8 +69,13 @@ export class ShockDetector {
     while (this.samples.length && this.samples[0].t < cut) this.samples.shift()
     if (this.samples.length < 2) return null
 
-    // 短い窓から評価（1分を10分より優先）
-    const ordered = [...this.rules].sort((a, b) => a.windowSec - b.windowSec)
+    // 介入警戒など tag 付きを優先し、同列なら短い窓から評価
+    const ordered = [...this.rules].sort((a, b) => {
+      const at = a.tag ? 0 : 1
+      const bt = b.tag ? 0 : 1
+      if (at !== bt) return at - bt
+      return a.windowSec - b.windowSec
+    })
     for (const rule of ordered) {
       const key = `${rule.windowSec}:${rule.thresholdPips}`
       const cool = (rule.cooldownSec ?? 60) * 1000
@@ -93,6 +103,7 @@ export class ShockDetector {
       if (rangePips < rule.thresholdPips) continue
 
       const direction: 'UP' | 'DOWN' = hiT >= loT ? 'UP' : 'DOWN'
+      if (rule.directionOnly && direction !== rule.directionOnly) continue
       this.lastAlertAt.set(key, now)
       return {
         direction,
@@ -101,6 +112,7 @@ export class ShockDetector {
         label: rule.label,
         price,
         thresholdPips: rule.thresholdPips,
+        tag: rule.tag,
       }
     }
     return null

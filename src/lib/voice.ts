@@ -590,6 +590,72 @@ function playAlertBeep(importance: number): void {
   }
 }
 
+/** 介入警戒：長めのサイレン（下落専用） */
+export function playInterventionSiren(): void {
+  if (!unlocked || !shockAlertOn) return
+  try {
+    const Ctx =
+      window.AudioContext ||
+      (window as unknown as { webkitAudioContext: typeof AudioContext })
+        .webkitAudioContext
+    const ctx = new Ctx()
+    void ctx.resume()
+    const now = ctx.currentTime
+    // Alternating high/low wail ~1.6s
+    const steps = [
+      { f: 880, d: 0.18 },
+      { f: 1175, d: 0.18 },
+      { f: 780, d: 0.18 },
+      { f: 1320, d: 0.2 },
+      { f: 700, d: 0.18 },
+      { f: 1480, d: 0.22 },
+      { f: 660, d: 0.2 },
+      { f: 990, d: 0.22 },
+    ]
+    let t = now
+    for (const s of steps) {
+      const osc = ctx.createOscillator()
+      const gain = ctx.createGain()
+      osc.type = 'sawtooth'
+      osc.frequency.setValueAtTime(s.f, t)
+      gain.gain.setValueAtTime(0.0001, t)
+      gain.gain.exponentialRampToValueAtTime(beepGain(0.28), t + 0.03)
+      gain.gain.exponentialRampToValueAtTime(0.0001, t + s.d)
+      osc.connect(gain)
+      gain.connect(ctx.destination)
+      osc.start(t)
+      osc.stop(t + s.d + 0.02)
+      t += s.d * 0.92
+    }
+  } catch {
+    /* ignore */
+  }
+}
+
+/** ドル円急落 → 介入警戒（サイレン＋複数回読み上げ） */
+export function announceInterventionWatch(opts: {
+  pips: number
+  label: string
+}): void {
+  if (!shockAlertOn) return
+  playInterventionSiren()
+  if (!unlocked) return
+  const line = `介入警戒。ドル円が${opts.label}で約${opts.pips.toFixed(0)}ピプス下落。介入警戒。`
+  for (let i = 0; i < 3; i++) {
+    speak(line, { force: true, priority: 0, interrupt: i === 0 })
+  }
+  if (typeof Notification !== 'undefined' && Notification.permission === 'granted') {
+    try {
+      new Notification('KEHAI · 介入警戒', {
+        body: `USDJPY ${opts.label} −${opts.pips.toFixed(0)}p`,
+        tag: 'intervention',
+      })
+    } catch {
+      /* ignore */
+    }
+  }
+}
+
 /** 急変専用：短く強いサイレン風ビープ（上下で音色を変える） */
 export function playShockBeep(direction: 'UP' | 'DOWN'): void {
   if (!unlocked || !shockAlertOn) return
