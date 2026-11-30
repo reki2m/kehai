@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import {
   brokerSpreadPips,
+  deskBoardSpreadPips,
   estimateSpreadPips,
   isGmoPrincipalHours,
 } from './filters'
@@ -27,5 +28,13 @@ describe('GMO pair spreads', () => {
   it('estimateSpreadPips is pair-aware', () => {
     expect(estimateSpreadPips(PRINCIPAL, 2, 'USDJPY')).toBe(0.2)
     expect(estimateSpreadPips(PRINCIPAL, 2, 'EURJPY')).toBe(0.4)
+  })
+
+  it('desk board always uses principal 既定 (not off-hours widen)', () => {
+    expect(deskBoardSpreadPips('USDJPY')).toBe(0.2)
+    expect(deskBoardSpreadPips('EURJPY')).toBe(0.4)
+    expect(deskBoardSpreadPips('AUDJPY')).toBe(0.5)
+    expect(deskBoardSpreadPips('GBPJPY')).toBe(0.9)
+    expect(deskBoardSpreadPips('EURUSD')).toBe(0.3)
   })
 })

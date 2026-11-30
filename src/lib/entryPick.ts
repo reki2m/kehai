@@ -14,7 +14,7 @@ import {
   DESK_PACE_SOFT_CAP,
   DESK_PACE_TARGET,
 } from './deskCore'
-import { brokerSpreadPips } from './filters'
+import { deskBoardSpreadPips } from './filters'
 import { getPair, type PairId } from './pairs'
 
 export { DESK_PACE_PER_PAIR, DESK_PACE_SOFT_CAP, DESK_PACE_TARGET }
@@ -99,7 +99,7 @@ function expectedFromMid(
 ): number | null {
   if (mid == null || !Number.isFinite(mid)) return null
   const pair = getPair(pairId)
-  const spread = brokerSpreadPips(pairId)
+  const spread = deskBoardSpreadPips(pairId)
   const half = (spread * pair.pip) / 2
   return side === 'BUY' ? mid + half : mid - half
 }

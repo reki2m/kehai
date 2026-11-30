@@ -150,6 +150,15 @@ export function brokerSpreadPips(
 }
 
 /**
+ * Desk board 既定スプレッド（通常帯表）。
+ * 左上 Bid/Ask・建値は時間帯で広げず、GMOクリック証券の標準スプレッドを使う。
+ * 時間帯コスト見積もりは brokerSpreadPips を使う。
+ */
+export function deskBoardSpreadPips(pairId: PairId = 'USDJPY'): number {
+  return GMO_SPREAD_PRINCIPAL[pairId] ?? 0.8
+}
+
+/**
  * Estimated FX spread in pips — GMO reference by pair + hours.
  * News blackouts gate entry separately.
  */

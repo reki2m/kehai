@@ -939,11 +939,11 @@ export default function App() {
   const ask = Number.isFinite(askNum) ? askNum.toFixed(pair.digits) : '—'
   const midText = Number.isFinite(mid) ? mid.toFixed(pair.digits) : '—'
   const spreadLabel =
-    pairId === 'USDJPY' && liveSpread != null && liveSpread <= 0.21
-      ? '0.2p固定（ドル円）'
+    pairId === 'USDJPY'
+      ? '0.2p GMO既定（ドル円）'
       : liveSpread != null
-        ? `${liveSpread.toFixed(1)}p（GMO想定）`
-        : 'GMO想定'
+        ? `${liveSpread.toFixed(1)}p GMO既定`
+        : 'GMO既定'
 
   // Optional real broker board via local proxy (never embed API secrets).
   useEffect(() => {

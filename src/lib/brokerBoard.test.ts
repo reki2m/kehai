@@ -24,15 +24,31 @@ describe('brokerBoard', () => {
     )
   })
 
-  it('prefers valid broker tick', () => {
+  it('rejects wide non-GMO broker ticks and keeps 既定 0.2', () => {
     const q = resolveBrokerBoard({
       mid: 150,
       pip: 0.01,
       broker: { bid: 149.99, ask: 150.01 },
       pairId: 'USDJPY',
     })
+    expect(q.source).toBe('synthetic')
+    expect(q.spreadPips).toBe(0.2)
+  })
+
+  it('accepts broker tick near GMO principal', () => {
+    const q = resolveBrokerBoard({
+      mid: 150,
+      pip: 0.01,
+      broker: { bid: 149.999, ask: 150.001 },
+      pairId: 'USDJPY',
+    })
     expect(q.source).toBe('broker')
-    expect(q.spreadPips).toBe(2)
+    expect(q.spreadPips).toBeCloseTo(0.2, 5)
+  })
+
+  it('keeps desk 0.2 even in off-hours timestamps', () => {
+    const off = Date.UTC(2026, 5, 10, 20, 0, 0)
+    expect(syntheticBoard(150, 0.01, off, 'USDJPY').spreadPips).toBe(0.2)
   })
 
   it('falls back when broker tick inverted', () => {
