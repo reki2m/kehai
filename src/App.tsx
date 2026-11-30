@@ -1782,6 +1782,10 @@ export default function App() {
                     rank && rank.atrPips > 0
                       ? ` · ATR ${rank.atrPips.toFixed(1)}`
                       : ''
+                  const riskTag =
+                    rank && !rank.error && rank.atrPips > 0
+                      ? ` · SL${rank.slPips}/TP${rank.tpPips}`
+                      : ''
                   const scoreTag =
                     rank && !rank.error
                       ? ` · 取${rank.pickScore.toFixed(0)}`
@@ -1790,6 +1794,7 @@ export default function App() {
                     <option key={p.id} value={p.id}>
                       {p.label}
                       {atrTag}
+                      {riskTag}
                       {scoreTag}
                       {volBestId === p.id ? ' ★' : ''}
                     </option>

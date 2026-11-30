@@ -1,7 +1,9 @@
 import { describe, expect, it } from 'vitest'
 import {
   DESK_CORE_IDS,
+  deskRiskFromAtr,
   isDeskCorePair,
+  levelsFromRisk,
   scoreDeskPick,
 } from './deskCore'
 import type { SimpleSignal } from './simpleSignal'
@@ -94,6 +96,16 @@ describe('deskCore', () => {
       2.2,
     )
     expect(buy).toBeGreaterThan(wait)
+  })
+
+  it('maps each pair ATR to live SL/TP when vola is on', () => {
+    expect(deskRiskFromAtr(0)).toEqual({ sl: 12, tp: 24 })
+    expect(deskRiskFromAtr(2.0)).toEqual({ sl: 12, tp: 24 })
+    expect(deskRiskFromAtr(1.1).sl).toBe(8)
+    expect(deskRiskFromAtr(2.87).sl).toBe(16)
+    const lv = levelsFromRisk('USDJPY', 150, 12, 24, true)
+    expect(lv.stopPrice).toBeCloseTo(149.88, 5)
+    expect(lv.takeProfitPrice).toBeCloseTo(150.24, 5)
   })
 
   it('penalizes thin ATR under Peak floor', () => {

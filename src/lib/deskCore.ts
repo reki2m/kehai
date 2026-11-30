@@ -7,7 +7,12 @@ import { atr } from './indicators'
 import { fetchLiveCandles } from './liveRates'
 import type { Candle } from './marketData'
 import { getPair, type PairId } from './pairs'
-import { evaluateSimple, SIMPLE, type SimpleSignal } from './simpleSignal'
+import {
+  atrRiskPips,
+  evaluateSimple,
+  SIMPLE,
+  type SimpleSignal,
+} from './simpleSignal'
 import type { PeakPolicy } from './traderBrain'
 import type { FxSession } from './apex'
 
@@ -75,6 +80,35 @@ function lastAtrPips(pairId: PairId, candles: Candle[]): number {
   const series = atr(candles, 14)
   if (!series.length) return 0
   return series[series.length - 1]!.value / pair.pip
+}
+
+/** Provisional SL/TP prices from a reference mid when GO entry is absent. */
+export function levelsFromRisk(
+  pairId: PairId,
+  ref: number,
+  slPips: number,
+  tpPips: number,
+  long: boolean,
+): { stopPrice: number; takeProfitPrice: number } {
+  const pip = getPair(pairId).pip
+  return {
+    stopPrice: long ? ref - slPips * pip : ref + slPips * pip,
+    takeProfitPrice: long ? ref + tpPips * pip : ref - tpPips * pip,
+  }
+}
+
+/**
+ * When ATR (vola) is live, always map to desk SL/TP — never leave fixed 12/24
+ * just because the row is WAIT / READY without a GO fill yet.
+ */
+export function deskRiskFromAtr(
+  atrPips: number,
+  refSl?: number,
+): { sl: number; tp: number } {
+  if (!(atrPips > 0)) {
+    return { sl: SIMPLE.slPips, tp: SIMPLE.tpPips }
+  }
+  return atrRiskPips(atrPips, 'honmei', refSl ?? SIMPLE.slPips)
 }
 
 /** Score how actionable a Peak readout is right now. */
@@ -168,6 +202,27 @@ export async function rankDeskPicks(
           softAvoid.has(id),
         )
         const lastBar = window[window.length - 1]
+        const mid = lastBar?.close ?? null
+        // Vola on → always recompute this pair's SL/TP from its own ATR.
+        const risk = deskRiskFromAtr(atrPips, policy?.slPips ?? SIMPLE.slPips)
+        const slPips = atrPips > 0 ? risk.sl : sig.slPips
+        const tpPips = atrPips > 0 ? risk.tp : sig.tpPips
+        const longBias =
+          sig.action === 'BUY' ||
+          sig.action === 'READY_BUY' ||
+          sig.progress.leading === 'BUY' ||
+          (sig.action !== 'SELL' &&
+            sig.action !== 'READY_SELL' &&
+            sig.progress.leading !== 'SELL')
+        const refPx = sig.entryPrice ?? mid
+        let stopPrice = sig.stopPrice
+        let takeProfitPrice = sig.takeProfitPrice
+        if (atrPips > 0 && refPx != null) {
+          const lv = levelsFromRisk(id, refPx, slPips, tpPips, longBias)
+          // Prefer live ATR distances even if signal had stale fixed levels.
+          stopPrice = lv.stopPrice
+          takeProfitPrice = lv.takeProfitPrice
+        }
         return {
           pairId: id,
           label: pair.label,
@@ -182,14 +237,14 @@ export async function rankDeskPicks(
           pickScore,
           bars: window.length,
           source: live.source,
-          mid: lastBar?.close ?? null,
+          mid,
           session: sig.session,
           sessionLabel: sig.sessionLabel,
-          slPips: sig.slPips,
-          tpPips: sig.tpPips,
+          slPips,
+          tpPips,
           entryPrice: sig.entryPrice,
-          stopPrice: sig.stopPrice,
-          takeProfitPrice: sig.takeProfitPrice,
+          stopPrice,
+          takeProfitPrice,
           grade: sig.grade,
         } satisfies DeskPickRow
       } catch (e) {

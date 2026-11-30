@@ -23,7 +23,7 @@ function fmt(pairId: PairId, n: number | null | undefined): string {
 
 /**
  * Advisory rank for the five desk FX pairs.
- * Each pair uses the same Peak SL12/TP24 as USDJPY; GO rows show prices.
+ * Each pair keeps its own ATR-scaled SL/TP whenever vola is live.
  */
 export function DeskPicksPanel({
   rows,
@@ -39,7 +39,7 @@ export function DeskPicksPanel({
         <p className="desk-picks-lead">
           {loading && rows.length === 0
             ? 'スキャン中…'
-            : `SL/TPはATR連動（基準12/24）· ATR≥${SIMPLE.minAtrPips}`}
+            : `ボラ(ATR)が出たら銘柄ごとにSL/TPを常時計算（基準ATR2→12/24）· 床≥${SIMPLE.minAtrPips}`}
         </p>
       </div>
       <ol className="desk-picks-list">
@@ -47,6 +47,7 @@ export function DeskPicksPanel({
           const recommended = bestId === row.pairId
           const active = activeId === row.pairId
           const isGo = row.action === 'BUY' || row.action === 'SELL'
+          const hasVola = !row.error && row.atrPips > 0
           return (
             <li key={row.pairId}>
               <button
@@ -67,11 +68,14 @@ export function DeskPicksPanel({
                 <span className="desk-pick-score" title={row.error ?? row.reason}>
                   {row.error
                     ? '—'
-                    : `SL${row.slPips}/TP${row.tpPips} · ATR${row.atrPips > 0 ? row.atrPips.toFixed(0) : '—'}`}
+                    : hasVola
+                      ? `SL${row.slPips}/TP${row.tpPips} · ATR${row.atrPips.toFixed(1)}`
+                      : `SL/TP待ち · ATR—`}
                 </span>
-                {isGo && !row.error && (
+                {hasVola && (
                   <span className="desk-pick-levels">
-                    建値 {fmt(row.pairId, row.entryPrice ?? row.mid)}
+                    {isGo ? '建値' : '基準'}{' '}
+                    {fmt(row.pairId, row.entryPrice ?? row.mid)}
                     {' · '}
                     利確 {fmt(row.pairId, row.takeProfitPrice)}(+{row.tpPips}p)
                     {' · '}

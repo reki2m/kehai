@@ -299,6 +299,11 @@ export function evaluateSimple(
     pauseReason: policy?.pauseReason ?? null,
   }
 
+  // ATR first — even paused/disabled paths keep live per-pair SL/TP when vola is on.
+  const atrValEarly = last(atr(candles, 14))?.value ?? 0
+  const atrPipsEarly = atrValEarly > 0 ? atrValEarly / pip : 0
+  const riskEarly = atrRiskPips(atrPipsEarly, 'honmei', cfg.slPips)
+
   const empty = (
     partial: Partial<SimpleSignal> &
       Pick<SimpleSignal, 'action' | 'label' | 'reason'>,
@@ -306,10 +311,10 @@ export function evaluateSimple(
     session: null,
     sessionLabel: null,
     spreadPips: 0,
-    stopDistance: cfg.slPips * pip,
-    takeProfitDistance: cfg.tpPips * pip,
-    slPips: cfg.slPips,
-    tpPips: cfg.tpPips,
+    stopDistance: riskEarly.sl * pip,
+    takeProfitDistance: riskEarly.tp * pip,
+    slPips: riskEarly.sl,
+    tpPips: riskEarly.tp,
     utFlip: false,
     sslSide: 'flat',
     filtersOk: false,
@@ -402,8 +407,7 @@ export function evaluateSimple(
   const requireEma = profile?.requireEma ?? false
   const maxSpread = profile?.maxSpread ?? 0.45
 
-  const atrVal = last(atr(candles, 14))?.value ?? 0
-  const atrPips = atrVal > 0 ? atrVal / pip : 0
+  const atrPips = atrPipsEarly
   const spreadPips =
     pair && pair.kind !== 'fx'
       ? Math.min(maxSpread, 0.4)
