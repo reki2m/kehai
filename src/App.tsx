@@ -158,6 +158,13 @@ import {
   speakRate,
   unlockAudio,
 } from './lib/voice'
+import {
+  getDiscordPrefs,
+  notifyDiscordGo,
+  notifyDiscordReady,
+  setDiscordOn,
+  setDiscordWebhook,
+} from './lib/discordNotify'
 import './App.css'
 
 const OVERLAYS: { id: OverlayId; label: string }[] = [
@@ -206,6 +213,9 @@ export default function App() {
   const [newsVoice, setNewsVoice] = useState(true)
   const [shockAlert, setShockAlert] = useState(true)
   const [volume, setVolume] = useState(() => getVoicePrefs().voiceVolume)
+  const [discordOn, setDiscordOnState] = useState(
+    () => getDiscordPrefs().on && getDiscordPrefs().configured,
+  )
   const [briefSpeaking, setBriefSpeaking] = useState(false)
   const [shockReport, setShockReport] = useState<{
     dir: 'UP' | 'DOWN'
@@ -1218,47 +1228,95 @@ export default function App() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [openPips, stats.open?.id, voiceOn, slipInput, lastCandleTime])
 
-  // Entry / READY alerts on signal change
+  // Entry / READY alerts on signal change (voice + Discord)
   useEffect(() => {
-    if (!last || !voiceOn) return
+    if (!last || inPosition) return
     const bar = last.time
-    if (!inPosition && (raw.action === 'BUY' || raw.action === 'SELL')) {
+    if (raw.action === 'BUY' || raw.action === 'SELL') {
       const key = `${bar}-${raw.action}`
       if (lastEntryKey.current !== key) {
         lastEntryKey.current = key
-        announceEntry(raw.action === 'BUY' ? 'LONG' : 'SHORT', midText, {
-          sl: raw.slPips,
-          tp: raw.tpPips,
-          unit: unitLabel(pair),
-          session: raw.sessionLabel ?? undefined,
+        const side = raw.action === 'BUY' ? 'BUY' : 'SELL'
+        if (voiceOn) {
+          announceEntry(side === 'BUY' ? 'LONG' : 'SHORT', midText, {
+            sl: raw.slPips,
+            tp: raw.tpPips,
+            unit: unitLabel(pair),
+            session: raw.sessionLabel ?? undefined,
+            grade: raw.grade,
+            prime: raw.prime,
+          })
+        }
+        void notifyDiscordGo({
+          pairLabel: pair.label,
+          side,
+          price: midText,
+          bid,
+          ask,
+          slPips: raw.slPips,
+          tpPips: raw.tpPips,
+          stopPrice: raw.stopPrice,
+          takeProfitPrice: raw.takeProfitPrice,
+          digits: pair.digits,
           grade: raw.grade,
+          quality: raw.quality,
           prime: raw.prime,
+          sizeHint: raw.sizeHint,
+          sessionLabel: raw.sessionLabel,
+          reason: raw.reason,
         })
       }
       return
     }
-    if (
-      !inPosition &&
-      (raw.action === 'READY_BUY' || raw.action === 'READY_SELL')
-    ) {
+    if (raw.action === 'READY_BUY' || raw.action === 'READY_SELL') {
       const side = raw.action === 'READY_BUY' ? 'BUY' : 'SELL'
       const key = `${side}-${Math.floor(bar / 180)}`
       if (lastReadyKey.current !== key) {
         lastReadyKey.current = key
-        announceReady(side, raw.trailDistancePips, raw.entryPrice, pair.digits)
+        if (voiceOn) {
+          announceReady(side, raw.trailDistancePips, raw.entryPrice, pair.digits)
+        }
+        const sideProg = side === 'BUY' ? raw.progress.buy : raw.progress.sell
+        void notifyDiscordReady({
+          pairLabel: pair.label,
+          side,
+          mid: midText,
+          bid,
+          ask,
+          entryPrice: raw.entryPrice,
+          trailPips: raw.trailDistancePips,
+          digits: pair.digits,
+          slPips: raw.slPips,
+          tpPips: raw.tpPips,
+          grade: raw.grade,
+          quality: raw.quality,
+          progressPct: sideProg.pct,
+          missing: sideProg.missing,
+          sessionLabel: raw.sessionLabel,
+          reason: raw.reason,
+        })
       }
     }
   }, [
     last,
     midText,
+    bid,
+    ask,
     raw.action,
     raw.entryPrice,
     raw.grade,
     raw.prime,
+    raw.quality,
+    raw.sizeHint,
     raw.slPips,
     raw.tpPips,
+    raw.stopPrice,
+    raw.takeProfitPrice,
     raw.sessionLabel,
     raw.trailDistancePips,
+    raw.reason,
+    raw.progress.buy,
+    raw.progress.sell,
     pair,
     voiceOn,
     inPosition,
@@ -1792,6 +1850,62 @@ export default function App() {
                 </label>
               </>
             )}
+            <button
+              type="button"
+              className={`voice-btn ${discordOn ? 'active' : ''}`}
+              title={
+                discordOn
+                  ? 'Discord通知オン（右クリックでWebhook再設定）'
+                  : 'Discord通知（READY数値・GO）。未設定ならURL入力'
+              }
+              onClick={() => {
+                const prefs = getDiscordPrefs()
+                if (!prefs.configured) {
+                  const next = window.prompt(
+                    'Discord Webhook URL（discord.com/api/webhooks/…）',
+                    '',
+                  )
+                  if (next == null) return
+                  const trimmed = next.trim()
+                  if (
+                    !trimmed ||
+                    !/^https:\/\/discord(?:app)?\.com\/api\/webhooks\//i.test(
+                      trimmed,
+                    )
+                  ) {
+                    window.alert('Webhook URL の形式が違います')
+                    return
+                  }
+                  setDiscordWebhook(trimmed)
+                  setDiscordOn(true)
+                  setDiscordOnState(true)
+                  return
+                }
+                const n = !discordOn
+                setDiscordOn(n)
+                setDiscordOnState(n)
+              }}
+              onContextMenu={(e) => {
+                e.preventDefault()
+                const cur = getDiscordPrefs().webhook
+                const next = window.prompt(
+                  'Discord Webhook URL（空で削除）',
+                  cur,
+                )
+                if (next == null) return
+                const trimmed = next.trim()
+                setDiscordWebhook(trimmed)
+                if (!trimmed) {
+                  setDiscordOn(false)
+                  setDiscordOnState(false)
+                } else {
+                  setDiscordOn(true)
+                  setDiscordOnState(true)
+                }
+              }}
+            >
+              DC
+            </button>
           </div>
           </div>
           <div className="head-clock" title="日本時間">
