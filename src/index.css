@@ -31,6 +31,13 @@ body,
   height: 100%;
 }
 
+html,
+body {
+  /* No browser/PWA inset above the 要人帯. */
+  padding-top: 0;
+  margin-top: 0;
+}
+
 body {
   font-family: var(--font-ui);
   color: var(--text);
