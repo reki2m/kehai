@@ -1,4 +1,4 @@
-import { useMemo } from 'react'
+import { useEffect, useMemo, useRef } from 'react'
 import type { CalendarEvent } from '../lib/newsFeed'
 import { translateEventTitle } from '../lib/jaNews'
 
@@ -59,13 +59,31 @@ function pickSpotlight(
   return scored[0]?.e ?? null
 }
 
+/** Current live event, else the next upcoming, else the latest past. */
+function pickFocusId(
+  today: CalendarEvent[],
+  spotlight: CalendarEvent | null,
+  nowMs: number,
+): string | null {
+  if (spotlight) return spotlight.id
+  const next = today.find(
+    (e) => e.time * 1000 + SPOTLIGHT_AFTER_MS >= nowMs,
+  )
+  if (next) return next.id
+  return today[today.length - 1]?.id ?? null
+}
+
 /**
- * Half-width rail beside the main chart: today's calendar + live
+ * Slim rail beside the main chart: today's calendar + live
  * previous / forecast / actual spotlight for ~3 minutes at release.
+ * Auto-scrolls to the live/next indicator when one finishes.
  */
 export function CalendarFocusPanel({ events, nowMs, loading }: Props) {
   const dayStart = startOfJstDayMs(nowMs)
   const dayEnd = dayStart + 86400_000
+  const listRef = useRef<HTMLUListElement>(null)
+  const itemRefs = useRef<Map<string, HTMLLIElement>>(new Map())
+  const lastFocusRef = useRef<string | null>(null)
 
   const today = useMemo(() => {
     return events
@@ -85,6 +103,24 @@ export function CalendarFocusPanel({ events, nowMs, loading }: Props) {
     [events, nowMs],
   )
 
+  const focusId = useMemo(
+    () => pickFocusId(today, spotlight, nowMs),
+    [today, spotlight, nowMs],
+  )
+
+  useEffect(() => {
+    if (!focusId || focusId === lastFocusRef.current) return
+    lastFocusRef.current = focusId
+    const el = itemRefs.current.get(focusId)
+    if (!el) return
+    // Smooth scroll inside the calendar list only.
+    el.scrollIntoView({
+      block: 'nearest',
+      inline: 'nearest',
+      behavior: 'smooth',
+    })
+  }, [focusId, today.length])
+
   const remainSec = spotlight
     ? Math.max(
         0,
@@ -93,6 +129,11 @@ export function CalendarFocusPanel({ events, nowMs, loading }: Props) {
         ),
       )
     : 0
+
+  const nextUp =
+    !spotlight && focusId
+      ? today.find((e) => e.id === focusId)
+      : null
 
   return (
     <aside className="cal-focus" aria-label="本日の経済指標">
@@ -103,7 +144,9 @@ export function CalendarFocusPanel({ events, nowMs, loading }: Props) {
             ? '更新中…'
             : spotlight
               ? `発表中 · あと${remainSec}秒`
-              : `${today.length}件 · FF無料`}
+              : nextUp
+                ? `次 ${fmtHm(nextUp.time)}`
+                : `${today.length}件 · FF無料`}
         </p>
       </header>
 
@@ -136,7 +179,7 @@ export function CalendarFocusPanel({ events, nowMs, loading }: Props) {
         </div>
       )}
 
-      <ul className="cal-focus-list">
+      <ul className="cal-focus-list" ref={listRef}>
         {today.length === 0 && !loading && (
           <li className="cal-focus-empty">本日の対象指標なし</li>
         )}
@@ -145,10 +188,16 @@ export function CalendarFocusPanel({ events, nowMs, loading }: Props) {
             spotlight?.id === e.id ||
             (nowMs >= e.time * 1000 - SPOTLIGHT_BEFORE_MS &&
               nowMs <= e.time * 1000 + SPOTLIGHT_AFTER_MS)
+          const isFocus = focusId === e.id
+          const done = e.time * 1000 + SPOTLIGHT_AFTER_MS < nowMs
           return (
             <li
               key={e.id}
-              className={`cal-focus-item ${impClass(e.importance)}${live ? ' is-live' : ''}`}
+              ref={(node) => {
+                if (node) itemRefs.current.set(e.id, node)
+                else itemRefs.current.delete(e.id)
+              }}
+              className={`cal-focus-item ${impClass(e.importance)}${live ? ' is-live' : ''}${isFocus ? ' is-focus' : ''}${done ? ' is-done' : ''}`}
             >
               <span className="cal-focus-time">{fmtHm(e.time)}</span>
               <span className="cal-focus-ccy">{e.country}</span>

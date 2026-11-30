@@ -1562,6 +1562,7 @@
   overflow: auto;
   min-height: 0;
   flex: 1 1 auto;
+  scroll-behavior: smooth;
 }
 
 .cal-focus-item,
@@ -1593,6 +1594,16 @@
 
 .cal-focus-item.is-live {
   background: color-mix(in srgb, #c62828 12%, transparent);
+}
+
+.cal-focus-item.is-focus:not(.is-live) {
+  background: color-mix(in srgb, var(--gold) 10%, transparent);
+  outline: 1px solid color-mix(in srgb, var(--gold) 35%, transparent);
+  outline-offset: -1px;
+}
+
+.cal-focus-item.is-done {
+  opacity: 0.48;
 }
 
 .cal-focus-time {
