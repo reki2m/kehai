@@ -2150,7 +2150,7 @@ export default function App() {
                 {last
                   ? ` · ${(() => {
                       const p = toJstParts(last.time)
-                      return `${p.h}:${p.min}`
+                      return `${p.h}:${p.min}:${p.sec}`
                     })()}`
                   : ''}
               </span>
@@ -2160,6 +2160,20 @@ export default function App() {
               ask={ask}
               openLabel={inPosition ? stats.open?.side : null}
               openPips={inPosition ? openPips : null}
+              ageSec={freshness.quoteAgeSec}
+              clockJst={
+                lastQuoteAtMs != null
+                  ? (() => {
+                      const p = toJstParts(Math.floor(lastQuoteAtMs / 1000))
+                      return `${p.h}:${p.min}:${p.sec}`
+                    })()
+                  : last
+                    ? (() => {
+                        const p = toJstParts(last.time)
+                        return `${p.h}:${p.min}:${p.sec}`
+                      })()
+                    : null
+              }
             />
             {openLevels && (
               <div className="rate-levels" aria-label="利確とロスカット">

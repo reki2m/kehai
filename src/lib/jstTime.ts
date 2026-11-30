@@ -27,6 +27,7 @@ export function toJstParts(unixSec: number): {
   day: string
   h: string
   min: string
+  sec: string
 } {
   const d = new Date(unixSec * 1000)
   const fmt = new Intl.DateTimeFormat('en-GB', {
@@ -36,6 +37,7 @@ export function toJstParts(unixSec: number): {
     day: '2-digit',
     hour: '2-digit',
     minute: '2-digit',
+    second: '2-digit',
     hourCycle: 'h23',
   })
   const parts = fmt.formatToParts(d)
@@ -47,13 +49,14 @@ export function toJstParts(unixSec: number): {
     day: pad2(get('day')),
     h: pad2(get('hour')),
     min: pad2(get('minute')),
+    sec: pad2(get('second')),
   }
 }
 
-/** Crosshair / tooltip label — always JST. */
+/** Crosshair / tooltip label — always JST (with seconds). */
 export function jstTimeFormatter(time: Time): string {
   const p = toJstParts(timeToUnixSec(time))
-  return `${p.m}/${p.day} ${p.h}:${p.min}`
+  return `${p.m}/${p.day} ${p.h}:${p.min}:${p.sec}`
 }
 
 /** Time-axis tick labels — always JST (never fall back to UTC). */
@@ -67,12 +70,15 @@ export function jstTickMarkFormatter(
   if (kind === TickMarkType.Year || kind === 0) return p.y
   if (kind === TickMarkType.Month || kind === 1) return `${p.y}/${p.m}`
   if (kind === TickMarkType.DayOfMonth || kind === 2) return `${p.m}/${p.day}`
-  // Time / TimeWithSeconds / unknown → HH:mm JST
+  // TimeWithSeconds → HH:mm:ss; coarser ticks stay HH:mm
+  if (kind === TickMarkType.TimeWithSeconds || kind === 4) {
+    return `${p.h}:${p.min}:${p.sec}`
+  }
   return `${p.h}:${p.min}`
 }
 
-/** Wall-clock now in JST for the header. */
+/** Wall-clock now in JST for the header (includes seconds). */
 export function formatJstNow(ms: number = Date.now()): string {
   const p = toJstParts(Math.floor(ms / 1000))
-  return `${p.h}:${p.min}`
+  return `${p.h}:${p.min}:${p.sec}`
 }

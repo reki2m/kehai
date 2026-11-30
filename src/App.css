@@ -515,6 +515,24 @@
   font-size: clamp(1.05rem, 1.6vw, 1.35rem);
 }
 
+.rq-age-line {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0.45rem;
+  margin-top: 0.1rem;
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
+  font-size: 0.72rem;
+  letter-spacing: 0.04em;
+  color: var(--muted);
+}
+
+.rq-age-sec {
+  color: var(--text);
+  font-weight: 600;
+}
+
 .entry-pick-backdrop {
   position: fixed;
   inset: 0;
@@ -1241,6 +1259,14 @@
   margin-left: auto;
   color: var(--text);
   font-weight: 600;
+}
+
+.context-age {
+  margin-left: 0.35rem;
+  font-style: normal;
+  font-weight: 500;
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
 }
 
 .context-corr.up,

@@ -1,3 +1,4 @@
+import { useEffect, useState } from 'react'
 import { MiniPriceChart } from './MiniPriceChart'
 import { getPair, type PairId } from '../lib/pairs'
 import type { Candle } from '../lib/marketData'
@@ -50,6 +51,12 @@ export function ContextCharts({
   quotes,
   loading,
 }: Props) {
+  const [nowMs, setNowMs] = useState(() => Date.now())
+  useEffect(() => {
+    const id = window.setInterval(() => setNowMs(Date.now()), 1000)
+    return () => window.clearInterval(id)
+  }, [])
+
   const byId = new Map(links.map((l) => [l.id, l]))
   const rows = CONTEXT_WATCH_IDS.map(
     (id) =>
@@ -102,6 +109,15 @@ export function ContextCharts({
                   {last != null && (
                     <span className="context-last">
                       {last.toFixed(pair.digits)}
+                      {quotes?.[link.id]?.at != null && (
+                        <em className="context-age">
+                          {Math.max(
+                            0,
+                            Math.round(nowMs / 1000 - quotes[link.id]!.at),
+                          )}
+                          秒
+                        </em>
+                      )}
                     </span>
                   )}
                 </header>
@@ -138,6 +154,11 @@ export function ContextCharts({
               {last != null ? (
                 <span className="context-last">
                   {last.toFixed(pair.digits)}
+                  {q?.at != null && (
+                    <em className="context-age">
+                      {Math.max(0, Math.round(nowMs / 1000 - q.at))}秒
+                    </em>
+                  )}
                 </span>
               ) : (
                 <span className="context-last muted">—</span>

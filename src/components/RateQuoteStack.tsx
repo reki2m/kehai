@@ -7,9 +7,24 @@ interface Props {
   ask: string
   openLabel?: string | null
   openPips?: number | null
+  /** Quote age in seconds (shown under the rates). */
+  ageSec?: number | null
+  /** Optional JST clock under the rates (HH:MM:SS). */
+  clockJst?: string | null
 }
 
-export function RateQuoteStack({ bid, ask, openLabel, openPips }: Props) {
+export function RateQuoteStack({
+  bid,
+  ask,
+  openLabel,
+  openPips,
+  ageSec,
+  clockJst,
+}: Props) {
+  const ageLabel =
+    ageSec != null && Number.isFinite(ageSec)
+      ? `${Math.max(0, Math.round(ageSec))}秒`
+      : null
   return (
     <div
       className="rq-stack"
@@ -48,6 +63,18 @@ export function RateQuoteStack({ bid, ask, openLabel, openPips }: Props) {
           <div className="rq-price rq-open-price">
             {openPips >= 0 ? '+' : ''}
             {openPips.toFixed(1)}p
+          </div>
+        </div>
+      )}
+      {(ageLabel != null || clockJst) && (
+        <div
+          className="rq-row rq-age"
+          style={{ display: 'block', width: '100%', maxWidth: '100%' }}
+          title="レート時刻（JST）と経過秒"
+        >
+          <div className="rq-age-line">
+            {clockJst ? <span className="rq-clock">{clockJst}</span> : null}
+            {ageLabel ? <span className="rq-age-sec">{ageLabel}</span> : null}
           </div>
         </div>
       )}
