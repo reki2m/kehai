@@ -362,9 +362,9 @@
 /* Full-width balance: rates | picks | WAIT | ops. Related charts sit on the right rail. */
 .desk-strip {
   display: grid;
-  /* 約定ログ | picks | WAIT+rates | 本日の成績 + 自立トレーダー */
+  /* 約定ログ+ルール | picks | WAIT+rates | 本日の成績 + 自立トレーダー */
   grid-template-columns:
-    minmax(9.5rem, 12rem)
+    minmax(10.5rem, 13.5rem)
     minmax(11rem, 14rem)
     minmax(16rem, 1.15fr)
     minmax(18rem, 1.35fr);
@@ -430,6 +430,48 @@
 .desk-strip-fill .fill-log-list {
   margin-top: 0.2rem;
   font-size: 0.54rem;
+}
+
+.desk-strip-fill .rules-panel,
+.desk-strip-fill .rules-panel-compact {
+  margin-top: 0.45rem;
+  padding: 0.35rem 0 0;
+  border: none;
+  border-top: 1px solid rgba(148, 185, 198, 0.18);
+  background: transparent;
+  backdrop-filter: none;
+}
+
+.desk-strip-fill .rules-panel h2 {
+  margin: 0;
+  font-size: 0.68rem;
+  letter-spacing: 0.08em;
+}
+
+.desk-strip-fill .rules-lead {
+  margin: 0.2rem 0 0.35rem;
+  font-size: 0.54rem;
+  line-height: 1.35;
+  opacity: 0.88;
+}
+
+.desk-strip-fill .rules-list {
+  gap: 0.28rem;
+}
+
+.desk-strip-fill .rules-list li {
+  padding-bottom: 0.28rem;
+  gap: 0.08rem;
+}
+
+.desk-strip-fill .rules-list strong {
+  font-size: 0.52rem;
+  letter-spacing: 0.06em;
+}
+
+.desk-strip-fill .rules-list span {
+  font-size: 0.54rem;
+  line-height: 1.35;
 }
 
 .desk-strip-score-row {

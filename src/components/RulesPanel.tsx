@@ -2,14 +2,22 @@ import { SESSION_PROFILES } from '../lib/apex'
 import { brokerSpreadPips } from '../lib/filters'
 import { SIMPLE } from '../lib/simpleSignal'
 
-export function RulesPanel() {
+interface Props {
+  /** Slim copy for the desk-strip fill column (約定ログの下). */
+  compact?: boolean
+}
+
+export function RulesPanel({ compact = false }: Props) {
   const sessions = [
     SESSION_PROFILES.tokyo,
     SESSION_PROFILES.london,
     SESSION_PROFILES.ny,
   ]
   return (
-    <section className="rules-panel" aria-label="ルール">
+    <section
+      className={`rules-panel${compact ? ' rules-panel-compact' : ''}`}
+      aria-label="ルール"
+    >
       <h2>ルール</h2>
       <p className="rules-lead">
         Peak Drive 手動デスク · スプレッドは銘柄別GMO想定（0.2はドル円のみ）·

@@ -2320,13 +2320,14 @@ export default function App() {
 
         {/* fill-log | picks | WAIT+bid/ask | 本日の成績 + 自立トレーダー */}
         <div className="desk-strip" aria-label="デスク上段">
-          <div className="desk-strip-fill" aria-label="約定ログ">
+          <div className="desk-strip-fill" aria-label="約定ログとルール">
             <FillLogPanel
               closed={stats.closed}
               boardSource={boardSource}
               boardSpreadPips={liveSpread ?? brokerSpreadPips(pairId)}
               refreshKey={fillLogTick}
             />
+            <RulesPanel compact />
           </div>
           <div className="desk-strip-picks">
             <DeskPicksPanel
@@ -2531,7 +2532,6 @@ export default function App() {
               quotes={contextQuotes}
               loading={contextLoading}
             />
-            <RulesPanel />
             {deskMode === 'lab' && (
               <>
                 <p className="lab-banner">ラボ · 監視のみ · エントリーに使わない</p>
