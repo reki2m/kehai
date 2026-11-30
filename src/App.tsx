@@ -3,7 +3,9 @@ import { ErrorBoundary } from './components/ErrorBoundary'
 import { NewsPanel } from './components/NewsPanel'
 import { PriceChart, type OverlayId } from './components/PriceChart'
 import { BookPanel } from './components/BookPanel'
+import { CalendarFocusPanel } from './components/CalendarFocusPanel'
 import { ContextCharts } from './components/ContextCharts'
+import { SpeechMarquee } from './components/SpeechMarquee'
 import { RateQuoteStack } from './components/RateQuoteStack'
 import { HistPerformancePanel } from './components/HistPerformancePanel'
 import { FusionPanel } from './components/FusionPanel'
@@ -568,7 +570,8 @@ export default function App() {
       }
     }
     void loadNews()
-    const id = window.setInterval(() => void loadNews(), 5 * 60_000)
+    // Calendar actuals / speeches: poll ~45s (CI live-data is ~1m).
+    const id = window.setInterval(() => void loadNews(), 45_000)
     return () => {
       cancelled = true
       window.clearInterval(id)
@@ -2144,6 +2147,11 @@ export default function App() {
             <span>JST</span>
             <strong>{jstClock}</strong>
           </div>
+          <SpeechMarquee
+            events={events}
+            headlines={headlines}
+            nowMs={freshClock}
+          />
         </div>
 
         {/* rates | 4 picks | WAIT | ops — fill the top dead margin; related charts on the right. */}
@@ -2268,40 +2276,47 @@ export default function App() {
 
       <main className="workspace">
         <section className="hero-chart">
-          <div className="main-chart-slot">
-            {candles.length >= 30 ? (
-              <ErrorBoundary>
-                <PriceChart
-                  key={pairId}
-                  candles={candles}
-                  pair={pair}
-                  overlays={overlays}
-                  barSeconds={
-                    TIMEFRAMES.find((t) => t.id === timeframe)?.seconds ?? 60
-                  }
-                  signalParams={{
-                    utKey: raw.utKey,
-                    utAtr: raw.utAtr,
-                    sslLen: raw.sslLen,
-                  }}
-                  histSignals={histSignals}
-                  openLevels={
-                    openLevels
-                      ? {
-                          entry: openLevels.entry,
-                          sl: openLevels.sl,
-                          tp: openLevels.tp,
-                          side: openLevels.side,
-                        }
-                      : null
-                  }
-                />
-              </ErrorBoundary>
-            ) : (
-              <p className="sample-note" style={{ padding: '1.2rem' }}>
-                {liveLoading ? 'チャート読み込み中…' : '足データ待ち…'}
-              </p>
-            )}
+          <div className="hero-chart-row">
+            <div className="main-chart-slot">
+              {candles.length >= 30 ? (
+                <ErrorBoundary>
+                  <PriceChart
+                    key={pairId}
+                    candles={candles}
+                    pair={pair}
+                    overlays={overlays}
+                    barSeconds={
+                      TIMEFRAMES.find((t) => t.id === timeframe)?.seconds ?? 60
+                    }
+                    signalParams={{
+                      utKey: raw.utKey,
+                      utAtr: raw.utAtr,
+                      sslLen: raw.sslLen,
+                    }}
+                    histSignals={histSignals}
+                    openLevels={
+                      openLevels
+                        ? {
+                            entry: openLevels.entry,
+                            sl: openLevels.sl,
+                            tp: openLevels.tp,
+                            side: openLevels.side,
+                          }
+                        : null
+                    }
+                  />
+                </ErrorBoundary>
+              ) : (
+                <p className="sample-note" style={{ padding: '1.2rem' }}>
+                  {liveLoading ? 'チャート読み込み中…' : '足データ待ち…'}
+                </p>
+              )}
+            </div>
+            <CalendarFocusPanel
+              events={events}
+              nowMs={freshClock}
+              loading={newsLoading}
+            />
           </div>
         </section>
 
