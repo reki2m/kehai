@@ -75,9 +75,9 @@
 .head-strip {
   display: flex;
   align-items: center;
-  gap: 0.75rem 1rem;
+  gap: 0.55rem 0.85rem;
   flex-wrap: wrap;
-  padding: 0.35rem 1.1rem;
+  padding: 0.22rem 0.85rem;
   border-bottom: 1px solid rgba(148, 185, 198, 0.1);
 }
 
@@ -225,42 +225,53 @@
 }
 
 /*
- * Hero strip — slim height so the main chart breathes.
- * rates (stacked bid/ask) | related charts (left) | desk picks
+ * Slim head — chart owns the viewport height.
+ * Row1: stacked bid/ask + desk picks
+ * Row2: related charts only while active (collapses otherwise)
  */
 .rate-hero {
   display: grid;
-  grid-template-columns: minmax(11rem, 13rem) minmax(0, 1.35fr) minmax(
-      11rem,
-      15rem
-    );
+  grid-template-columns: minmax(11rem, 13.5rem) minmax(0, 1fr);
+  grid-template-areas:
+    'rates picks'
+    'context context';
   column-gap: 0.55rem;
   row-gap: 0.2rem;
   align-items: stretch;
-  padding: 0.35rem 0.85rem 0.4rem;
-  max-height: min(220px, 28vh);
+  padding: 0.25rem 0.75rem 0.3rem;
 }
 
 .rate-hero-rates {
+  grid-area: rates;
   display: flex;
   flex-direction: column;
-  gap: 0.12rem;
+  gap: 0.1rem;
   min-width: 0;
   justify-content: flex-start;
+  max-height: 7.5rem;
 }
 
 .rate-hero-picks {
+  grid-area: picks;
   min-width: 0;
   min-height: 0;
+  max-height: 7.5rem;
   display: flex;
   flex-direction: column;
 }
 
 .rate-hero-context {
+  grid-area: context;
   min-width: 0;
   min-height: 0;
-  display: flex;
+  display: none;
   flex-direction: column;
+}
+
+/* Only steal a thin band when something is actually related. */
+.rate-hero-context:has(.context-charts-grid) {
+  display: flex;
+  max-height: 4.75rem;
 }
 
 .desk-picks {
@@ -581,21 +592,17 @@
   line-height: 1.25;
 }
 
-@media (max-width: 1280px) {
-  .rate-hero {
-    grid-template-columns: minmax(8rem, 10rem) minmax(0, 1fr);
-    max-height: none;
-  }
-
-  .rate-hero-picks {
-    grid-column: 1 / -1;
-    max-height: 7.5rem;
-  }
-}
-
 @media (max-width: 900px) {
   .rate-hero {
     grid-template-columns: 1fr;
+    grid-template-areas:
+      'rates'
+      'picks'
+      'context';
+  }
+
+  .rate-hero-rates,
+  .rate-hero-picks {
     max-height: none;
   }
 
@@ -700,12 +707,12 @@
 .workspace {
   flex: 1 1 auto;
   display: grid;
-  /* Wider Peak rail so WAIT isn't crushed; chart keeps the rest. */
-  grid-template-columns: minmax(0, 1fr) minmax(380px, 420px);
+  /* Chart gets leftover viewport after the slim head. */
+  grid-template-columns: minmax(0, 1fr) minmax(360px, 400px);
   grid-template-rows: minmax(0, 1fr);
   gap: 0;
   column-gap: 0;
-  min-height: 0;
+  min-height: 62vh;
   overflow: clip;
   padding: 0;
   align-items: stretch;
@@ -753,24 +760,33 @@
 .context-charts-hero {
   border-color: color-mix(in srgb, var(--line) 80%, transparent);
   background: rgba(6, 16, 20, 0.72);
-  padding: 0.22rem 0.35rem 0.28rem;
+  padding: 0.12rem 0.3rem 0.15rem;
   display: flex;
   flex-direction: column;
   min-height: 0;
+  height: 100%;
+}
+
+.context-charts-hero .context-charts-head {
+  margin-bottom: 0.05rem;
+}
+
+.context-charts-hero .context-charts-empty {
+  display: none;
 }
 
 .context-charts-hero .context-charts-grid {
   flex: 1 1 auto;
-  grid-template-columns: repeat(5, minmax(0, 1fr));
-  gap: 0.22rem;
-  margin-top: 0.15rem;
-  max-height: none;
+  grid-template-columns: repeat(auto-fit, minmax(6.5rem, 1fr));
+  gap: 0.18rem;
+  margin-top: 0.08rem;
+  max-height: 3.6rem;
   overflow: hidden;
 }
 
 .context-charts-hero .context-chart-card {
-  opacity: 0.78;
-  padding: 0.12rem 0.18rem 0.1rem;
+  opacity: 1;
+  padding: 0.06rem 0.12rem 0.04rem;
 }
 
 .context-charts-hero .context-chart-card.is-related {
@@ -778,11 +794,11 @@
 }
 
 .context-charts-hero .context-chart-meta h3 {
-  font-size: 0.6rem;
+  font-size: 0.55rem;
 }
 
 .context-charts-hero .mini-chart-host {
-  height: 46px;
+  height: 32px;
 }
 
 .context-charts-ticker {
@@ -993,10 +1009,10 @@
   border-right: 1px solid var(--line);
   background: #06141a;
   overflow: clip;
-  contain: layout paint size;
+  contain: layout paint;
   isolation: isolate;
   margin: 0;
-  padding: 0 0 0 0.65rem;
+  padding: 0 0 0 0.45rem;
   box-sizing: border-box;
 }
 

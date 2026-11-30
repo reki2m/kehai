@@ -176,11 +176,7 @@ export function ContextCharts({
         </ul>
       )}
 
-      {chartRows.length === 0 ? (
-        <p className="context-charts-empty">
-          {loading ? '監視中…' : 'いま関連なし · チャート非表示'}
-        </p>
-      ) : (
+      {chartRows.length > 0 && (
         <div className="context-charts-grid">
           {chartRows.map((link) => {
             const pair = getPair(link.id)
@@ -217,6 +213,11 @@ export function ContextCharts({
             )
           })}
         </div>
+      )}
+      {!isHero && chartRows.length === 0 && (
+        <p className="context-charts-empty">
+          {loading ? '監視中…' : 'いま関連なし · チャート非表示'}
+        </p>
       )}
     </section>
   )

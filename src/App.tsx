@@ -1867,15 +1867,6 @@ export default function App() {
               </span>
             </div>
           </div>
-          <div className="rate-hero-context">
-            <ContextCharts
-              variant="hero"
-              links={contextWatch?.links ?? []}
-              series={contextSeries}
-              quotes={contextQuotes}
-              loading={contextLoading}
-            />
-          </div>
           <div className="rate-hero-picks">
             <DeskPicksPanel
               rows={deskPicks}
@@ -1883,6 +1874,15 @@ export default function App() {
               activeId={pairId}
               onSelect={setPairId}
               loading={deskPicksLoading}
+            />
+          </div>
+          <div className="rate-hero-context">
+            <ContextCharts
+              variant="hero"
+              links={contextWatch?.links ?? []}
+              series={contextSeries}
+              quotes={contextQuotes}
+              loading={contextLoading}
             />
           </div>
         </div>
