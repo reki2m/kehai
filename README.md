@@ -34,6 +34,13 @@ npm run build
 
 運用手順は [docs/OPERATOR.md](docs/OPERATOR.md)。レートが古いと新規エントリーを自動停止します。
 
+## ロードマップ
+
+1. ブローカー実板＋実約定ログ（`FillLog` / `VITE_BROKER_BOARD_URL`）
+2. コスト込み固定日次レポート（`npm run report:daily`）
+3. 発注の半自動（ワンクリック→API）
+4. UI洗練／マルチ銘柄／高度な学習
+
 ## ライブレート
 
 biquote（bid/ask）+ Twelve / CI tick フォールバック。GMO板そのものではないので、約定はブローカー側で最終確認してください。

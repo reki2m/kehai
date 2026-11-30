@@ -64,3 +64,13 @@ hold75 · BE+12 → +2 · SL12/TP24。`npx tsx scripts/search_peak_exits.ts` で
 - Peak の ADX/SL/TP を感覚でいじる（フォワードで固定が勝った）
 - Fusion / パターンを本番エントリーに使う（検証で Peak に負けた）
 - 「常勝」を目標にする（生存＋期待値が目標）
+
+## ロードマップ（商用／機関寄り）
+
+1. **ブローカー実板＋実約定ログ**（進行中）
+   - デスクは合成 0.2p。実板は `VITE_BROKER_BOARD_URL` プロキシ（ブラウザに秘密を載せない）
+   - 「約定ログ」パネルに ENTRY/EXIT を追記。CSV/JSON 書き出し可
+2. **コスト込み日次レポート**
+   - `npm run report:daily -- --fills kehai-fills.json --spread 0.2`
+3. 発注の半自動（ワンクリック→API）
+4. UI洗練／マルチ銘柄／高度な学習
