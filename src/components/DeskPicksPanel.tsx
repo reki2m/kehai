@@ -28,9 +28,9 @@ export function DeskPicksPanel({
   loading,
 }: Props) {
   return (
-    <section className="desk-picks" aria-label="4銘柄 Peak 推奨">
+    <section className="desk-picks" aria-label="デスク銘柄 Peak 推奨">
       <div className="desk-picks-head">
-        <h2>4銘柄 · Peak推奨</h2>
+        <h2>5銘柄 · Peak推奨</h2>
         <p className="desk-picks-lead">
           {loading && rows.length === 0
             ? 'スキャン中…'
@@ -69,7 +69,7 @@ export function DeskPicksPanel({
         })}
       </ol>
       {rows.length === 0 && !loading && (
-        <p className="desk-picks-empty">4銘柄データ待ち</p>
+        <p className="desk-picks-empty">デスク銘柄データ待ち</p>
       )}
     </section>
   )

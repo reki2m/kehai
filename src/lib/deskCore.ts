@@ -1,5 +1,5 @@
 /**
- * Heavy desk core FX — only these four are trade targets.
+ * Heavy desk core FX — trade targets only.
  * Always run the locked Peak filters; operator picks the chart manually.
  */
 
@@ -17,6 +17,7 @@ export const DESK_CORE_IDS: readonly PairId[] = [
   'EURJPY',
   'EURUSD',
   'AUDJPY',
+  'GBPJPY',
 ] as const
 
 export function isDeskCorePair(id: PairId): boolean {

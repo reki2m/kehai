@@ -234,7 +234,7 @@
   display: grid;
   grid-template-columns:
     minmax(7.5rem, 8.75rem)
-    minmax(12rem, 15.5rem)
+    minmax(12.5rem, 16rem)
     minmax(16rem, 1.15fr)
     minmax(12rem, 0.85fr);
   grid-template-rows: minmax(0, 1fr);

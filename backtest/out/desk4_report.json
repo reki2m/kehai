@@ -1,0 +1,238 @@
+{
+  "performance": [
+    {
+      "pairId": "USDJPY",
+      "source": "duka_aug_nov",
+      "from": "2026-08-03 06:00:00",
+      "to": "2026-11-25 18:33:00",
+      "bars": 116912,
+      "days": 62,
+      "n": 118,
+      "tpd": 1.9,
+      "wr": 52.5,
+      "ev": 1.08,
+      "daily": 2.05,
+      "net": 127.4,
+      "todaySignals": 0,
+      "yestSignals": 0,
+      "today": [],
+      "yest": []
+    },
+    {
+      "pairId": "EURJPY",
+      "source": "duka_oct",
+      "from": "2026-10-06 10:00:00",
+      "to": "2026-10-31 01:59:00",
+      "bars": 14464,
+      "days": 8,
+      "n": 12,
+      "tpd": 1.5,
+      "wr": 50,
+      "ev": 2.24,
+      "daily": 3.36,
+      "net": 26.9,
+      "todaySignals": 0,
+      "yestSignals": 0,
+      "today": [],
+      "yest": []
+    },
+    {
+      "pairId": "EURUSD",
+      "source": "duka_oct",
+      "from": "2026-10-06 13:00:00",
+      "to": "2026-10-31 03:59:00",
+      "bars": 13712,
+      "days": 5,
+      "n": 6,
+      "tpd": 1.2,
+      "wr": 50,
+      "ev": 1.87,
+      "daily": 2.24,
+      "net": 11.2,
+      "todaySignals": 0,
+      "yestSignals": 0,
+      "today": [],
+      "yest": []
+    },
+    {
+      "pairId": "USDJPY",
+      "source": "duka_oct",
+      "from": "2026-10-01 09:00:00",
+      "to": "2026-10-31 05:59:00",
+      "bars": 31428,
+      "days": 14,
+      "n": 24,
+      "tpd": 1.7,
+      "wr": 50,
+      "ev": 0.38,
+      "daily": 0.66,
+      "net": 9.2,
+      "todaySignals": 0,
+      "yestSignals": 0,
+      "today": [],
+      "yest": []
+    },
+    {
+      "pairId": "USDJPY",
+      "source": "yahoo_5d_fresh",
+      "from": "2026-11-24 09:00:00",
+      "to": "2026-12-01 02:49:58",
+      "bars": 6700,
+      "days": 5,
+      "n": 5,
+      "tpd": 1,
+      "wr": 60,
+      "ev": -1.48,
+      "daily": -1.48,
+      "net": -7.4,
+      "todaySignals": 0,
+      "yestSignals": 1,
+      "today": [],
+      "yest": [
+        {
+          "t": "2026-11-30 21:11:00",
+          "side": "BUY",
+          "grade": "A",
+          "prime": true
+        }
+      ]
+    },
+    {
+      "pairId": "EURJPY",
+      "source": "yahoo_5d_fresh",
+      "from": "2026-11-24 09:00:00",
+      "to": "2026-12-01 02:49:59",
+      "bars": 6724,
+      "days": 5,
+      "n": 11,
+      "tpd": 2.2,
+      "wr": 45.5,
+      "ev": -3.6,
+      "daily": -7.92,
+      "net": -39.6,
+      "todaySignals": 0,
+      "yestSignals": 3,
+      "today": [],
+      "yest": [
+        {
+          "t": "2026-11-30 14:28:00",
+          "side": "BUY",
+          "grade": "S",
+          "prime": true
+        },
+        {
+          "t": "2026-11-30 18:21:00",
+          "side": "BUY",
+          "grade": "A",
+          "prime": true
+        },
+        {
+          "t": "2026-11-30 19:21:00",
+          "side": "SELL",
+          "grade": "A",
+          "prime": true
+        }
+      ]
+    },
+    {
+      "pairId": "EURUSD",
+      "source": "yahoo_5d_fresh",
+      "from": "2026-11-24 09:00:00",
+      "to": "2026-12-01 02:49:02",
+      "bars": 6731,
+      "days": 1,
+      "n": 0,
+      "tpd": 0,
+      "wr": 0,
+      "ev": 0,
+      "daily": 0,
+      "net": 0,
+      "todaySignals": 0,
+      "yestSignals": 0,
+      "today": [],
+      "yest": []
+    },
+    {
+      "pairId": "AUDJPY",
+      "source": "yahoo_5d_fresh",
+      "from": "2026-11-24 09:00:00",
+      "to": "2026-12-01 02:50:01",
+      "bars": 6721,
+      "days": 6,
+      "n": 10,
+      "tpd": 1.7,
+      "wr": 70,
+      "ev": 6.44,
+      "daily": 10.73,
+      "net": 64.4,
+      "todaySignals": 1,
+      "yestSignals": 1,
+      "today": [
+        {
+          "t": "2026-12-01 02:28:00",
+          "side": "SELL",
+          "grade": "A",
+          "prime": true
+        }
+      ],
+      "yest": [
+        {
+          "t": "2026-11-30 09:21:00",
+          "side": "SELL",
+          "grade": "S",
+          "prime": true
+        }
+      ]
+    }
+  ],
+  "liveNow": [
+    {
+      "pairId": "USDJPY",
+      "action": "WAIT",
+      "label": "WAIT",
+      "reason": "UTフリップ待ち",
+      "grade": "—",
+      "atrPips": 1.4,
+      "progress": {
+        "buy": 38,
+        "sell": 50
+      }
+    },
+    {
+      "pairId": "EURJPY",
+      "action": "WAIT",
+      "label": "WAIT",
+      "reason": "UTフリップ待ち",
+      "grade": "—",
+      "atrPips": 1.8,
+      "progress": {
+        "buy": 38,
+        "sell": 75
+      }
+    },
+    {
+      "pairId": "EURUSD",
+      "action": "WAIT",
+      "label": "WAIT",
+      "reason": "UTフリップ待ち",
+      "grade": "—",
+      "atrPips": 0.5,
+      "progress": {
+        "buy": 50,
+        "sell": 38
+      }
+    },
+    {
+      "pairId": "AUDJPY",
+      "action": "WAIT",
+      "label": "WAIT",
+      "reason": "UTフリップ待ち",
+      "grade": "—",
+      "atrPips": 2,
+      "progress": {
+        "buy": 63,
+        "sell": 25
+      }
+    }
+  ]
+}

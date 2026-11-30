@@ -23,7 +23,7 @@ export function isContextOnly(id: PairId): boolean {
   return CONTEXT_WATCH_IDS.includes(id)
 }
 
-/** Trade targets = desk core four only (Peak filters always apply). */
+/** Trade targets = desk core pairs only (Peak filters always apply). */
 export function isTradeablePair(id: PairId): boolean {
   return isDeskCorePair(id)
 }

@@ -172,7 +172,7 @@ export default function App() {
   const [pairId, setPairId] = useState<PairId>(() => {
     return 'USDJPY'
   })
-  /** Optional auto chart switch — default off; operator picks from 4銘柄板. */
+  /** Optional auto chart switch — default off; operator picks from 5銘柄板. */
   const [pairAutoVol, setPairAutoVol] = useState(false)
   const [deskPicks, setDeskPicks] = useState<DeskPickRow[]>([])
   const [deskPicksLoading, setDeskPicksLoading] = useState(false)
@@ -1563,7 +1563,7 @@ export default function App() {
                 setStats((s) => cancelOpen(s))
               }}
             >
-              <optgroup label="FX（4銘柄デスク）">
+              <optgroup label="FX（5銘柄デスク）">
                 {DESK_CORE_IDS.map((id) => {
                   const p = getPair(id)
                   const rank = deskPicks.find((r) => r.pairId === id)

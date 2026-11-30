@@ -74,15 +74,17 @@ function stubSig(
 }
 
 describe('deskCore', () => {
-  it('locks the four trade pairs', () => {
+  it('locks the five trade pairs', () => {
     expect([...DESK_CORE_IDS]).toEqual([
       'USDJPY',
       'EURJPY',
       'EURUSD',
       'AUDJPY',
+      'GBPJPY',
     ])
     expect(isDeskCorePair('USDJPY')).toBe(true)
-    expect(isDeskCorePair('GBPJPY')).toBe(false)
+    expect(isDeskCorePair('GBPJPY')).toBe(true)
+    expect(isDeskCorePair('USDCHF')).toBe(false)
   })
 
   it('ranks entry actions above idle wait', () => {
