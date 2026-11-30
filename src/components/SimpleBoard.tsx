@@ -200,7 +200,7 @@ export function SimpleBoard({
 
         <p className="simple-risk">
           リスク SL{signal.slPips}/TP{signal.tpPips} {unitLabel(pair)}
-          （ドル円と同じ Peak 12/24）
+          （ATR連動 · 基準ATR2→12/24）
           {signal.sessionLabel ? ` · ${signal.sessionLabel}` : ''}
         </p>
         <p className="simple-meta">

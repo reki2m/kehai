@@ -14,7 +14,7 @@ import {
 } from './deskCore'
 import type { PairId } from './pairs'
 import { getPair } from './pairs'
-import { SIMPLE } from './simpleSignal'
+import { adaptRiskFromAtr, SIMPLE } from './simpleSignal'
 import type { ClosedTrade, SessionStatsState } from './sessionStats'
 import {
   summarizeByPair,
@@ -154,9 +154,8 @@ export interface LearnContext {
 
 /**
  * Recompute policy from outcomes + regime.
- * Forward WF (2026 Jan–Oct Dukascopy): aggressive ADX/session pruning
- * underperformed locked Peak — so learning is a *risk governor*:
- * cool / daily loss / pause. Never widen SL. No day-count throttle.
+ * Entry filters stay Peak-locked. Risk SL/TP follows ATR polarity
+ * (ref ATR2→12/24) and outcome regime; cool / daily loss / pause still apply.
  */
 export function learn(ctx: LearnContext, prev: BrainState = loadBrain()): BrainState {
   const asOf = ctx.asOfMs ?? Date.now()
@@ -184,16 +183,24 @@ export function learn(ctx: LearnContext, prev: BrainState = loadBrain()): BrainS
   const lessons: string[] = []
   let mode: TraderMode = 'normal'
 
-  // Peak entry filters stay locked (WF: mutating them underperformed static Peak).
-  // Learning = risk governor: BE, daily loss, pause. No day-count throttle.
+  // Peak entry filters stay locked. SL/TP track ATR polarity around Peak 12/24.
+  const adapted = adaptRiskFromAtr(ctx.atrPips, { refSl: SIMPLE.slPips })
+  next.slPips = adapted.sl
+  next.tpPips = adapted.tp
+  next.dailyLossCapPips = adapted.sl
+  next.beTriggerPips = adapted.sl
+  next.beLockPips = 2
+  if (ctx.atrPips > 0) {
+    lessons.push(
+      `ボラATR${ctx.atrPips.toFixed(2)}→SL${adapted.sl}/TP${adapted.tp}`,
+    )
+  }
 
   if (ctx.atrPips > 0 && ctx.atrPips < 1.2) {
-    lessons.push(`低ボラATR${ctx.atrPips.toFixed(2)}→警戒（Peak閾値は維持）`)
+    lessons.push(`低ボラ警戒`)
     mode = 'defend'
   } else if (ctx.atrPips >= 2.8) {
-    next.beTriggerPips = 10
-    next.beLockPips = 2
-    lessons.push(`高ボラATR${ctx.atrPips.toFixed(2)}→BE早め`)
+    lessons.push(`高ボラ·BE=SL`)
   }
 
   const streakLoss = last3.length >= 3 && last3.every((t) => t.pnlPips <= 0)
@@ -325,6 +332,8 @@ export function learn(ctx: LearnContext, prev: BrainState = loadBrain()): BrainS
     next.minAtrPips,
     next.entryCooldownBars,
     next.maxHoldBars,
+    next.slPips,
+    next.tpPips,
     next.beTriggerPips,
     next.beLockPips,
     next.dailyLossCapPips,
@@ -341,6 +350,8 @@ export function learn(ctx: LearnContext, prev: BrainState = loadBrain()): BrainS
     prev.policy.minAtrPips,
     prev.policy.entryCooldownBars,
     prev.policy.maxHoldBars,
+    prev.policy.slPips,
+    prev.policy.tpPips,
     prev.policy.beTriggerPips,
     prev.policy.beLockPips,
     prev.policy.dailyLossCapPips,

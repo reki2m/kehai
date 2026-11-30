@@ -39,7 +39,7 @@ export function DeskPicksPanel({
         <p className="desk-picks-lead">
           {loading && rows.length === 0
             ? 'スキャン中…'
-            : `全銘柄 SL${SIMPLE.slPips}/TP${SIMPLE.tpPips} · ATR≥${SIMPLE.minAtrPips}`}
+            : `SL/TPはATR連動（基準12/24）· ATR≥${SIMPLE.minAtrPips}`}
         </p>
       </div>
       <ol className="desk-picks-list">

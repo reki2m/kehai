@@ -35,11 +35,12 @@ export function RulesPanel() {
           </span>
         </li>
         <li>
-          <strong>決済（全5銘柄共通）</strong>
+          <strong>決済（ATR連動）</strong>
           <span>
-            SL{SIMPLE.slPips} / TP{SIMPLE.tpPips}（ドル円と同じ 12/24）· GO時は建値・利確・損切を価格で表示 ·
-            最大{SIMPLE.maxHoldBars}本 · +{SIMPLE.beTriggerPips}pで建値+
-            {SIMPLE.beLockPips}pにSL引上げ · 上限−{SIMPLE.maxLossPips}p
+            基準はドル円 Peak SL{SIMPLE.slPips}/TP{SIMPLE.tpPips}（ATR≈2.0）·
+            他銘柄はボラで {SIMPLE.slMin}–{SIMPLE.slMax} / RR{SIMPLE.tpRr} に伸縮 ·
+            GO時は建値・利確・損切を価格表示 · 最大{SIMPLE.maxHoldBars}本 ·
+            +BEで建値+{SIMPLE.beLockPips}pロック
           </span>
         </li>
         <li>

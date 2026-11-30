@@ -134,6 +134,7 @@ export function LearnPanel({
             : 'なし（弱い銘柄は推奨ダウン）'}
         </li>
         <li>デスク本数目安: 5×1.6≈8（連動GOは1本・上限~10）</li>
+        <li>SL/TP: ATR連動（基準ATR2→12/24 · 8–16）</li>
       </ul>
       <p className="learn-hint">{MODE_HINT[p.mode]}</p>
       {recent.length > 0 && (

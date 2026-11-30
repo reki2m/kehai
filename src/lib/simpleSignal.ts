@@ -55,9 +55,9 @@ export const SIMPLE = {
   yenPerPip: 5000,
   slPips: 12,
   tpPips: 24,
-  /** Hard ceiling: one trade must never book worse than −SL (no −96 drift). */
-  maxLossPips: 12,
-  /** Stop new entries after this much net loss today (JST). 1R at Heavy 50. */
+  /** Hard ceiling: one trade must never book worse than −SL max (ATR clamp). */
+  maxLossPips: 16,
+  /** Stop new entries after this much net loss today (JST). Starts at 1R Peak. */
   dailyLossCapPips: 12,
   /**
    * Exit boost (verified vs Peak 12/24 h90):
@@ -66,14 +66,20 @@ export const SIMPLE = {
    */
   beTriggerPips: 12,
   beLockPips: 2,
-  /** Fixed 12/24 — beat baseline SL10/TP20 on Dukascopy live-path. */
-  useFixedRisk: true,
-  slAtrMult: 1.0,
-  slMin: 12,
-  slMax: 12,
+  /**
+   * Desk risk: ATR-scaled around USDJPY Peak lock (ATR≈2.0 → SL12/TP24).
+   * Other pairs differ in vol — fixed 12/24 is not universal (see desk_risk_verify).
+   */
+  useFixedRisk: false,
+  /** refSl / refAtr → slAtrMult (12/2=6). */
+  slAtrMult: 6.0,
+  slMin: 8,
+  slMax: 16,
   tpRr: 2.0,
-  tpMin: 24,
-  tpMax: 24,
+  tpMin: 16,
+  tpMax: 32,
+  /** Peak reference: ATR 2.0p → SL12. */
+  riskRefAtr: 2.0,
   daySlAtrMult: 1.0,
   daySlMin: 12,
   daySlMax: 12,
@@ -173,26 +179,45 @@ export function yenToPips(yen: number, lots = SIMPLE.lots): number {
   return Math.round((yen / per) * 10) / 10
 }
 
+/**
+ * Map live M1 ATR → SL/TP. USDJPY Peak lock is the reference
+ * (ATR 2.0 → 12/24). Higher-vola crosses widen; quiet EURUSD tightens.
+ */
+export function adaptRiskFromAtr(
+  atrPips: number,
+  opts?: {
+    refAtr?: number
+    refSl?: number
+    slMin?: number
+    slMax?: number
+    tpRr?: number
+  },
+): { sl: number; tp: number } {
+  const refAtr = opts?.refAtr ?? SIMPLE.riskRefAtr ?? 2.0
+  const refSl = opts?.refSl ?? SIMPLE.slPips
+  const slMin = opts?.slMin ?? SIMPLE.slMin
+  const slMax = opts?.slMax ?? SIMPLE.slMax
+  const tpRr = opts?.tpRr ?? SIMPLE.tpRr
+  if (!(atrPips > 0) || !(refAtr > 0)) {
+    return { sl: refSl, tp: Math.round(refSl * tpRr) }
+  }
+  const raw = refSl * (atrPips / refAtr)
+  const sl = Math.round(Math.max(slMin, Math.min(slMax, raw)))
+  const tp = Math.round(
+    Math.max(SIMPLE.tpMin, Math.min(SIMPLE.tpMax, sl * tpRr)),
+  )
+  return { sl, tp }
+}
+
 export function atrRiskPips(
   atrPips: number,
   _track: EntryTrack = 'honmei',
+  refSl?: number,
 ): { sl: number; tp: number } {
   if (SIMPLE.useFixedRisk) {
     return { sl: SIMPLE.slPips, tp: SIMPLE.tpPips }
   }
-  if (!(atrPips > 0)) return { sl: SIMPLE.slPips, tp: SIMPLE.tpPips }
-  const sl =
-    Math.round(
-      Math.max(
-        SIMPLE.slMin,
-        Math.min(SIMPLE.slMax, atrPips * SIMPLE.slAtrMult),
-      ) * 10,
-    ) / 10
-  const tp =
-    Math.round(
-      Math.max(SIMPLE.tpMin, Math.min(SIMPLE.tpMax, sl * SIMPLE.tpRr)) * 10,
-    ) / 10
-  return { sl, tp }
+  return adaptRiskFromAtr(atrPips, { refSl: refSl ?? SIMPLE.slPips })
 }
 
 export type SimpleAction = 'BUY' | 'SELL' | 'READY_BUY' | 'READY_SELL' | 'WAIT'
@@ -660,7 +685,8 @@ export function evaluateSimple(
   const digits = pair?.digits ?? 3
   const trailPrice =
     trail && Number.isFinite(trail.value) ? trail.value : null
-  const risk = { sl: cfg.slPips, tp: cfg.tpPips }
+  // Per-bar ATR risk (pair vol) — policy.slPips is the learned reference center.
+  const risk = atrRiskPips(atrPips, 'honmei', cfg.slPips)
 
   let entryPrice: number | null = null
   if (action === 'READY_BUY' || action === 'READY_SELL') entryPrice = trailPrice
