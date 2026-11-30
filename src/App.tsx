@@ -1843,19 +1843,6 @@ export default function App() {
     return () => window.clearInterval(id)
   }, [events, headlines, voiceOn, newsVoice])
 
-  // Never show "ライブ ライブ …" even if a source string already starts with ライブ
-  const sourceLabel = (() => {
-    if (liveLoading && !liveSource) return 'レート取得中…'
-    if (!liveSource) {
-      return liveError ? 'レート取得失敗 · 再読み込み' : 'レート待機中'
-    }
-    const cleaned = liveSource.replace(/^ライブ\s*[·•.\-:]?\s*/u, '').trim()
-    const base = cleaned ? `ライブ · ${cleaned}` : 'ライブ'
-    const age = formatAgeSec(freshness.quoteAgeSec)
-    if (freshness.level === 'ok') return `${base} · ${age}`
-    return `${base} · ${freshness.label}`
-  })()
-
   return (
     <div className={`app ${booted ? 'is-ready' : ''}`}>
       <div className="atmosphere" aria-hidden />
