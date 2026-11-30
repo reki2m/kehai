@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import {
   forSpeech,
+  formatPipsChange,
   getVoiceVolume,
   setVoiceVolume,
   splitSpeechChunks,
@@ -34,5 +35,11 @@ describe('voice helpers', () => {
     expect(chunks.length).toBeGreaterThan(1)
     expect(chunks.join('')).toBe(long.replace(/\s+/g, ' ').trim())
     expect(chunks.every((c) => c.length <= 60)).toBe(true)
+  })
+
+  it('formats rate change without 前からで cutoff phrasing', () => {
+    expect(formatPipsChange(1.2, '直近1分')).toBe('直近1分は、プラス1.2ピプス')
+    expect(formatPipsChange(-0.01, '直近1分')).toBe('直近1分は、ほぼ変わらず')
+    expect(formatPipsChange(12, '直近5分')).toBe('直近5分は、プラス12ピプス')
   })
 })

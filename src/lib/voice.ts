@@ -43,6 +43,10 @@ let voicesReady = false
 /** Manual 「まとめ」 session — second click stops. */
 let briefActive = false
 let utterWatchdog: number | null = null
+/** Chrome GC's utterances mid-speech unless strongly referenced. */
+let activeUtterance: SpeechSynthesisUtterance | null = null
+const utterKeepAlive: SpeechSynthesisUtterance[] = []
+let resumeKeepAliveId: number | null = null
 
 export function isVoiceUnlocked() {
   return unlocked
@@ -106,6 +110,7 @@ export function setVoiceVolume(v: number) {
     }
     speaking = false
     speakingPriority = null
+    activeUtterance = null
     clearUtterWatchdog()
     window.setTimeout(drainQueue, 40)
   }
@@ -124,13 +129,44 @@ function clearUtterWatchdog(): void {
   }
 }
 
+function clearResumeKeepAlive(): void {
+  if (resumeKeepAliveId != null && typeof window !== 'undefined') {
+    window.clearInterval(resumeKeepAliveId)
+    resumeKeepAliveId = null
+  } else {
+    resumeKeepAliveId = null
+  }
+}
+
+function armResumeKeepAlive(): void {
+  if (typeof window === 'undefined' || !('speechSynthesis' in window)) return
+  clearResumeKeepAlive()
+  // Chrome pauses/stops soft speech silently; poke resume while busy.
+  resumeKeepAliveId = window.setInterval(() => {
+    if (!speaking && queue.length === 0) {
+      clearResumeKeepAlive()
+      return
+    }
+    try {
+      if (window.speechSynthesis.paused || window.speechSynthesis.speaking) {
+        window.speechSynthesis.resume()
+      }
+    } catch {
+      /* ignore */
+    }
+  }, 4_000)
+}
+
 /** Hard stop — clears queue and cancels browser TTS. */
 export function stopSpeech(): void {
   queue.length = 0
   speaking = false
   speakingPriority = null
   briefActive = false
+  activeUtterance = null
+  utterKeepAlive.length = 0
   clearUtterWatchdog()
+  clearResumeKeepAlive()
   if (typeof window !== 'undefined' && 'speechSynthesis' in window) {
     try {
       window.speechSynthesis.cancel()
@@ -321,25 +357,30 @@ function drainQueue(): void {
     const spoken = forSpeech(next.text)
     const u = new SpeechSynthesisUtterance(spoken)
     u.lang = 'ja-JP'
-    u.rate = next.priority <= 1 ? 1.0 : 1.08
+    // Rate lines a touch slower so the change clause isn't clipped.
+    u.rate = next.priority <= 1 ? 1.0 : next.priority >= 3 ? 0.95 : 1.05
     u.pitch = 1
     const voice = ensureVoices()
     if (voice) u.voice = voice
     // Set volume AFTER voice — Chromium often ignores volume if set before.
     u.volume = utterVolume()
+    activeUtterance = u
+    utterKeepAlive.push(u)
+    if (utterKeepAlive.length > 12) utterKeepAlive.shift()
     const finish = (delay: number) => {
       clearUtterWatchdog()
+      if (activeUtterance === u) activeUtterance = null
       speaking = false
       speakingPriority = null
       window.setTimeout(drainQueue, delay)
     }
-    u.onend = () => finish(180)
-    u.onerror = () => finish(80)
+    u.onend = () => finish(220)
+    u.onerror = () => finish(100)
     // Watchdog: generous; extend while the engine is still speaking.
     clearUtterWatchdog()
     const approxMs = Math.min(
       180_000,
-      Math.max(22_000, spoken.length * 380),
+      Math.max(22_000, spoken.length * 420),
     )
     const armWatchdog = (ms: number) => {
       utterWatchdog = window.setTimeout(() => {
@@ -360,10 +401,12 @@ function drainQueue(): void {
       }, ms)
     }
     armWatchdog(approxMs)
+    armResumeKeepAlive()
     window.speechSynthesis.speak(u)
   } catch {
     speaking = false
     speakingPriority = null
+    activeUtterance = null
     clearUtterWatchdog()
   }
 }
@@ -385,13 +428,14 @@ export function speak(
   const chunks = splitSpeechChunks(text)
   if (!chunks.length) return
 
-  // レート: まとめ／ニュース待ちは捨てて枠を確保。クリティカル中はスキップ。
+  // レート: 待ちのソフト行は捨てて枠を確保。クリティカル中はスキップ。
+  // 進行中のレート(3)は途中キャンセルしない（「1分前から」で止まる主因）。
   if (priority >= 3) {
     if (speaking && speakingPriority != null && speakingPriority <= 1) return
     for (let i = queue.length - 1; i >= 0; i--) {
       if (queue[i]!.priority >= 2) queue.splice(i, 1)
     }
-    if (speaking && speakingPriority != null && speakingPriority >= 2) {
+    if (speaking && speakingPriority === 2) {
       try {
         window.speechSynthesis.cancel()
       } catch {
@@ -399,6 +443,7 @@ export function speak(
       }
       speaking = false
       speakingPriority = null
+      activeUtterance = null
       clearUtterWatchdog()
       briefActive = false
     }
@@ -412,6 +457,7 @@ export function speak(
     }
     speaking = false
     speakingPriority = null
+    activeUtterance = null
     clearUtterWatchdog()
     // critical 以外の待ちは残す / critical 時は低優先を落とす
     for (let i = queue.length - 1; i >= 0; i--) {
@@ -462,12 +508,13 @@ export function unlockAudio(): void {
   })
 }
 
-function formatPipsChange(pips: number, windowJa: string): string {
+/** Exported for tests — keep phrasing TTS-safe (avoid「〜前からで」切れ). */
+export function formatPipsChange(pips: number, windowJa: string): string {
   const abs = Math.abs(pips)
   const rounded = abs >= 10 ? abs.toFixed(0) : abs.toFixed(1)
-  if (Math.abs(pips) < 0.05) return `${windowJa}はほぼ変わらず`
+  if (Math.abs(pips) < 0.05) return `${windowJa}は、ほぼ変わらず`
   const dir = pips > 0 ? 'プラス' : 'マイナス'
-  return `${windowJa}で${dir}${rounded}ピプス`
+  return `${windowJa}は、${dir}${rounded}ピプス`
 }
 
 export function speakRate(
@@ -491,19 +538,54 @@ export function speakRate(
   const rates = quote
     ? `売値 ${quote.bid}、買値 ${quote.ask}`
     : `現在値 ${price}`
-  const parts = [`${pairLabel}、${rates}`]
+  // One short line per clause so Chrome finishes each piece (was cutting at「分前から」).
+  const lines = [`${pairLabel}。${rates}。`]
   if (change?.pips1m != null && Number.isFinite(change.pips1m)) {
-    parts.push(formatPipsChange(change.pips1m, '1分前から'))
+    lines.push(`${formatPipsChange(change.pips1m, '直近1分')}。`)
   }
   if (
     change?.include5m &&
     change.pips5m != null &&
     Number.isFinite(change.pips5m)
   ) {
-    parts.push(formatPipsChange(change.pips5m, '5分間'))
+    lines.push(`${formatPipsChange(change.pips5m, '直近5分')}。`)
   }
-  parts.push(`シグナルは${act}`)
-  speak(`${parts.join('。')}。`, { priority: 3 })
+  lines.push(`シグナルは${act}。`)
+  enqueueRateLines(lines)
+}
+
+/**
+ * Push rate clauses without yanking an in-flight rate line.
+ * Cleares only waiting soft items once, then appends all clauses.
+ */
+function enqueueRateLines(lines: string[]): void {
+  if (!unlocked) return
+  if (!('speechSynthesis' in window)) return
+  if (speaking && speakingPriority != null && speakingPriority <= 1) return
+
+  for (let i = queue.length - 1; i >= 0; i--) {
+    if (queue[i]!.priority >= 2) queue.splice(i, 1)
+  }
+  // Replace a waiting/old rate; never cancel the clause currently spoken.
+  if (speaking && speakingPriority === 2) {
+    try {
+      window.speechSynthesis.cancel()
+    } catch {
+      /* ignore */
+    }
+    speaking = false
+    speakingPriority = null
+    activeUtterance = null
+    clearUtterWatchdog()
+    briefActive = false
+  }
+
+  for (const line of lines) {
+    for (const chunk of splitSpeechChunks(line, 72)) {
+      queue.push({ text: chunk, priority: 3, force: false })
+    }
+  }
+  drainQueue()
 }
 
 export function announceEntry(
