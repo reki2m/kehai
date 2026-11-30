@@ -7,7 +7,7 @@ const EXACT: Record<string, string> = {
   // US
   'Non-Farm Employment Change': '非農業部門雇用者数',
   'Nonfarm Payrolls': '非農業部門雇用者数',
-  'NFP': '非農業部門雇用者数',
+  NFP: '非農業部門雇用者数',
   'Unemployment Rate': '失業率',
   'Unemployment Claims': '新規失業保険申請件数',
   'Average Hourly Earnings m/m': '平均時給 前月比',
@@ -20,6 +20,10 @@ const EXACT: Record<string, string> = {
   'CPI y/y': '消費者物価指数(CPI) 前年比',
   'Core CPI m/m': 'コアCPI 前月比',
   'Core CPI y/y': 'コアCPI 前年比',
+  'Core CPI Flash Estimate y/y': 'コアCPI速報 前年比',
+  'CPI Flash Estimate y/y': 'CPI速報 前年比',
+  'Core CPI Flash Estimate m/m': 'コアCPI速報 前月比',
+  'CPI Flash Estimate m/m': 'CPI速報 前月比',
   'Core PCE Price Index m/m': 'コアPCE物価指数 前月比',
   'Core PCE Price Index y/y': 'コアPCE物価指数 前年比',
   'PPI m/m': '生産者物価指数(PPI) 前月比',
@@ -44,21 +48,28 @@ const EXACT: Record<string, string> = {
   'Durable Goods Orders m/m': '耐久財受注 前月比',
   'Core Durable Goods Orders m/m': 'コア耐久財受注 前月比',
   'Industrial Production m/m': '鉱工業生産 前月比',
+  'Prelim Industrial Production m/m': '鉱工業生産速報 前月比',
   'Capacity Utilization': '設備稼働率',
   'Consumer Confidence': '消費者信頼感指数',
   'CB Consumer Confidence': 'カンファレンスボード消費者信頼感',
   'ISM Manufacturing PMI': 'ISM製造業PMI',
   'ISM Services PMI': 'ISM非製造業PMI',
+  'ISM Manufacturing Prices': 'ISM製造業価格指数',
   'Flash Manufacturing PMI': '製造業PMI速報',
   'Flash Services PMI': 'サービス業PMI速報',
   'Final Manufacturing PMI': '製造業PMI確報',
   'Final Services PMI': 'サービス業PMI確報',
+  'Construction PMI': '建設業PMI',
   'Building Permits': '住宅着工許可件数',
   'Housing Starts': '住宅着工件数',
+  'Housing Starts y/y': '住宅着工件数 前年比',
+  'Housing Starts m/m': '住宅着工件数 前月比',
   'New Home Sales': '新築住宅販売件数',
   'Existing Home Sales': '中古住宅販売件数',
   'Pending Home Sales m/m': '住宅仮契約 前月比',
   'HPI m/m': '住宅価格指数 前月比',
+  'Nationwide HPI m/m': 'ネイションワイド住宅価格指数 前月比',
+  'Nationwide HPI y/y': 'ネイションワイド住宅価格指数 前年比',
   'S&P/CS Composite-20 HPI y/y': 'S&P/CS住宅価格指数 前年比',
   'Trade Balance': '貿易収支',
   'Goods Trade Balance': '財貿易収支',
@@ -74,6 +85,19 @@ const EXACT: Record<string, string> = {
   'Michigan Consumer Sentiment': 'ミシガン大消費者信頼感',
   'Prelim UoM Consumer Sentiment': 'ミシガン大消費者信頼感速報',
   'Final UoM Consumer Sentiment': 'ミシガン大消費者信頼感確報',
+  'Prelim UoM Inflation Expectations': 'ミシガン大インフレ期待速報',
+  'Final UoM Inflation Expectations': 'ミシガン大インフレ期待確報',
+  'Chicago PMI': 'シカゴPMI',
+  'Construction Spending m/m': '建設支出 前月比',
+  'Factory Orders m/m': '工場受注 前月比',
+  'Challenger Job Cuts y/y': 'チャレンジャー人員削減 前年比',
+  'RCM/TIPP Economic Optimism': 'RCM/TIPP経済楽観指数',
+  'Omdia Total Vehicle Sales': 'Omdia自動車販売台数',
+  '10-y Bond Auction': '10年債入札',
+  '30-y Bond Auction': '30年債入札',
+  '2-y Bond Auction': '2年債入札',
+  '5-y Bond Auction': '5年債入札',
+  '7-y Bond Auction': '7年債入札',
 
   // Japan
   'BOJ Policy Rate': '日銀政策金利',
@@ -87,6 +111,8 @@ const EXACT: Record<string, string> = {
   'Tankan Large Manufacturers Index': '日銀短観・大企業製造業',
   'Tankan Large Non-Manufacturers Index': '日銀短観・大企業非製造業',
   'Monetary Base y/y': 'マネタリーベース 前年比',
+  'Capital Spending q/y': '設備投資 前年同期比',
+  'Capital Spending y/y': '設備投資 前年比',
 
   // Eurozone / UK / DE / FR / etc.
   'ECB Interest Rate Decision': 'ECB政策金利決定',
@@ -102,14 +128,20 @@ const EXACT: Record<string, string> = {
   'FPC Meeting Minutes': 'FPC議事要旨',
   'FPC Statement': 'FPC声明',
   'M3 Money Supply y/y': 'マネーサプライM3 前年比',
+  'M4 Money Supply m/m': 'マネーサプライM4 前月比',
+  'M4 Money Supply y/y': 'マネーサプライM4 前年比',
   'Private Loans y/y': '民間貸出 前年比',
   'SPPI y/y': 'サービス生産者物価 前年比',
+  'Mortgage Approvals': '住宅ローン承認件数',
+  'Net Lending to Individuals m/m': '個人向け純貸出 前月比',
+  'BRC Shop Price Index y/y': 'BRC店舗価格指数 前年比',
   'German Final GDP q/q': 'ドイツGDP確報 前期比',
   'German Flash Manufacturing PMI': 'ドイツ製造業PMI速報',
   'German Flash Services PMI': 'ドイツサービス業PMI速報',
   'German GfK Consumer Climate': 'ドイツGfK消費者信頼感',
   'German Unemployment Change': 'ドイツ失業者数変化',
   'German ifo Business Climate': 'ドイツifo企業景況感',
+  'German Import Prices m/m': 'ドイツ輸入物価 前月比',
   'German 10-y Bond Auction': 'ドイツ10年債入札',
   'German Buba President Nagel Speaks': 'ナーゲル独連銀総裁 発言',
   'French Flash Manufacturing PMI': 'フランス製造業PMI速報',
@@ -118,11 +150,22 @@ const EXACT: Record<string, string> = {
   'French Prelim GDP q/q': 'フランスGDP速報 前期比',
   'French Consumer Spending m/m': 'フランス消費支出 前月比',
   'French Final Private Payrolls q/q': 'フランス民間雇用確報 前期比',
+  'French Gov Budget Balance': 'フランス政府予算収支',
+  'French Industrial Production m/m': 'フランス鉱工業生産 前月比',
+  'French 10-y Bond Auction': 'フランス10年債入札',
   'Spanish Flash CPI y/y': 'スペインCPI速報 前年比',
+  'Spanish Parliamentary Election': 'スペイン議会選挙',
+  'Spanish Unemployment Change': 'スペイン失業者数変化',
   'Italian 10-y Bond Auction': 'イタリア10年債入札',
+  'Italian Monthly Unemployment Rate': 'イタリア月次失業率',
+  'Italian Prelim CPI m/m': 'イタリアCPI速報 前月比',
   'Belgian NBB Business Climate': 'ベルギーNBB企業景況感',
   'CBI Realized Sales': '英CBI実現売上',
   'Euro Summit': 'ユーロ圏サミット',
+  'Parliamentary Election': '議会選挙',
+  'Gov Budget Balance': '政府予算収支',
+  'Import Prices m/m': '輸入物価 前月比',
+  'Import Prices y/y': '輸入物価 前年比',
 }
 
 const NAME_JA: Record<string, string> = {
@@ -170,11 +213,49 @@ const PREFIX_JA: [RegExp, string][] = [
   [/^EZ\s+/i, 'ユーロ圏'],
 ]
 
+/** Longer phrases first — shared by exact-substring pass and leftover cleanup. */
 const PHRASE_JA: [RegExp, string][] = [
+  [/\bFlash Estimate\b/gi, '速報'],
+  [/\bCore CPI Flash Estimate\b/gi, 'コアCPI速報'],
+  [/\bCPI Flash Estimate\b/gi, 'CPI速報'],
+  [/\bPrelim UoM Inflation Expectations\b/gi, 'ミシガン大インフレ期待速報'],
+  [/\bFinal UoM Inflation Expectations\b/gi, 'ミシガン大インフレ期待確報'],
+  [/\bUoM Inflation Expectations\b/gi, 'ミシガン大インフレ期待'],
+  [/\bInflation Expectations\b/gi, 'インフレ期待'],
   [/\bFlash Manufacturing PMI\b/gi, '製造業PMI速報'],
   [/\bFlash Services PMI\b/gi, 'サービス業PMI速報'],
   [/\bFinal Manufacturing PMI\b/gi, '製造業PMI確報'],
   [/\bFinal Services PMI\b/gi, 'サービス業PMI確報'],
+  [/\bISM Manufacturing Prices\b/gi, 'ISM製造業価格指数'],
+  [/\bISM Manufacturing PMI\b/gi, 'ISM製造業PMI'],
+  [/\bISM Services PMI\b/gi, 'ISM非製造業PMI'],
+  [/\bManufacturing Prices\b/gi, '製造業価格指数'],
+  [/\bConstruction PMI\b/gi, '建設業PMI'],
+  [/\bConstruction Spending\b/gi, '建設支出'],
+  [/\bFactory Orders\b/gi, '工場受注'],
+  [/\bIndustrial Production\b/gi, '鉱工業生産'],
+  [/\bImport Prices\b/gi, '輸入物価'],
+  [/\bHousing Starts\b/gi, '住宅着工件数'],
+  [/\bBuilding Permits\b/gi, '住宅着工許可件数'],
+  [/\bMortgage Approvals\b/gi, '住宅ローン承認件数'],
+  [/\bNet Lending to Individuals\b/gi, '個人向け純貸出'],
+  [/\bParliamentary Election\b/gi, '議会選挙'],
+  [/\bGov Budget Balance\b/gi, '政府予算収支'],
+  [/\bBudget Balance\b/gi, '予算収支'],
+  [/\bCapital Spending\b/gi, '設備投資'],
+  [/\bMoney Supply\b/gi, 'マネーサプライ'],
+  [/\bShop Price Index\b/gi, '店舗価格指数'],
+  [/\bNationwide HPI\b/gi, 'ネイションワイド住宅価格指数'],
+  [/\bEconomic Optimism\b/gi, '経済楽観指数'],
+  [/\bTotal Vehicle Sales\b/gi, '自動車販売台数'],
+  [/\bChallenger Job Cuts\b/gi, 'チャレンジャー人員削減'],
+  [/\bChicago PMI\b/gi, 'シカゴPMI'],
+  [/\bBond Auction\b/gi, '債入札'],
+  [/\b10-y\b/gi, '10年'],
+  [/\b30-y\b/gi, '30年'],
+  [/\b2-y\b/gi, '2年'],
+  [/\b5-y\b/gi, '5年'],
+  [/\b7-y\b/gi, '7年'],
   [/\bManufacturing PMI\b/gi, '製造業PMI'],
   [/\bServices PMI\b/gi, 'サービス業PMI'],
   [/\bInterest Rate Decision\b/gi, '政策金利決定'],
@@ -188,6 +269,8 @@ const PHRASE_JA: [RegExp, string][] = [
   [/\bRetail Sales\b/gi, '小売売上高'],
   [/\bTrade Balance\b/gi, '貿易収支'],
   [/\bCore CPI\b/gi, 'コアCPI'],
+  [/\bMonthly\b/gi, '月次'],
+  [/\bEstimate\b/gi, ''],
   [/\bCPI\b/g, 'CPI'],
   [/\bGDP\b/g, 'GDP'],
   [/\bPrelim\b/gi, '速報'],
@@ -205,21 +288,36 @@ function applyUnits(s: string): string {
     .replace(/\bm\/m\b/gi, '前月比')
     .replace(/\by\/y\b/gi, '前年比')
     .replace(/\bq\/q\b/gi, '前期比')
+    .replace(/\bq\/y\b/gi, '前年同期比')
+}
+
+function applyExactSubstrings(s: string): string {
+  const keys = Object.keys(EXACT).sort((a, b) => b.length - a.length)
+  let out = s
+  for (const key of keys) {
+    if (!key || !out.includes(key)) continue
+    out = out.split(key).join(EXACT[key])
+  }
+  return out
 }
 
 /** Forex Factory 指標・発言タイトルを日本語へ。 */
 export function translateEventTitle(title: string): string {
   const raw = title.trim()
   if (!raw) return raw
-  if (/[\u3040-\u30ff\u4e00-\u9faf]/.test(raw)) return raw
+  // ラテン文字が残っていなければ完了（途中日本語化の再適用も可）
+  if (!/[A-Za-z]/.test(raw)) return raw
 
   const exact = EXACT[raw]
   if (exact) return exact
 
   // "FOMC Member Bowman Speaks" / "MPC Member Pill Speaks"
-  let m = raw.match(/^(FOMC|MPC|ECB|BOJ|BoJ|Fed)\s+Member\s+(.+?)\s+Speaks$/i)
+  let m = raw.match(
+    /^(FOMC|MPC|ECB|BOJ|BoJ|Fed)\s+Member\s+(.+?)\s+Speaks$/i,
+  )
   if (m) {
-    const body = m[1].toUpperCase() === 'BOJ' ? '日銀審議委員' : `${m[1].toUpperCase()}委員`
+    const body =
+      m[1].toUpperCase() === 'BOJ' ? '日銀審議委員' : `${m[1].toUpperCase()}委員`
     return `${body} ${localizePersonName(m[2])} 発言`
   }
 
@@ -249,10 +347,10 @@ export function translateEventTitle(title: string): string {
 
   let out = raw
   for (const [re, ja] of PREFIX_JA) out = out.replace(re, ja)
+  out = applyExactSubstrings(out)
   for (const [re, ja] of PHRASE_JA) out = out.replace(re, ja)
   out = applyUnits(out)
 
-  // 人名の単独置換（残り英語名）
   for (const [en, ja] of Object.entries(NAME_JA)) {
     out = out.replace(new RegExp(`\\b${en}\\b`, 'g'), ja)
   }
