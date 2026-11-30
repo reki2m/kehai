@@ -2025,14 +2025,18 @@ export default function App() {
                   setDiscordOnState(true)
                   setDiscordConfigured(true)
                   void notifyDiscordTest().then((r) => {
-                    window.alert(
-                      r.ok
-                        ? 'Discordテスト送信OK（READY/GO/TP/SL/TIME）'
-                        : `テスト一部失敗: ${r.results
-                            .filter((x) => !x.ok)
-                            .map((x) => x.kind)
-                            .join(', ') || 'webhook'}`,
-                    )
+                    if (r.ok) {
+                      window.alert('Discordテスト送信OK（READY/GO/TP/SL/TIME）')
+                      return
+                    }
+                    const failed = r.results
+                      .filter((x) => !x.ok)
+                      .map(
+                        (x) =>
+                          `${x.kind}${x.status ? `(${x.status})` : ''}${x.error ? `:${x.error}` : ''}`,
+                      )
+                      .join(', ')
+                    window.alert(`Discordテスト失敗: ${failed || 'webhook'}`)
                   })
                   return
                 }
@@ -2070,9 +2074,28 @@ export default function App() {
                   return
                 }
                 // Configured: toggle only — never ask for URL again.
+                // Turning ON always fires a smoke test so users see Discord immediately.
                 const n = !discordOn
                 setDiscordOn(n)
                 setDiscordOnState(n)
+                if (n) {
+                  void notifyDiscordTest().then((r) => {
+                    if (r.ok) {
+                      window.alert('Discordテスト送信OK（READY/GO/TP/SL/TIME）')
+                      return
+                    }
+                    const failed = r.results
+                      .filter((x) => !x.ok)
+                      .map(
+                        (x) =>
+                          `${x.kind}${x.status ? `(${x.status})` : ''}${x.error ? `:${x.error}` : ''}`,
+                      )
+                      .join(', ')
+                    window.alert(
+                      `Discordテスト失敗: ${failed || '不明'}。Webhook URLを右クリックDCで確認してください`,
+                    )
+                  })
+                }
               }}
               onContextMenu={(e) => {
                 e.preventDefault()
