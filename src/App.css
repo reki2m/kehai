@@ -435,11 +435,10 @@
 
 .context-charts-side {
   order: -1;
-  position: sticky;
-  top: 0;
-  z-index: 2;
+  /* Do not sticky inside .side-stack — it overlaps/doubles while scrolling. */
+  position: relative;
+  z-index: 1;
   background: rgba(6, 14, 18, 0.92);
-  backdrop-filter: blur(8px);
 }
 
 .context-charts-head {
@@ -474,6 +473,10 @@
   display: grid;
   grid-template-columns: 1fr 1fr;
   gap: 0.4rem;
+  max-height: min(42vh, 420px);
+  overflow-y: auto;
+  overflow-x: hidden;
+  padding-right: 0.15rem;
 }
 
 .context-charts-grid:has(> :only-child) {
@@ -2896,6 +2899,15 @@
 
   .side-stack {
     padding: 0;
+    max-height: none;
+  }
+
+  .context-charts-side {
+    position: relative;
+    top: auto;
+  }
+
+  .context-charts-grid {
     max-height: none;
   }
 
