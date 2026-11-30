@@ -563,6 +563,7 @@ export default function App() {
   const canMarkEntry =
     !inPosition && !dailyHalted && !!entryAction && !!entrySession
   const autoExitKey = useRef<string | null>(null)
+  const beArmedRef = useRef(false)
 
   // Tip ticks must not rebuild markers — only when a new bar opens
   const lastCandleTime = candles[candles.length - 1]?.time ?? 0
@@ -797,7 +798,45 @@ export default function App() {
     return Math.round(rawP * 10) / 10
   })()
 
-  // Hard SL/TP: never let floating PnL drift past ±risk (blocks −96p holds).
+  // Arm breakeven once floating favor hits trigger (stays armed for this trade).
+  useEffect(() => {
+    if (!stats.open) {
+      beArmedRef.current = false
+      return
+    }
+    if (openPips != null && openPips >= SIMPLE.beTriggerPips) {
+      beArmedRef.current = true
+    }
+  }, [openPips, stats.open?.id])
+
+  /** Absolute entry / SL / TP for board + chart (SL moves after BE). */
+  const openLevels = (() => {
+    const o = stats.open
+    if (!o) return null
+    const entry = o.expectedEntry
+    const slPips = Math.min(o.slPips ?? SIMPLE.slPips, SIMPLE.maxLossPips)
+    const tpPips = o.tpPips ?? SIMPLE.tpPips
+    const long = o.side === 'BUY'
+    const tp = long ? entry + tpPips * pair.pip : entry - tpPips * pair.pip
+    let sl = long ? entry - slPips * pair.pip : entry + slPips * pair.pip
+    if (beArmedRef.current || (openPips != null && openPips >= SIMPLE.beTriggerPips)) {
+      const lock = entry + (long ? 1 : -1) * SIMPLE.beLockPips * pair.pip
+      sl = long ? Math.max(sl, lock) : Math.min(sl, lock)
+    }
+    return {
+      entry,
+      sl,
+      tp,
+      side: o.side,
+      beArmed:
+        beArmedRef.current ||
+        (openPips != null && openPips >= SIMPLE.beTriggerPips),
+      slPips,
+      tpPips,
+    }
+  })()
+
+  // Hard SL/TP (+ BE lock): never let floating PnL drift past risk.
   useEffect(() => {
     const o = stats.open
     if (!o || openPips == null) {
@@ -806,7 +845,25 @@ export default function App() {
     }
     const sl = Math.min(o.slPips ?? SIMPLE.slPips, SIMPLE.maxLossPips)
     const tp = o.tpPips ?? SIMPLE.tpPips
-    if (openPips <= -sl) {
+    const be = beArmedRef.current
+
+    if (be && openPips <= SIMPLE.beLockPips) {
+      const key = `${o.id}-BE`
+      if (autoExitKey.current === key) return
+      autoExitKey.current = key
+      const pnl = Math.round(SIMPLE.beLockPips * 10) / 10
+      if (voiceOn) speak(`建値ロック決済 プラス${pnl}ピップス`, { priority: 0 })
+      setStats((s) =>
+        closeTradeWithSlip(s, {
+          exit: 'OTHER',
+          pnlPips: pnl,
+          slipPips: Math.max(0, Number(slipInput) || 0),
+        }),
+      )
+      setOtherPnl('')
+      return
+    }
+    if (!be && openPips <= -sl) {
       const key = `${o.id}-SL`
       if (autoExitKey.current === key) return
       autoExitKey.current = key
@@ -822,7 +879,7 @@ export default function App() {
       handleClose('TP')
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [openPips, stats.open?.id, voiceOn])
+  }, [openPips, stats.open?.id, voiceOn, slipInput])
 
   // Entry / READY alerts on signal change
   useEffect(() => {
@@ -1348,6 +1405,33 @@ export default function App() {
               </div>
             )}
           </div>
+          {openLevels && (
+            <div className="rate-levels" aria-label="利確とロスカット">
+              <div className="rate-level entry">
+                <span className="rate-level-label">建値</span>
+                <strong>{openLevels.entry.toFixed(pair.digits)}</strong>
+              </div>
+              <div className="rate-level tp">
+                <span className="rate-level-label">
+                  利確 TP +{openLevels.tpPips}p
+                </span>
+                <strong>{openLevels.tp.toFixed(pair.digits)}</strong>
+              </div>
+              <div className={`rate-level sl${openLevels.beArmed ? ' be' : ''}`}>
+                <span className="rate-level-label">
+                  {openLevels.beArmed
+                    ? `ロスカット 建値+${SIMPLE.beLockPips}pロック`
+                    : `ロスカット SL −${openLevels.slPips}p`}
+                </span>
+                <strong>{openLevels.sl.toFixed(pair.digits)}</strong>
+              </div>
+              {!openLevels.beArmed && (
+                <p className="rate-level-hint">
+                  +{SIMPLE.beTriggerPips}pで建値+{SIMPLE.beLockPips}pにSL引上げ
+                </p>
+              )}
+            </div>
+          )}
           <div className="rate-hero-sub">
             <span className={`quote-chg ${change >= 0 ? 'up' : 'down'}`}>
               {change >= 0 ? '+' : ''}
@@ -1377,6 +1461,16 @@ export default function App() {
                     sslLen: raw.sslLen,
                   }}
                   histSignals={histSignals}
+                  openLevels={
+                    openLevels
+                      ? {
+                          entry: openLevels.entry,
+                          sl: openLevels.sl,
+                          tp: openLevels.tp,
+                          side: openLevels.side,
+                        }
+                      : null
+                  }
                 />
               </ErrorBoundary>
             ) : (
@@ -1398,6 +1492,18 @@ export default function App() {
             pair={pair}
             inPosition={inPosition}
             openPips={openPips}
+            openLevels={
+              openLevels
+                ? {
+                    entry: openLevels.entry,
+                    sl: openLevels.sl,
+                    tp: openLevels.tp,
+                    beArmed: openLevels.beArmed,
+                    slPips: openLevels.slPips,
+                    tpPips: openLevels.tpPips,
+                  }
+                : null
+            }
           />
           <FusionPanel fusion={fusion} />
           <BookPanel

@@ -34,8 +34,9 @@ export function RulesPanel() {
         <li>
           <strong>決済</strong>
           <span>
-            固定 SL{SIMPLE.slPips} / TP{SIMPLE.tpPips} · 最大
-            {SIMPLE.maxHoldBars}本 · 1トレード上限−{SIMPLE.maxLossPips}p（自動SL）
+            SL{SIMPLE.slPips} / TP{SIMPLE.tpPips} · 最大{SIMPLE.maxHoldBars}
+            本 · +{SIMPLE.beTriggerPips}pで建値+{SIMPLE.beLockPips}pにSL引上げ ·
+            上限−{SIMPLE.maxLossPips}p
           </span>
         </li>
         <li>

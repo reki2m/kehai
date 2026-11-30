@@ -213,6 +213,61 @@
   font-size: clamp(2.4rem, 4.5vw, 3.6rem);
 }
 
+.rate-levels {
+  grid-column: 1 / -1;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.65rem 1.4rem;
+  align-items: baseline;
+  margin-top: 0.15rem;
+  padding: 0.45rem 0.15rem 0.15rem;
+  border-top: 1px solid rgba(148, 185, 198, 0.18);
+}
+
+.rate-level {
+  display: flex;
+  flex-direction: column;
+  gap: 0.12rem;
+  min-width: 7rem;
+}
+
+.rate-level-label {
+  font-size: 0.72rem;
+  letter-spacing: 0.08em;
+  color: var(--muted);
+}
+
+.rate-level strong {
+  font-family: var(--font-mono);
+  font-size: clamp(1.35rem, 2.4vw, 1.85rem);
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  color: var(--text);
+}
+
+.rate-level.tp strong {
+  color: #5eead4;
+}
+
+.rate-level.sl strong {
+  color: #f0a8a8;
+}
+
+.rate-level.sl.be strong {
+  color: #e8c47c;
+}
+
+.rate-level.entry strong {
+  color: #e8c47c;
+}
+
+.rate-level-hint {
+  margin: 0;
+  flex-basis: 100%;
+  font-size: 0.72rem;
+  color: var(--muted);
+}
+
 .rate-hero-sub {
   grid-column: 1 / -1;
   display: flex;
@@ -629,6 +684,43 @@
 
 .simple-open-pips.down {
   color: #f0a8a8;
+}
+
+.simple-open-levels {
+  margin: 0.45rem 0 0;
+  display: grid;
+  gap: 0.2rem;
+  font-size: 0.85rem;
+}
+
+.simple-open-levels p {
+  margin: 0;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.35rem 0.55rem;
+  align-items: baseline;
+}
+
+.simple-open-levels strong {
+  font-family: var(--font-mono);
+  font-size: 1.05rem;
+}
+
+.simple-open-levels .up strong {
+  color: #5eead4;
+}
+
+.simple-open-levels .down strong {
+  color: #f0a8a8;
+}
+
+.simple-open-levels .be strong {
+  color: #e8c47c;
+}
+
+.simple-open-levels span {
+  color: var(--muted);
+  font-size: 0.75rem;
 }
 
 @media (max-width: 720px) {

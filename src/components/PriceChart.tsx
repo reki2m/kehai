@@ -39,6 +39,13 @@ export interface ChartSignalParams {
   sslLen: number
 }
 
+export interface OpenLevels {
+  entry: number
+  sl: number
+  tp: number
+  side: 'BUY' | 'SELL'
+}
+
 interface Props {
   candles: Candle[]
   pair: PairMeta
@@ -46,6 +53,8 @@ interface Props {
   signalParams?: ChartSignalParams
   /** Past BUY/SELL markers (e.g. from November). */
   histSignals?: HistSignal[]
+  /** Live position TP/SL/entry lines. */
+  openLevels?: OpenLevels | null
 }
 
 const UP = '#26A69A'
@@ -143,11 +152,21 @@ export function PriceChart({
   overlays,
   signalParams,
   histSignals = [],
+  openLevels = null,
 }: Props) {
   const hostRef = useRef<HTMLDivElement>(null)
   const [resyncEpoch, setResyncEpoch] = useState(0)
   const chartRef = useRef<IChartApi | null>(null)
   const candleSeries = useRef<ISeriesApi<'Candlestick'> | null>(null)
+  const entryLine = useRef<ReturnType<
+    ISeriesApi<'Candlestick'>['createPriceLine']
+  > | null>(null)
+  const slLine = useRef<ReturnType<
+    ISeriesApi<'Candlestick'>['createPriceLine']
+  > | null>(null)
+  const tpLine = useRef<ReturnType<
+    ISeriesApi<'Candlestick'>['createPriceLine']
+  > | null>(null)
   const markersApi = useRef<ISeriesMarkersPluginApi<Time> | null>(null)
   const utUp = useRef<ISeriesApi<'Line'> | null>(null)
   const utDown = useRef<ISeriesApi<'Line'> | null>(null)
@@ -678,6 +697,69 @@ export function PriceChart({
     })
     markersApi.current.setMarkers(markers)
   }, [histSignals, markerWindowStart])
+
+  // Live position: entry / SL / TP price lines
+  useEffect(() => {
+    const series = candleSeries.current
+    if (!series) return
+
+    const clear = () => {
+      if (entryLine.current) {
+        try {
+          series.removePriceLine(entryLine.current)
+        } catch {
+          /* ignore */
+        }
+        entryLine.current = null
+      }
+      if (slLine.current) {
+        try {
+          series.removePriceLine(slLine.current)
+        } catch {
+          /* ignore */
+        }
+        slLine.current = null
+      }
+      if (tpLine.current) {
+        try {
+          series.removePriceLine(tpLine.current)
+        } catch {
+          /* ignore */
+        }
+        tpLine.current = null
+      }
+    }
+
+    clear()
+    if (!openLevels) return
+
+    entryLine.current = series.createPriceLine({
+      price: openLevels.entry,
+      color: 'rgba(232, 196, 124, 0.95)',
+      lineWidth: 2,
+      lineStyle: 2,
+      axisLabelVisible: true,
+      title: '建値',
+    })
+    slLine.current = series.createPriceLine({
+      price: openLevels.sl,
+      color: 'rgba(239, 83, 80, 0.95)',
+      lineWidth: 2,
+      lineStyle: 0,
+      axisLabelVisible: true,
+      title: 'ロスカット',
+    })
+    tpLine.current = series.createPriceLine({
+      price: openLevels.tp,
+      color: 'rgba(38, 166, 154, 0.95)',
+      lineWidth: 2,
+      lineStyle: 0,
+      axisLabelVisible: true,
+      title: '利確',
+    })
+
+    return () => clear()
+  }, [openLevels, resyncEpoch, pair.digits])
 
   return (
     <div className="chart-shell">

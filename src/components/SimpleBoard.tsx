@@ -8,6 +8,14 @@ interface Props {
   inPosition: boolean
   /** Live open ±pips when in a marked trade. */
   openPips?: number | null
+  openLevels?: {
+    entry: number
+    sl: number
+    tp: number
+    beArmed: boolean
+    slPips: number
+    tpPips: number
+  } | null
 }
 
 export function SimpleBoard({
@@ -15,6 +23,7 @@ export function SimpleBoard({
   pair,
   inPosition,
   openPips = null,
+  openLevels = null,
 }: Props) {
   const tone =
     signal.action === 'BUY' || signal.action === 'READY_BUY'
@@ -56,6 +65,25 @@ export function SimpleBoard({
             建玉 {openPips >= 0 ? '+' : ''}
             {openPips.toFixed(1)}p
           </p>
+        )}
+        {inPosition && openLevels && (
+          <div className="simple-open-levels" aria-label="利確ロスカット">
+            <p>
+              建値 <strong>{openLevels.entry.toFixed(pair.digits)}</strong>
+            </p>
+            <p className="up">
+              利確 <strong>{openLevels.tp.toFixed(pair.digits)}</strong>
+              <span> +{openLevels.tpPips}p</span>
+            </p>
+            <p className={openLevels.beArmed ? 'be' : 'down'}>
+              ロスカット <strong>{openLevels.sl.toFixed(pair.digits)}</strong>
+              <span>
+                {openLevels.beArmed
+                  ? ` 建値+${SIMPLE.beLockPips}p`
+                  : ` −${openLevels.slPips}p`}
+              </span>
+            </p>
+          </div>
         )}
         {showGrade && (
           <p className={`simple-grade grade-${signal.grade.toLowerCase()}`}>
@@ -152,7 +180,8 @@ export function SimpleBoard({
         </li>
         <li>
           HTFオフ · WT+DI+RSI · ADX≥{SIMPLE.adxMin} · SL{SIMPLE.slPips}/TP
-          {SIMPLE.tpPips} · 上限−{SIMPLE.maxLossPips}p · 日次−
+          {SIMPLE.tpPips} · hold{SIMPLE.maxHoldBars} · BE+
+          {SIMPLE.beTriggerPips}/+{SIMPLE.beLockPips} · 日次−
           {SIMPLE.dailyLossCapPips}p停止
         </li>
         <li>買い値・売り値はチャート上余白に表示</li>
