@@ -9,7 +9,7 @@ import type { PairMeta } from './pairs'
 import { atrRiskPips, SIMPLE } from './simpleSignal'
 import type { HistSignal } from './signalHistory'
 
-export type HistExitReason = 'TP' | 'SL' | 'TIME' | 'GAP'
+export type HistExitReason = 'TP' | 'SL' | 'BE_SL' | 'TIME' | 'GAP'
 
 export interface HistTrade {
   entryTime: number
@@ -93,8 +93,11 @@ export function simulateHistTrades(
     const entry = long
       ? next.open + SPREAD_PIPS * pip * 0.5
       : next.open - SPREAD_PIPS * pip * 0.5
-    const stop = long ? entry - sl * pip : entry + sl * pip
+    let stop = long ? entry - sl * pip : entry + sl * pip
     const target = long ? entry + tp * pip : entry - tp * pip
+    const beTrigger = SIMPLE.beTriggerPips
+    const beLock = SIMPLE.beLockPips
+    let beArmed = false
 
     let exit = next.close
     let exitTime = next.time
@@ -106,6 +109,19 @@ export function simulateHistTrades(
       const prev = candles[j - 1]!
       const held = j - (si + 1)
       const gap = c.time - prev.time > 120
+
+      // Breakeven boost: after +beTrigger favor, lock SL at entry+beLock
+      if (beTrigger > 0 && !beArmed) {
+        const favor = long
+          ? (c.high - entry) / pip
+          : (entry - c.low) / pip
+        if (favor >= beTrigger) {
+          beArmed = true
+          const lock = entry + (long ? 1 : -1) * beLock * pip
+          stop = long ? Math.max(stop, lock) : Math.min(stop, lock)
+        }
+      }
+
       const hitSl = long ? c.low <= stop : c.high >= stop
       const hitTp = long ? c.high >= target : c.low <= target
 
@@ -120,7 +136,7 @@ export function simulateHistTrades(
       if (hitSl) {
         exit = stop
         exitTime = c.time
-        reason = 'SL'
+        reason = beArmed ? 'BE_SL' : 'SL'
         closed = true
         busyUntil = j
         break
@@ -149,6 +165,15 @@ export function simulateHistTrades(
       exitTime = last.time
       reason = 'TIME'
       busyUntil = candles.length - 1
+    }
+
+    // Hard risk floor: TIME/GAP never worse than SL (no runaway −90p exits).
+    {
+      const rawPre = long ? (exit - entry) / pip : (entry - exit) / pip
+      if (rawPre < -sl) {
+        exit = stop
+        reason = 'SL'
+      }
     }
 
     const raw = long ? (exit - entry) / pip : (entry - exit) / pip

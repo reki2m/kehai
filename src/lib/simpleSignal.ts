@@ -49,6 +49,17 @@ export const SIMPLE = {
   ],
   slPips: 12,
   tpPips: 24,
+  /** Hard ceiling: one trade must never book worse than −SL (no −96 drift). */
+  maxLossPips: 12,
+  /** Stop new entries after this much net loss today (JST). ~3R. */
+  dailyLossCapPips: 36,
+  /**
+   * Exit boost (verified vs Peak 12/24 h90):
+   * Aug–Oct daily 8.17 · YTD 1.51 · Nov −3.59 (was −6.0).
+   * After +beTriggerPips favor, raise SL to entry+beLockPips.
+   */
+  beTriggerPips: 12,
+  beLockPips: 2,
   /** Fixed 12/24 — beat baseline SL10/TP20 on Dukascopy live-path. */
   useFixedRisk: true,
   slAtrMult: 1.0,
@@ -63,8 +74,8 @@ export const SIMPLE = {
   dayTpRr: 2.0,
   dayTpMin: 24,
   dayTpMax: 24,
-  maxHoldBars: 90,
-  dayMaxHoldBars: 90,
+  maxHoldBars: 75,
+  dayMaxHoldBars: 75,
   entryCooldownBars: 5,
   readyPips: 2,
   adxMin: 24,
@@ -100,28 +111,28 @@ export const SIMPLE = {
     netPips: 206,
     dailyPips: 6.06,
   },
-  /** Dukascopy USDJPY live-path Peak Drive (beats baseline). */
+  /** Dukascopy USDJPY live-path Peak Drive + exit boost. */
   verified: {
-    period: '2026-08〜10 Dukascopy · USDJPY単ペア',
+    period: '2026-08〜10 Dukascopy · USDJPY · BE出口',
     tradesPerDay: 1.8,
-    winRate: 55.0,
-    evPips: 4.4,
-    netPips: 351.7,
-    dailyPips: 7.82,
+    winRate: 60.0,
+    evPips: 4.6,
+    netPips: 367.6,
+    dailyPips: 8.17,
   },
   hunter: {
     pairs: 1,
     tradesPerDay: 1.8,
-    dailyPipsTarget: 7,
-    dailyPipsExpected: 7.8,
-    note: '単ペアPeak Drive · ベース日次+6.1を上回る',
+    dailyPipsTarget: 8,
+    dailyPipsExpected: 8.2,
+    note: 'Peak Drive · hold75 · BE+12/+2ロック',
   },
   dayDesk: {
     tradesPerDay: 1.8,
     honmeiPerDay: 1.8,
     dayPerDay: 0,
-    weightedNetPips: 351.7,
-    note: 'Peak Drive · ベース超え',
+    weightedNetPips: 367.6,
+    note: 'Peak Drive · 出口強化',
   },
 } as const
 

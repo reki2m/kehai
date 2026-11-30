@@ -1,0 +1,1810 @@
+{
+  "peakAO": {
+    "n": 80,
+    "wr": 55,
+    "ev": 4.4,
+    "net": 351.7,
+    "daily": 7.82,
+    "days": 45,
+    "reasons": {
+      "TIME": 37,
+      "SL": 23,
+      "TP": 20
+    }
+  },
+  "peakYtd": {
+    "n": 238,
+    "wr": 47.9,
+    "ev": 0.81,
+    "net": 193.4,
+    "daily": 1.37,
+    "days": 141,
+    "reasons": {
+      "TIME": 108,
+      "SL": 86,
+      "GAP": 7,
+      "TP": 37
+    }
+  },
+  "peakNov": {
+    "n": 28,
+    "wr": 35.7,
+    "ev": -3.43,
+    "net": -96,
+    "daily": -6,
+    "days": 16,
+    "reasons": {
+      "SL": 12,
+      "TIME": 15,
+      "TP": 1
+    }
+  },
+  "topBeat": [
+    {
+      "label": "h75_be12_lk2_tr0",
+      "cfg": {
+        "label": "h75_be12_lk2_tr0",
+        "sl": 12,
+        "tp": 24,
+        "hold": 75,
+        "bePips": 12,
+        "beLockPips": 2,
+        "trailPips": 0,
+        "trailAlways": false
+      },
+      "ao": {
+        "n": 80,
+        "wr": 60,
+        "ev": 4.6,
+        "net": 367.6,
+        "daily": 8.17,
+        "days": 45,
+        "reasons": {
+          "TIME": 33,
+          "BE_SL": 10,
+          "SL": 18,
+          "TP": 19
+        }
+      },
+      "ytd": {
+        "n": 242,
+        "wr": 50.8,
+        "ev": 0.88,
+        "net": 213.3,
+        "daily": 1.51,
+        "days": 141,
+        "reasons": {
+          "TIME": 109,
+          "SL": 73,
+          "GAP": 7,
+          "BE_SL": 25,
+          "TP": 28
+        }
+      },
+      "nov": {
+        "n": 28,
+        "wr": 42.9,
+        "ev": -2.05,
+        "net": -57.5,
+        "daily": -3.59,
+        "days": 16,
+        "reasons": {
+          "SL": 7,
+          "TIME": 16,
+          "BE_SL": 4,
+          "TP": 1
+        }
+      }
+    },
+    {
+      "label": "h90_be12_lk2_tr0",
+      "cfg": {
+        "label": "h90_be12_lk2_tr0",
+        "sl": 12,
+        "tp": 24,
+        "hold": 90,
+        "bePips": 12,
+        "beLockPips": 2,
+        "trailPips": 0,
+        "trailAlways": false
+      },
+      "ao": {
+        "n": 80,
+        "wr": 63.8,
+        "ev": 4.96,
+        "net": 396.7,
+        "daily": 8.82,
+        "days": 45,
+        "reasons": {
+          "TIME": 32,
+          "BE_SL": 10,
+          "SL": 19,
+          "TP": 19
+        }
+      },
+      "ytd": {
+        "n": 239,
+        "wr": 54,
+        "ev": 0.86,
+        "net": 206.1,
+        "daily": 1.46,
+        "days": 141,
+        "reasons": {
+          "TIME": 96,
+          "SL": 79,
+          "GAP": 7,
+          "BE_SL": 26,
+          "TP": 31
+        }
+      },
+      "nov": {
+        "n": 28,
+        "wr": 46.4,
+        "ev": -3.32,
+        "net": -93.1,
+        "daily": -5.82,
+        "days": 16,
+        "reasons": {
+          "SL": 11,
+          "TIME": 11,
+          "BE_SL": 5,
+          "TP": 1
+        }
+      }
+    },
+    {
+      "label": "h75_be10_lk1_tr0",
+      "cfg": {
+        "label": "h75_be10_lk1_tr0",
+        "sl": 12,
+        "tp": 24,
+        "hold": 75,
+        "bePips": 10,
+        "beLockPips": 1,
+        "trailPips": 0,
+        "trailAlways": false
+      },
+      "ao": {
+        "n": 80,
+        "wr": 65,
+        "ev": 4.88,
+        "net": 390.5,
+        "daily": 8.68,
+        "days": 45,
+        "reasons": {
+          "TIME": 31,
+          "BE_SL": 14,
+          "SL": 16,
+          "TP": 19
+        }
+      },
+      "ytd": {
+        "n": 242,
+        "wr": 53.7,
+        "ev": 0.82,
+        "net": 198.4,
+        "daily": 1.41,
+        "days": 141,
+        "reasons": {
+          "TIME": 103,
+          "SL": 70,
+          "GAP": 7,
+          "BE_SL": 35,
+          "TP": 27
+        }
+      },
+      "nov": {
+        "n": 28,
+        "wr": 42.9,
+        "ev": -2.18,
+        "net": -61,
+        "daily": -3.81,
+        "days": 16,
+        "reasons": {
+          "SL": 7,
+          "TIME": 15,
+          "BE_SL": 5,
+          "TP": 1
+        }
+      }
+    },
+    {
+      "label": "h75_be10_lk0_tr0",
+      "cfg": {
+        "label": "h75_be10_lk0_tr0",
+        "sl": 12,
+        "tp": 24,
+        "hold": 75,
+        "bePips": 10,
+        "beLockPips": 0,
+        "trailPips": 0,
+        "trailAlways": false
+      },
+      "ao": {
+        "n": 80,
+        "wr": 47.5,
+        "ev": 4.71,
+        "net": 376.5,
+        "daily": 8.37,
+        "days": 45,
+        "reasons": {
+          "TIME": 31,
+          "BE_SL": 14,
+          "SL": 16,
+          "TP": 19
+        }
+      },
+      "ytd": {
+        "n": 242,
+        "wr": 40.1,
+        "ev": 0.8,
+        "net": 194.5,
+        "daily": 1.38,
+        "days": 141,
+        "reasons": {
+          "TIME": 104,
+          "SL": 70,
+          "GAP": 7,
+          "BE_SL": 33,
+          "TP": 28
+        }
+      },
+      "nov": {
+        "n": 28,
+        "wr": 25,
+        "ev": -2.36,
+        "net": -66,
+        "daily": -4.12,
+        "days": 16,
+        "reasons": {
+          "SL": 7,
+          "TIME": 15,
+          "BE_SL": 5,
+          "TP": 1
+        }
+      }
+    },
+    {
+      "label": "PEAK_12_24_h90",
+      "cfg": {
+        "label": "PEAK_12_24_h90",
+        "sl": 12,
+        "tp": 24,
+        "hold": 90,
+        "bePips": 0,
+        "beLockPips": 0,
+        "trailPips": 0,
+        "trailAlways": false
+      },
+      "ao": {
+        "n": 80,
+        "wr": 55,
+        "ev": 4.4,
+        "net": 351.7,
+        "daily": 7.82,
+        "days": 45,
+        "reasons": {
+          "TIME": 37,
+          "SL": 23,
+          "TP": 20
+        }
+      },
+      "ytd": {
+        "n": 238,
+        "wr": 47.9,
+        "ev": 0.81,
+        "net": 193.4,
+        "daily": 1.37,
+        "days": 141,
+        "reasons": {
+          "TIME": 108,
+          "SL": 86,
+          "GAP": 7,
+          "TP": 37
+        }
+      },
+      "nov": {
+        "n": 28,
+        "wr": 35.7,
+        "ev": -3.43,
+        "net": -96,
+        "daily": -6,
+        "days": 16,
+        "reasons": {
+          "SL": 12,
+          "TIME": 15,
+          "TP": 1
+        }
+      }
+    },
+    {
+      "label": "h90_be0_lk0_tr0",
+      "cfg": {
+        "label": "h90_be0_lk0_tr0",
+        "sl": 12,
+        "tp": 24,
+        "hold": 90,
+        "bePips": 0,
+        "beLockPips": 0,
+        "trailPips": 0,
+        "trailAlways": false
+      },
+      "ao": {
+        "n": 80,
+        "wr": 55,
+        "ev": 4.4,
+        "net": 351.7,
+        "daily": 7.82,
+        "days": 45,
+        "reasons": {
+          "TIME": 37,
+          "SL": 23,
+          "TP": 20
+        }
+      },
+      "ytd": {
+        "n": 238,
+        "wr": 47.9,
+        "ev": 0.81,
+        "net": 193.4,
+        "daily": 1.37,
+        "days": 141,
+        "reasons": {
+          "TIME": 108,
+          "SL": 86,
+          "GAP": 7,
+          "TP": 37
+        }
+      },
+      "nov": {
+        "n": 28,
+        "wr": 35.7,
+        "ev": -3.43,
+        "net": -96,
+        "daily": -6,
+        "days": 16,
+        "reasons": {
+          "SL": 12,
+          "TIME": 15,
+          "TP": 1
+        }
+      }
+    },
+    {
+      "label": "h90_be0_lk0_tr6",
+      "cfg": {
+        "label": "h90_be0_lk0_tr6",
+        "sl": 12,
+        "tp": 24,
+        "hold": 90,
+        "bePips": 0,
+        "beLockPips": 0,
+        "trailPips": 6,
+        "trailAlways": false
+      },
+      "ao": {
+        "n": 80,
+        "wr": 55,
+        "ev": 4.4,
+        "net": 351.7,
+        "daily": 7.82,
+        "days": 45,
+        "reasons": {
+          "TIME": 37,
+          "SL": 23,
+          "TP": 20
+        }
+      },
+      "ytd": {
+        "n": 238,
+        "wr": 47.9,
+        "ev": 0.81,
+        "net": 193.4,
+        "daily": 1.37,
+        "days": 141,
+        "reasons": {
+          "TIME": 108,
+          "SL": 86,
+          "GAP": 7,
+          "TP": 37
+        }
+      },
+      "nov": {
+        "n": 28,
+        "wr": 35.7,
+        "ev": -3.43,
+        "net": -96,
+        "daily": -6,
+        "days": 16,
+        "reasons": {
+          "SL": 12,
+          "TIME": 15,
+          "TP": 1
+        }
+      }
+    },
+    {
+      "label": "h90_be0_lk0_tr8",
+      "cfg": {
+        "label": "h90_be0_lk0_tr8",
+        "sl": 12,
+        "tp": 24,
+        "hold": 90,
+        "bePips": 0,
+        "beLockPips": 0,
+        "trailPips": 8,
+        "trailAlways": false
+      },
+      "ao": {
+        "n": 80,
+        "wr": 55,
+        "ev": 4.4,
+        "net": 351.7,
+        "daily": 7.82,
+        "days": 45,
+        "reasons": {
+          "TIME": 37,
+          "SL": 23,
+          "TP": 20
+        }
+      },
+      "ytd": {
+        "n": 238,
+        "wr": 47.9,
+        "ev": 0.81,
+        "net": 193.4,
+        "daily": 1.37,
+        "days": 141,
+        "reasons": {
+          "TIME": 108,
+          "SL": 86,
+          "GAP": 7,
+          "TP": 37
+        }
+      },
+      "nov": {
+        "n": 28,
+        "wr": 35.7,
+        "ev": -3.43,
+        "net": -96,
+        "daily": -6,
+        "days": 16,
+        "reasons": {
+          "SL": 12,
+          "TIME": 15,
+          "TP": 1
+        }
+      }
+    },
+    {
+      "label": "h90_be0_lk0_tr10",
+      "cfg": {
+        "label": "h90_be0_lk0_tr10",
+        "sl": 12,
+        "tp": 24,
+        "hold": 90,
+        "bePips": 0,
+        "beLockPips": 0,
+        "trailPips": 10,
+        "trailAlways": false
+      },
+      "ao": {
+        "n": 80,
+        "wr": 55,
+        "ev": 4.4,
+        "net": 351.7,
+        "daily": 7.82,
+        "days": 45,
+        "reasons": {
+          "TIME": 37,
+          "SL": 23,
+          "TP": 20
+        }
+      },
+      "ytd": {
+        "n": 238,
+        "wr": 47.9,
+        "ev": 0.81,
+        "net": 193.4,
+        "daily": 1.37,
+        "days": 141,
+        "reasons": {
+          "TIME": 108,
+          "SL": 86,
+          "GAP": 7,
+          "TP": 37
+        }
+      },
+      "nov": {
+        "n": 28,
+        "wr": 35.7,
+        "ev": -3.43,
+        "net": -96,
+        "daily": -6,
+        "days": 16,
+        "reasons": {
+          "SL": 12,
+          "TIME": 15,
+          "TP": 1
+        }
+      }
+    },
+    {
+      "label": "h90_tp28_be10_lk1",
+      "cfg": {
+        "label": "h90_tp28_be10_lk1",
+        "sl": 12,
+        "tp": 28,
+        "hold": 90,
+        "bePips": 10,
+        "beLockPips": 1,
+        "trailPips": 0,
+        "trailAlways": false
+      },
+      "ao": {
+        "n": 79,
+        "wr": 68.4,
+        "ev": 5.42,
+        "net": 428.4,
+        "daily": 9.52,
+        "days": 45,
+        "reasons": {
+          "TIME": 31,
+          "BE_SL": 15,
+          "SL": 17,
+          "TP": 16
+        }
+      },
+      "ytd": {
+        "n": 238,
+        "wr": 56.3,
+        "ev": 0.8,
+        "net": 190.8,
+        "daily": 1.35,
+        "days": 141,
+        "reasons": {
+          "TIME": 96,
+          "SL": 76,
+          "GAP": 7,
+          "BE_SL": 37,
+          "TP": 22
+        }
+      },
+      "nov": {
+        "n": 28,
+        "wr": 46.4,
+        "ev": -2.78,
+        "net": -77.8,
+        "daily": -4.86,
+        "days": 16,
+        "reasons": {
+          "SL": 11,
+          "TIME": 11,
+          "BE_SL": 5,
+          "TP": 1
+        }
+      }
+    },
+    {
+      "label": "h75_be12_lk1_tr0",
+      "cfg": {
+        "label": "h75_be12_lk1_tr0",
+        "sl": 12,
+        "tp": 24,
+        "hold": 75,
+        "bePips": 12,
+        "beLockPips": 1,
+        "trailPips": 0,
+        "trailAlways": false
+      },
+      "ao": {
+        "n": 80,
+        "wr": 60,
+        "ev": 4.47,
+        "net": 357.6,
+        "daily": 7.95,
+        "days": 45,
+        "reasons": {
+          "TIME": 33,
+          "BE_SL": 10,
+          "SL": 18,
+          "TP": 19
+        }
+      },
+      "ytd": {
+        "n": 242,
+        "wr": 50.8,
+        "ev": 0.78,
+        "net": 188.3,
+        "daily": 1.34,
+        "days": 141,
+        "reasons": {
+          "TIME": 109,
+          "SL": 73,
+          "GAP": 7,
+          "BE_SL": 25,
+          "TP": 28
+        }
+      },
+      "nov": {
+        "n": 28,
+        "wr": 42.9,
+        "ev": -2.2,
+        "net": -61.5,
+        "daily": -3.84,
+        "days": 16,
+        "reasons": {
+          "SL": 7,
+          "TIME": 16,
+          "BE_SL": 4,
+          "TP": 1
+        }
+      }
+    },
+    {
+      "label": "h75_be10_lk2_tr0",
+      "cfg": {
+        "label": "h75_be10_lk2_tr0",
+        "sl": 12,
+        "tp": 24,
+        "hold": 75,
+        "bePips": 10,
+        "beLockPips": 2,
+        "trailPips": 0,
+        "trailAlways": false
+      },
+      "ao": {
+        "n": 80,
+        "wr": 65,
+        "ev": 4.78,
+        "net": 382.5,
+        "daily": 8.5,
+        "days": 45,
+        "reasons": {
+          "TIME": 31,
+          "BE_SL": 15,
+          "SL": 16,
+          "TP": 18
+        }
+      },
+      "ytd": {
+        "n": 242,
+        "wr": 53.7,
+        "ev": 0.77,
+        "net": 186.8,
+        "daily": 1.32,
+        "days": 141,
+        "reasons": {
+          "TIME": 102,
+          "SL": 70,
+          "GAP": 7,
+          "BE_SL": 38,
+          "TP": 25
+        }
+      },
+      "nov": {
+        "n": 28,
+        "wr": 42.9,
+        "ev": -2,
+        "net": -56,
+        "daily": -3.5,
+        "days": 16,
+        "reasons": {
+          "SL": 7,
+          "TIME": 15,
+          "BE_SL": 5,
+          "TP": 1
+        }
+      }
+    }
+  ],
+  "novHelp": [
+    {
+      "label": "h75_be10_lk2_tr0",
+      "cfg": {
+        "label": "h75_be10_lk2_tr0",
+        "sl": 12,
+        "tp": 24,
+        "hold": 75,
+        "bePips": 10,
+        "beLockPips": 2,
+        "trailPips": 0,
+        "trailAlways": false
+      },
+      "ao": {
+        "n": 80,
+        "wr": 65,
+        "ev": 4.78,
+        "net": 382.5,
+        "daily": 8.5,
+        "days": 45,
+        "reasons": {
+          "TIME": 31,
+          "BE_SL": 15,
+          "SL": 16,
+          "TP": 18
+        }
+      },
+      "ytd": {
+        "n": 242,
+        "wr": 53.7,
+        "ev": 0.77,
+        "net": 186.8,
+        "daily": 1.32,
+        "days": 141,
+        "reasons": {
+          "TIME": 102,
+          "SL": 70,
+          "GAP": 7,
+          "BE_SL": 38,
+          "TP": 25
+        }
+      },
+      "nov": {
+        "n": 28,
+        "wr": 42.9,
+        "ev": -2,
+        "net": -56,
+        "daily": -3.5,
+        "days": 16,
+        "reasons": {
+          "SL": 7,
+          "TIME": 15,
+          "BE_SL": 5,
+          "TP": 1
+        }
+      }
+    },
+    {
+      "label": "h75_be12_lk2_tr0",
+      "cfg": {
+        "label": "h75_be12_lk2_tr0",
+        "sl": 12,
+        "tp": 24,
+        "hold": 75,
+        "bePips": 12,
+        "beLockPips": 2,
+        "trailPips": 0,
+        "trailAlways": false
+      },
+      "ao": {
+        "n": 80,
+        "wr": 60,
+        "ev": 4.6,
+        "net": 367.6,
+        "daily": 8.17,
+        "days": 45,
+        "reasons": {
+          "TIME": 33,
+          "BE_SL": 10,
+          "SL": 18,
+          "TP": 19
+        }
+      },
+      "ytd": {
+        "n": 242,
+        "wr": 50.8,
+        "ev": 0.88,
+        "net": 213.3,
+        "daily": 1.51,
+        "days": 141,
+        "reasons": {
+          "TIME": 109,
+          "SL": 73,
+          "GAP": 7,
+          "BE_SL": 25,
+          "TP": 28
+        }
+      },
+      "nov": {
+        "n": 28,
+        "wr": 42.9,
+        "ev": -2.05,
+        "net": -57.5,
+        "daily": -3.59,
+        "days": 16,
+        "reasons": {
+          "SL": 7,
+          "TIME": 16,
+          "BE_SL": 4,
+          "TP": 1
+        }
+      }
+    },
+    {
+      "label": "h75_be10_lk1_tr0",
+      "cfg": {
+        "label": "h75_be10_lk1_tr0",
+        "sl": 12,
+        "tp": 24,
+        "hold": 75,
+        "bePips": 10,
+        "beLockPips": 1,
+        "trailPips": 0,
+        "trailAlways": false
+      },
+      "ao": {
+        "n": 80,
+        "wr": 65,
+        "ev": 4.88,
+        "net": 390.5,
+        "daily": 8.68,
+        "days": 45,
+        "reasons": {
+          "TIME": 31,
+          "BE_SL": 14,
+          "SL": 16,
+          "TP": 19
+        }
+      },
+      "ytd": {
+        "n": 242,
+        "wr": 53.7,
+        "ev": 0.82,
+        "net": 198.4,
+        "daily": 1.41,
+        "days": 141,
+        "reasons": {
+          "TIME": 103,
+          "SL": 70,
+          "GAP": 7,
+          "BE_SL": 35,
+          "TP": 27
+        }
+      },
+      "nov": {
+        "n": 28,
+        "wr": 42.9,
+        "ev": -2.18,
+        "net": -61,
+        "daily": -3.81,
+        "days": 16,
+        "reasons": {
+          "SL": 7,
+          "TIME": 15,
+          "BE_SL": 5,
+          "TP": 1
+        }
+      }
+    },
+    {
+      "label": "h75_be12_lk1_tr0",
+      "cfg": {
+        "label": "h75_be12_lk1_tr0",
+        "sl": 12,
+        "tp": 24,
+        "hold": 75,
+        "bePips": 12,
+        "beLockPips": 1,
+        "trailPips": 0,
+        "trailAlways": false
+      },
+      "ao": {
+        "n": 80,
+        "wr": 60,
+        "ev": 4.47,
+        "net": 357.6,
+        "daily": 7.95,
+        "days": 45,
+        "reasons": {
+          "TIME": 33,
+          "BE_SL": 10,
+          "SL": 18,
+          "TP": 19
+        }
+      },
+      "ytd": {
+        "n": 242,
+        "wr": 50.8,
+        "ev": 0.78,
+        "net": 188.3,
+        "daily": 1.34,
+        "days": 141,
+        "reasons": {
+          "TIME": 109,
+          "SL": 73,
+          "GAP": 7,
+          "BE_SL": 25,
+          "TP": 28
+        }
+      },
+      "nov": {
+        "n": 28,
+        "wr": 42.9,
+        "ev": -2.2,
+        "net": -61.5,
+        "daily": -3.84,
+        "days": 16,
+        "reasons": {
+          "SL": 7,
+          "TIME": 16,
+          "BE_SL": 4,
+          "TP": 1
+        }
+      }
+    },
+    {
+      "label": "h75_be12_lk0_tr0",
+      "cfg": {
+        "label": "h75_be12_lk0_tr0",
+        "sl": 12,
+        "tp": 24,
+        "hold": 75,
+        "bePips": 12,
+        "beLockPips": 0,
+        "trailPips": 0,
+        "trailAlways": false
+      },
+      "ao": {
+        "n": 80,
+        "wr": 47.5,
+        "ev": 4.35,
+        "net": 347.6,
+        "daily": 7.72,
+        "days": 45,
+        "reasons": {
+          "TIME": 33,
+          "BE_SL": 10,
+          "SL": 18,
+          "TP": 19
+        }
+      },
+      "ytd": {
+        "n": 242,
+        "wr": 40.9,
+        "ev": 0.77,
+        "net": 187.3,
+        "daily": 1.33,
+        "days": 141,
+        "reasons": {
+          "TIME": 109,
+          "SL": 73,
+          "GAP": 7,
+          "BE_SL": 24,
+          "TP": 29
+        }
+      },
+      "nov": {
+        "n": 28,
+        "wr": 28.6,
+        "ev": -2.34,
+        "net": -65.5,
+        "daily": -4.09,
+        "days": 16,
+        "reasons": {
+          "SL": 7,
+          "TIME": 16,
+          "BE_SL": 4,
+          "TP": 1
+        }
+      }
+    },
+    {
+      "label": "h75_be10_lk0_tr0",
+      "cfg": {
+        "label": "h75_be10_lk0_tr0",
+        "sl": 12,
+        "tp": 24,
+        "hold": 75,
+        "bePips": 10,
+        "beLockPips": 0,
+        "trailPips": 0,
+        "trailAlways": false
+      },
+      "ao": {
+        "n": 80,
+        "wr": 47.5,
+        "ev": 4.71,
+        "net": 376.5,
+        "daily": 8.37,
+        "days": 45,
+        "reasons": {
+          "TIME": 31,
+          "BE_SL": 14,
+          "SL": 16,
+          "TP": 19
+        }
+      },
+      "ytd": {
+        "n": 242,
+        "wr": 40.1,
+        "ev": 0.8,
+        "net": 194.5,
+        "daily": 1.38,
+        "days": 141,
+        "reasons": {
+          "TIME": 104,
+          "SL": 70,
+          "GAP": 7,
+          "BE_SL": 33,
+          "TP": 28
+        }
+      },
+      "nov": {
+        "n": 28,
+        "wr": 25,
+        "ev": -2.36,
+        "net": -66,
+        "daily": -4.12,
+        "days": 16,
+        "reasons": {
+          "SL": 7,
+          "TIME": 15,
+          "BE_SL": 5,
+          "TP": 1
+        }
+      }
+    },
+    {
+      "label": "h90_tp30_be12_lk1",
+      "cfg": {
+        "label": "h90_tp30_be12_lk1",
+        "sl": 12,
+        "tp": 30,
+        "hold": 90,
+        "bePips": 12,
+        "beLockPips": 1,
+        "trailPips": 0,
+        "trailAlways": false
+      },
+      "ao": {
+        "n": 79,
+        "wr": 63.3,
+        "ev": 5.28,
+        "net": 416.9,
+        "daily": 9.26,
+        "days": 45,
+        "reasons": {
+          "TIME": 34,
+          "BE_SL": 11,
+          "SL": 19,
+          "TP": 15
+        }
+      },
+      "ytd": {
+        "n": 238,
+        "wr": 53.8,
+        "ev": 0.7,
+        "net": 166.5,
+        "daily": 1.18,
+        "days": 141,
+        "reasons": {
+          "TIME": 106,
+          "SL": 79,
+          "GAP": 7,
+          "BE_SL": 27,
+          "TP": 19
+        }
+      },
+      "nov": {
+        "n": 28,
+        "wr": 46.4,
+        "ev": -2.63,
+        "net": -73.7,
+        "daily": -4.61,
+        "days": 16,
+        "reasons": {
+          "SL": 11,
+          "TIME": 12,
+          "BE_SL": 4,
+          "TP": 1
+        }
+      }
+    },
+    {
+      "label": "h75_be0_lk0_tr0",
+      "cfg": {
+        "label": "h75_be0_lk0_tr0",
+        "sl": 12,
+        "tp": 24,
+        "hold": 75,
+        "bePips": 0,
+        "beLockPips": 0,
+        "trailPips": 0,
+        "trailAlways": false
+      },
+      "ao": {
+        "n": 80,
+        "wr": 51.3,
+        "ev": 4.19,
+        "net": 334.8,
+        "daily": 7.44,
+        "days": 45,
+        "reasons": {
+          "TIME": 39,
+          "SL": 21,
+          "TP": 20
+        }
+      },
+      "ytd": {
+        "n": 242,
+        "wr": 45,
+        "ev": 1.12,
+        "net": 271.2,
+        "daily": 1.92,
+        "days": 141,
+        "reasons": {
+          "TIME": 122,
+          "SL": 78,
+          "GAP": 7,
+          "TP": 35
+        }
+      },
+      "nov": {
+        "n": 28,
+        "wr": 32.1,
+        "ev": -2.67,
+        "net": -74.9,
+        "daily": -4.68,
+        "days": 16,
+        "reasons": {
+          "SL": 8,
+          "TIME": 19,
+          "TP": 1
+        }
+      }
+    },
+    {
+      "label": "h75_be0_lk0_tr6",
+      "cfg": {
+        "label": "h75_be0_lk0_tr6",
+        "sl": 12,
+        "tp": 24,
+        "hold": 75,
+        "bePips": 0,
+        "beLockPips": 0,
+        "trailPips": 6,
+        "trailAlways": false
+      },
+      "ao": {
+        "n": 80,
+        "wr": 51.3,
+        "ev": 4.19,
+        "net": 334.8,
+        "daily": 7.44,
+        "days": 45,
+        "reasons": {
+          "TIME": 39,
+          "SL": 21,
+          "TP": 20
+        }
+      },
+      "ytd": {
+        "n": 242,
+        "wr": 45,
+        "ev": 1.12,
+        "net": 271.2,
+        "daily": 1.92,
+        "days": 141,
+        "reasons": {
+          "TIME": 122,
+          "SL": 78,
+          "GAP": 7,
+          "TP": 35
+        }
+      },
+      "nov": {
+        "n": 28,
+        "wr": 32.1,
+        "ev": -2.67,
+        "net": -74.9,
+        "daily": -4.68,
+        "days": 16,
+        "reasons": {
+          "SL": 8,
+          "TIME": 19,
+          "TP": 1
+        }
+      }
+    },
+    {
+      "label": "h75_be0_lk0_tr8",
+      "cfg": {
+        "label": "h75_be0_lk0_tr8",
+        "sl": 12,
+        "tp": 24,
+        "hold": 75,
+        "bePips": 0,
+        "beLockPips": 0,
+        "trailPips": 8,
+        "trailAlways": false
+      },
+      "ao": {
+        "n": 80,
+        "wr": 51.3,
+        "ev": 4.19,
+        "net": 334.8,
+        "daily": 7.44,
+        "days": 45,
+        "reasons": {
+          "TIME": 39,
+          "SL": 21,
+          "TP": 20
+        }
+      },
+      "ytd": {
+        "n": 242,
+        "wr": 45,
+        "ev": 1.12,
+        "net": 271.2,
+        "daily": 1.92,
+        "days": 141,
+        "reasons": {
+          "TIME": 122,
+          "SL": 78,
+          "GAP": 7,
+          "TP": 35
+        }
+      },
+      "nov": {
+        "n": 28,
+        "wr": 32.1,
+        "ev": -2.67,
+        "net": -74.9,
+        "daily": -4.68,
+        "days": 16,
+        "reasons": {
+          "SL": 8,
+          "TIME": 19,
+          "TP": 1
+        }
+      }
+    },
+    {
+      "label": "h75_be0_lk0_tr10",
+      "cfg": {
+        "label": "h75_be0_lk0_tr10",
+        "sl": 12,
+        "tp": 24,
+        "hold": 75,
+        "bePips": 0,
+        "beLockPips": 0,
+        "trailPips": 10,
+        "trailAlways": false
+      },
+      "ao": {
+        "n": 80,
+        "wr": 51.3,
+        "ev": 4.19,
+        "net": 334.8,
+        "daily": 7.44,
+        "days": 45,
+        "reasons": {
+          "TIME": 39,
+          "SL": 21,
+          "TP": 20
+        }
+      },
+      "ytd": {
+        "n": 242,
+        "wr": 45,
+        "ev": 1.12,
+        "net": 271.2,
+        "daily": 1.92,
+        "days": 141,
+        "reasons": {
+          "TIME": 122,
+          "SL": 78,
+          "GAP": 7,
+          "TP": 35
+        }
+      },
+      "nov": {
+        "n": 28,
+        "wr": 32.1,
+        "ev": -2.67,
+        "net": -74.9,
+        "daily": -4.68,
+        "days": 16,
+        "reasons": {
+          "SL": 8,
+          "TIME": 19,
+          "TP": 1
+        }
+      }
+    },
+    {
+      "label": "h90_tp28_be12_lk1",
+      "cfg": {
+        "label": "h90_tp28_be12_lk1",
+        "sl": 12,
+        "tp": 28,
+        "hold": 90,
+        "bePips": 12,
+        "beLockPips": 1,
+        "trailPips": 0,
+        "trailAlways": false
+      },
+      "ao": {
+        "n": 79,
+        "wr": 63.3,
+        "ev": 5.24,
+        "net": 413.9,
+        "daily": 9.2,
+        "days": 45,
+        "reasons": {
+          "TIME": 34,
+          "BE_SL": 10,
+          "SL": 19,
+          "TP": 16
+        }
+      },
+      "ytd": {
+        "n": 238,
+        "wr": 53.8,
+        "ev": 0.77,
+        "net": 182.9,
+        "daily": 1.3,
+        "days": 141,
+        "reasons": {
+          "TIME": 104,
+          "SL": 79,
+          "GAP": 7,
+          "BE_SL": 26,
+          "TP": 22
+        }
+      },
+      "nov": {
+        "n": 28,
+        "wr": 46.4,
+        "ev": -2.7,
+        "net": -75.7,
+        "daily": -4.73,
+        "days": 16,
+        "reasons": {
+          "SL": 11,
+          "TIME": 12,
+          "BE_SL": 4,
+          "TP": 1
+        }
+      }
+    },
+    {
+      "label": "h90_tp30_be10_lk1",
+      "cfg": {
+        "label": "h90_tp30_be10_lk1",
+        "sl": 12,
+        "tp": 30,
+        "hold": 90,
+        "bePips": 10,
+        "beLockPips": 1,
+        "trailPips": 0,
+        "trailAlways": false
+      },
+      "ao": {
+        "n": 79,
+        "wr": 68.4,
+        "ev": 5.46,
+        "net": 431.4,
+        "daily": 9.59,
+        "days": 45,
+        "reasons": {
+          "TIME": 31,
+          "BE_SL": 16,
+          "SL": 17,
+          "TP": 15
+        }
+      },
+      "ytd": {
+        "n": 238,
+        "wr": 56.3,
+        "ev": 0.73,
+        "net": 174.4,
+        "daily": 1.24,
+        "days": 141,
+        "reasons": {
+          "TIME": 98,
+          "SL": 76,
+          "GAP": 7,
+          "BE_SL": 38,
+          "TP": 19
+        }
+      },
+      "nov": {
+        "n": 28,
+        "wr": 46.4,
+        "ev": -2.71,
+        "net": -75.8,
+        "daily": -4.74,
+        "days": 16,
+        "reasons": {
+          "SL": 11,
+          "TIME": 11,
+          "BE_SL": 5,
+          "TP": 1
+        }
+      }
+    },
+    {
+      "label": "h90_tp28_be10_lk1",
+      "cfg": {
+        "label": "h90_tp28_be10_lk1",
+        "sl": 12,
+        "tp": 28,
+        "hold": 90,
+        "bePips": 10,
+        "beLockPips": 1,
+        "trailPips": 0,
+        "trailAlways": false
+      },
+      "ao": {
+        "n": 79,
+        "wr": 68.4,
+        "ev": 5.42,
+        "net": 428.4,
+        "daily": 9.52,
+        "days": 45,
+        "reasons": {
+          "TIME": 31,
+          "BE_SL": 15,
+          "SL": 17,
+          "TP": 16
+        }
+      },
+      "ytd": {
+        "n": 238,
+        "wr": 56.3,
+        "ev": 0.8,
+        "net": 190.8,
+        "daily": 1.35,
+        "days": 141,
+        "reasons": {
+          "TIME": 96,
+          "SL": 76,
+          "GAP": 7,
+          "BE_SL": 37,
+          "TP": 22
+        }
+      },
+      "nov": {
+        "n": 28,
+        "wr": 46.4,
+        "ev": -2.78,
+        "net": -77.8,
+        "daily": -4.86,
+        "days": 16,
+        "reasons": {
+          "SL": 11,
+          "TIME": 11,
+          "BE_SL": 5,
+          "TP": 1
+        }
+      }
+    },
+    {
+      "label": "h90_be12_lk1_tr0",
+      "cfg": {
+        "label": "h90_be12_lk1_tr0",
+        "sl": 12,
+        "tp": 24,
+        "hold": 90,
+        "bePips": 12,
+        "beLockPips": 1,
+        "trailPips": 0,
+        "trailAlways": false
+      },
+      "ao": {
+        "n": 80,
+        "wr": 63.8,
+        "ev": 4.83,
+        "net": 386.7,
+        "daily": 8.59,
+        "days": 45,
+        "reasons": {
+          "TIME": 32,
+          "BE_SL": 10,
+          "SL": 19,
+          "TP": 19
+        }
+      },
+      "ytd": {
+        "n": 239,
+        "wr": 54,
+        "ev": 0.77,
+        "net": 184.9,
+        "daily": 1.31,
+        "days": 141,
+        "reasons": {
+          "TIME": 97,
+          "SL": 79,
+          "GAP": 7,
+          "BE_SL": 25,
+          "TP": 31
+        }
+      },
+      "nov": {
+        "n": 28,
+        "wr": 46.4,
+        "ev": -2.85,
+        "net": -79.7,
+        "daily": -4.98,
+        "days": 16,
+        "reasons": {
+          "SL": 11,
+          "TIME": 12,
+          "BE_SL": 4,
+          "TP": 1
+        }
+      }
+    },
+    {
+      "label": "h90_tp24_be12_lk1",
+      "cfg": {
+        "label": "h90_tp24_be12_lk1",
+        "sl": 12,
+        "tp": 24,
+        "hold": 90,
+        "bePips": 12,
+        "beLockPips": 1,
+        "trailPips": 0,
+        "trailAlways": false
+      },
+      "ao": {
+        "n": 80,
+        "wr": 63.8,
+        "ev": 4.83,
+        "net": 386.7,
+        "daily": 8.59,
+        "days": 45,
+        "reasons": {
+          "TIME": 32,
+          "BE_SL": 10,
+          "SL": 19,
+          "TP": 19
+        }
+      },
+      "ytd": {
+        "n": 239,
+        "wr": 54,
+        "ev": 0.77,
+        "net": 184.9,
+        "daily": 1.31,
+        "days": 141,
+        "reasons": {
+          "TIME": 97,
+          "SL": 79,
+          "GAP": 7,
+          "BE_SL": 25,
+          "TP": 31
+        }
+      },
+      "nov": {
+        "n": 28,
+        "wr": 46.4,
+        "ev": -2.85,
+        "net": -79.7,
+        "daily": -4.98,
+        "days": 16,
+        "reasons": {
+          "SL": 11,
+          "TIME": 12,
+          "BE_SL": 4,
+          "TP": 1
+        }
+      }
+    },
+    {
+      "label": "h90_be12_lk0_tr10",
+      "cfg": {
+        "label": "h90_be12_lk0_tr10",
+        "sl": 12,
+        "tp": 24,
+        "hold": 90,
+        "bePips": 12,
+        "beLockPips": 0,
+        "trailPips": 10,
+        "trailAlways": false
+      },
+      "ao": {
+        "n": 80,
+        "wr": 63.8,
+        "ev": 4.71,
+        "net": 376.4,
+        "daily": 8.36,
+        "days": 45,
+        "reasons": {
+          "TIME": 30,
+          "BE_SL": 16,
+          "SL": 19,
+          "TP": 15
+        }
+      },
+      "ytd": {
+        "n": 239,
+        "wr": 53.6,
+        "ev": 0.72,
+        "net": 171.5,
+        "daily": 1.22,
+        "days": 141,
+        "reasons": {
+          "TIME": 90,
+          "SL": 79,
+          "GAP": 7,
+          "BE_SL": 40,
+          "TP": 23
+        }
+      },
+      "nov": {
+        "n": 28,
+        "wr": 42.9,
+        "ev": -2.92,
+        "net": -81.8,
+        "daily": -5.11,
+        "days": 16,
+        "reasons": {
+          "SL": 11,
+          "TIME": 10,
+          "BE_SL": 7
+        }
+      }
+    },
+    {
+      "label": "h90_be10_lk1_tr0",
+      "cfg": {
+        "label": "h90_be10_lk1_tr0",
+        "sl": 12,
+        "tp": 24,
+        "hold": 90,
+        "bePips": 10,
+        "beLockPips": 1,
+        "trailPips": 0,
+        "trailAlways": false
+      },
+      "ao": {
+        "n": 80,
+        "wr": 68.8,
+        "ev": 5.01,
+        "net": 401.2,
+        "daily": 8.92,
+        "days": 45,
+        "reasons": {
+          "TIME": 29,
+          "BE_SL": 15,
+          "SL": 17,
+          "TP": 19
+        }
+      },
+      "ytd": {
+        "n": 239,
+        "wr": 56.5,
+        "ev": 0.71,
+        "net": 169.8,
+        "daily": 1.2,
+        "days": 141,
+        "reasons": {
+          "TIME": 89,
+          "SL": 76,
+          "GAP": 7,
+          "BE_SL": 37,
+          "TP": 30
+        }
+      },
+      "nov": {
+        "n": 28,
+        "wr": 46.4,
+        "ev": -2.92,
+        "net": -81.8,
+        "daily": -5.11,
+        "days": 16,
+        "reasons": {
+          "SL": 11,
+          "TIME": 11,
+          "BE_SL": 5,
+          "TP": 1
+        }
+      }
+    },
+    {
+      "label": "h90_tp24_be10_lk1",
+      "cfg": {
+        "label": "h90_tp24_be10_lk1",
+        "sl": 12,
+        "tp": 24,
+        "hold": 90,
+        "bePips": 10,
+        "beLockPips": 1,
+        "trailPips": 0,
+        "trailAlways": false
+      },
+      "ao": {
+        "n": 80,
+        "wr": 68.8,
+        "ev": 5.01,
+        "net": 401.2,
+        "daily": 8.92,
+        "days": 45,
+        "reasons": {
+          "TIME": 29,
+          "BE_SL": 15,
+          "SL": 17,
+          "TP": 19
+        }
+      },
+      "ytd": {
+        "n": 239,
+        "wr": 56.5,
+        "ev": 0.71,
+        "net": 169.8,
+        "daily": 1.2,
+        "days": 141,
+        "reasons": {
+          "TIME": 89,
+          "SL": 76,
+          "GAP": 7,
+          "BE_SL": 37,
+          "TP": 30
+        }
+      },
+      "nov": {
+        "n": 28,
+        "wr": 46.4,
+        "ev": -2.92,
+        "net": -81.8,
+        "daily": -5.11,
+        "days": 16,
+        "reasons": {
+          "SL": 11,
+          "TIME": 11,
+          "BE_SL": 5,
+          "TP": 1
+        }
+      }
+    },
+    {
+      "label": "h90_be12_lk0_tr0",
+      "cfg": {
+        "label": "h90_be12_lk0_tr0",
+        "sl": 12,
+        "tp": 24,
+        "hold": 90,
+        "bePips": 12,
+        "beLockPips": 0,
+        "trailPips": 0,
+        "trailAlways": false
+      },
+      "ao": {
+        "n": 80,
+        "wr": 51.3,
+        "ev": 4.71,
+        "net": 376.7,
+        "daily": 8.37,
+        "days": 45,
+        "reasons": {
+          "TIME": 32,
+          "BE_SL": 10,
+          "SL": 19,
+          "TP": 19
+        }
+      },
+      "ytd": {
+        "n": 239,
+        "wr": 43.9,
+        "ev": 0.77,
+        "net": 183.9,
+        "daily": 1.3,
+        "days": 141,
+        "reasons": {
+          "TIME": 97,
+          "SL": 79,
+          "GAP": 7,
+          "BE_SL": 24,
+          "TP": 32
+        }
+      },
+      "nov": {
+        "n": 28,
+        "wr": 32.1,
+        "ev": -2.99,
+        "net": -83.7,
+        "daily": -5.23,
+        "days": 16,
+        "reasons": {
+          "SL": 11,
+          "TIME": 12,
+          "BE_SL": 4,
+          "TP": 1
+        }
+      }
+    }
+  ]
+}

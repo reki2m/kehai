@@ -37,3 +37,4 @@ public/live/*.json
 # Bundled November archive + precomputed markers (USDJPY 1m)
 !public/live/hist_USDJPY_1m.json
 !public/live/signals_USDJPY_1m.json
+backtest/data/duka_multi/

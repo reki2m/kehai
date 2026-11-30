@@ -113,7 +113,11 @@ export function SessionStatsPanel({
       {stats.open && (
         <div className="session-close-box">
           <p className="session-close-title">
-            建玉中 {stats.open.side} · 想定 {stats.open.expectedEntry}
+            建玉中 {stats.open.side} · 建値 {stats.open.expectedEntry}
+          </p>
+          <p className="session-levels-line">
+            利確目安 +{stats.open.tpPips ?? 24}p · ロスカット −
+            {stats.open.slPips ?? 12}p（+12pで建値+2ロック）
           </p>
           <label className="session-field">
             <span>今回の約定ズレ (pips)</span>
@@ -129,10 +133,10 @@ export function SessionStatsPanel({
           </label>
           <div className="session-close-btns">
             <button type="button" onClick={() => onClose('TP')}>
-              TP +{stats.open.tpPips ?? 10}
+              利確 TP +{stats.open.tpPips ?? 24}
             </button>
             <button type="button" onClick={() => onClose('SL')}>
-              SL −{stats.open.slPips ?? 7}
+              ロスカット SL −{stats.open.slPips ?? 12}
             </button>
           </div>
           <label className="session-field">

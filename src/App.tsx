@@ -5,9 +5,14 @@ import { PriceChart, type OverlayId } from './components/PriceChart'
 import { BookPanel } from './components/BookPanel'
 import { ContextCharts } from './components/ContextCharts'
 import { HistPerformancePanel } from './components/HistPerformancePanel'
+import { FusionPanel } from './components/FusionPanel'
 import { RulesPanel } from './components/RulesPanel'
 import { SessionStatsPanel } from './components/SessionStatsPanel'
 import { SimpleBoard } from './components/SimpleBoard'
+import {
+  evaluateFusionConfluence,
+  type FusionConfluence,
+} from './lib/fusionConfluence'
 import type { FxSession } from './lib/apex'
 import { BIQUOTE_SYMBOLS, subscribeBiquoteTicks } from './lib/biquote'
 import { histCandlesUrl, histSignalsUrl } from './lib/http'
@@ -52,8 +57,10 @@ import {
   cancelOpen,
   clearSessionStats,
   closeTradeWithSlip,
+  isDailyLossHalted,
   loadSessionStats,
   openTrade,
+  todayNetPips,
   toggleSessionDisabled,
   type SessionStatsState,
 } from './lib/sessionStats'
@@ -87,6 +94,7 @@ import {
   setRateVoiceOn,
   setShockAlertOn,
   setVoiceVolume,
+  speak,
   speakRate,
   unlockAudio,
 } from './lib/voice'
@@ -299,10 +307,22 @@ export default function App() {
     setArchiveSignals([])
     void load(true)
     // 履歴だけゆっくり更新（形成中足はティック側が担当）
-    timer = window.setInterval(() => void load(false), 60_000)
+    timer = window.setInterval(() => {
+      if (document.visibilityState === 'hidden') return
+      void load(false)
+    }, 60_000)
+
+    // 他タブから戻ったとき: バックグラウンド中の歪みを捨てて足を取り直す
+    const onVis = () => {
+      if (document.visibilityState !== 'visible' || cancelled) return
+      void load(false)
+    }
+    document.addEventListener('visibilitychange', onVis)
+
     return () => {
       cancelled = true
       if (timer) window.clearInterval(timer)
+      document.removeEventListener('visibilitychange', onVis)
     }
   }, [pairId, timeframe, pair])
 
@@ -344,6 +364,7 @@ export default function App() {
 
     function flushTickToChart() {
       tickFlushTimer.current = null
+      if (document.visibilityState === 'hidden') return
       const px = pendingTickRef.current
       if (px == null || !Number.isFinite(px)) return
       setCandles((prev) => {
@@ -356,6 +377,12 @@ export default function App() {
       if (cancelled) return
       const px = q.price
       setLivePrice(px)
+      // Hidden tab: keep mid for board, but don't mutate candle geometry.
+      if (document.visibilityState === 'hidden') {
+        pendingTickRef.current = px
+        setLiveError(null)
+        return
+      }
       // Chart: coalesce WS spam. Board bid/ask = mid ± fixed 0.2p.
       pendingTickRef.current = px
       if (tickFlushTimer.current == null) {
@@ -531,10 +558,23 @@ export default function App() {
     raw.action === 'BUY' || raw.action === 'SELL'
       ? raw.session
       : stickyOffer?.session ?? null
-  const canMarkEntry = !inPosition && !!entryAction && !!entrySession
+  const dailyHalted = isDailyLossHalted(stats, SIMPLE.dailyLossCapPips)
+  const dayNet = todayNetPips(stats)
+  const canMarkEntry =
+    !inPosition && !dailyHalted && !!entryAction && !!entrySession
+  const autoExitKey = useRef<string | null>(null)
+  const beArmedRef = useRef(false)
 
   // Tip ticks must not rebuild markers — only when a new bar opens
   const lastCandleTime = candles[candles.length - 1]?.time ?? 0
+
+  const fusion = useMemo((): FusionConfluence | null => {
+    if (pairId !== 'USDJPY' || timeframe !== '1m') return null
+    if (candles.length < 120) return null
+    return evaluateFusionConfluence(candles)
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [pairId, timeframe, lastCandleTime, candles.length])
+
   const histSignals = useMemo(() => {
     // Extra bars for indicator warmup, then only emit after warmup.
     const need = 1400
@@ -647,6 +687,14 @@ export default function App() {
   }, [lastCandleTime])
 
   const signal = useMemo(() => {
+    if (dailyHalted && !inPosition) {
+      return {
+        ...raw,
+        action: 'WAIT' as const,
+        label: 'WAIT',
+        reason: `日次ロス上限 · 本日${dayNet}p · 新規停止`,
+      }
+    }
     if (!inPosition) return raw
     return {
       ...raw,
@@ -654,12 +702,13 @@ export default function App() {
       label: 'WAIT',
       reason: '建玉中 · 新規サイン無視',
     }
-  }, [raw, inPosition])
+  }, [raw, inPosition, dailyHalted, dayNet])
 
   function handleEntry() {
     const side = entryAction
     const session = entrySession
     if (!side || !session) return
+    if (dailyHalted) return
     // BUY pays ask, SELL hits bid
     const expected = side === 'BUY' ? askNum : bidNum
     if (!Number.isFinite(expected)) return
@@ -683,17 +732,29 @@ export default function App() {
 
   function handleClose(kind: 'TP' | 'SL' | 'OTHER') {
     const slip = Math.max(0, Number(slipInput) || 0)
-    const openSl = stats.open?.slPips ?? SIMPLE.slPips
+    const openSl = Math.min(
+      stats.open?.slPips ?? SIMPLE.slPips,
+      SIMPLE.maxLossPips,
+    )
     const openTp = stats.open?.tpPips ?? SIMPLE.tpPips
+    let exit: 'TP' | 'SL' | 'OTHER' = kind
     let pnl =
       kind === 'TP' ? openTp : kind === 'SL' ? -openSl : Number(otherPnl)
     if (kind === 'OTHER' && !Number.isFinite(pnl)) return
+    // Hard floor: never book worse than −maxLoss (blocks −96p "その他")
+    if (kind === 'OTHER' && pnl <= -openSl) {
+      exit = 'SL'
+      pnl = -openSl
+    } else if (kind === 'OTHER' && pnl >= openTp) {
+      exit = 'TP'
+      pnl = openTp
+    }
     // Adverse slip reduces net for winners / worsens losers slightly on entry
-    if (kind === 'TP') pnl = Math.max(0, pnl - slip)
-    if (kind === 'SL') pnl = pnl - slip
+    if (exit === 'TP') pnl = Math.max(0, pnl - slip)
+    if (exit === 'SL') pnl = Math.max(-SIMPLE.maxLossPips - slip, pnl - slip)
     setStats((s) =>
       closeTradeWithSlip(s, {
-        exit: kind,
+        exit,
         pnlPips: Math.round(pnl * 10) / 10,
         slipPips: slip,
       }),
@@ -730,12 +791,95 @@ export default function App() {
     if (!o || !Number.isFinite(mid)) return null
     const mark = o.side === 'BUY' ? bidNum : askNum
     if (!Number.isFinite(mark)) return null
-    const raw =
+    const rawP =
       o.side === 'BUY'
         ? (mark - o.expectedEntry) / pair.pip
         : (o.expectedEntry - mark) / pair.pip
-    return Math.round(raw * 10) / 10
+    return Math.round(rawP * 10) / 10
   })()
+
+  // Arm breakeven once floating favor hits trigger (stays armed for this trade).
+  useEffect(() => {
+    if (!stats.open) {
+      beArmedRef.current = false
+      return
+    }
+    if (openPips != null && openPips >= SIMPLE.beTriggerPips) {
+      beArmedRef.current = true
+    }
+  }, [openPips, stats.open?.id])
+
+  /** Absolute entry / SL / TP for board + chart (SL moves after BE). */
+  const openLevels = (() => {
+    const o = stats.open
+    if (!o) return null
+    const entry = o.expectedEntry
+    const slPips = Math.min(o.slPips ?? SIMPLE.slPips, SIMPLE.maxLossPips)
+    const tpPips = o.tpPips ?? SIMPLE.tpPips
+    const long = o.side === 'BUY'
+    const tp = long ? entry + tpPips * pair.pip : entry - tpPips * pair.pip
+    let sl = long ? entry - slPips * pair.pip : entry + slPips * pair.pip
+    if (beArmedRef.current || (openPips != null && openPips >= SIMPLE.beTriggerPips)) {
+      const lock = entry + (long ? 1 : -1) * SIMPLE.beLockPips * pair.pip
+      sl = long ? Math.max(sl, lock) : Math.min(sl, lock)
+    }
+    return {
+      entry,
+      sl,
+      tp,
+      side: o.side,
+      beArmed:
+        beArmedRef.current ||
+        (openPips != null && openPips >= SIMPLE.beTriggerPips),
+      slPips,
+      tpPips,
+    }
+  })()
+
+  // Hard SL/TP (+ BE lock): never let floating PnL drift past risk.
+  useEffect(() => {
+    const o = stats.open
+    if (!o || openPips == null) {
+      autoExitKey.current = null
+      return
+    }
+    const sl = Math.min(o.slPips ?? SIMPLE.slPips, SIMPLE.maxLossPips)
+    const tp = o.tpPips ?? SIMPLE.tpPips
+    const be = beArmedRef.current
+
+    if (be && openPips <= SIMPLE.beLockPips) {
+      const key = `${o.id}-BE`
+      if (autoExitKey.current === key) return
+      autoExitKey.current = key
+      const pnl = Math.round(SIMPLE.beLockPips * 10) / 10
+      if (voiceOn) speak(`建値ロック決済 プラス${pnl}ピップス`, { priority: 0 })
+      setStats((s) =>
+        closeTradeWithSlip(s, {
+          exit: 'OTHER',
+          pnlPips: pnl,
+          slipPips: Math.max(0, Number(slipInput) || 0),
+        }),
+      )
+      setOtherPnl('')
+      return
+    }
+    if (!be && openPips <= -sl) {
+      const key = `${o.id}-SL`
+      if (autoExitKey.current === key) return
+      autoExitKey.current = key
+      if (voiceOn) speak(`自動損切 ${sl}ピップス`, { priority: 0 })
+      handleClose('SL')
+      return
+    }
+    if (openPips >= tp) {
+      const key = `${o.id}-TP`
+      if (autoExitKey.current === key) return
+      autoExitKey.current = key
+      if (voiceOn) speak(`自動利確 ${tp}ピップス`, { priority: 0 })
+      handleClose('TP')
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [openPips, stats.open?.id, voiceOn, slipInput])
 
   // Entry / READY alerts on signal change
   useEffect(() => {
@@ -1062,15 +1206,20 @@ export default function App() {
                 disabled={!canMarkEntry}
                 onClick={handleEntry}
                 title={
-                  canMarkEntry
-                    ? stickyOffer && raw.action !== 'BUY' && raw.action !== 'SELL'
-                      ? `直近${stickyOffer.action}を5分保持中`
-                      : `${entryAction}を記録`
-                    : 'BUY/SELLサイン待ち'
+                  dailyHalted
+                    ? `日次ロス上限 −${SIMPLE.dailyLossCapPips}p · 本日${dayNet}p`
+                    : canMarkEntry
+                      ? stickyOffer &&
+                        raw.action !== 'BUY' &&
+                        raw.action !== 'SELL'
+                        ? `直近${stickyOffer.action}を5分保持中`
+                        : `${entryAction}を記録`
+                      : 'BUY/SELLサイン待ち'
                 }
               >
-                エントリーした
-                {canMarkEntry && entryAction ? ` · ${entryAction}` : ''}
+                {dailyHalted
+                  ? `日次停止 · ${dayNet}p`
+                  : `エントリーした${canMarkEntry && entryAction ? ` · ${entryAction}` : ''}`}
               </button>
             ) : (
               <>
@@ -1229,26 +1378,17 @@ export default function App() {
             </span>
           </div>
           <div className="rate-hero-board">
-            <div className="rate-hero-cell ask">
-              <span className="rate-hero-label">買値</span>
-              <p className="rate-hero-price">
-                <span className="rate-hero-main">
-                  {ask.length > 1 ? ask.slice(0, -1) : ask}
-                </span>
-                {ask.length > 1 && (
-                  <span className="rate-hero-pip">{ask.slice(-1)}</span>
-                )}
-              </p>
-            </div>
+            {/* 国内慣例: 売値(Bid) → 買値(Ask)。数値対応はそのまま。 */}
             <div className="rate-hero-cell bid">
               <span className="rate-hero-label">売値</span>
               <p className="rate-hero-price">
-                <span className="rate-hero-main">
-                  {bid.length > 1 ? bid.slice(0, -1) : bid}
-                </span>
-                {bid.length > 1 && (
-                  <span className="rate-hero-pip">{bid.slice(-1)}</span>
-                )}
+                <span className="rate-hero-main">{bid}</span>
+              </p>
+            </div>
+            <div className="rate-hero-cell ask">
+              <span className="rate-hero-label">買値</span>
+              <p className="rate-hero-price">
+                <span className="rate-hero-main">{ask}</span>
               </p>
             </div>
             {inPosition && openPips != null && (
@@ -1257,13 +1397,41 @@ export default function App() {
               >
                 <span className="rate-hero-label">建玉 {stats.open?.side}</span>
                 <p className="rate-hero-price open-pips">
-                  {openPips >= 0 ? '+' : ''}
-                  {openPips.toFixed(1)}
-                  <span className="rate-hero-pip">p</span>
+                  <span className="rate-hero-main">
+                    {openPips >= 0 ? '+' : ''}
+                    {openPips.toFixed(1)}p
+                  </span>
                 </p>
               </div>
             )}
           </div>
+          {openLevels && (
+            <div className="rate-levels" aria-label="利確とロスカット">
+              <div className="rate-level entry">
+                <span className="rate-level-label">建値</span>
+                <strong>{openLevels.entry.toFixed(pair.digits)}</strong>
+              </div>
+              <div className="rate-level tp">
+                <span className="rate-level-label">
+                  利確 TP +{openLevels.tpPips}p
+                </span>
+                <strong>{openLevels.tp.toFixed(pair.digits)}</strong>
+              </div>
+              <div className={`rate-level sl${openLevels.beArmed ? ' be' : ''}`}>
+                <span className="rate-level-label">
+                  {openLevels.beArmed
+                    ? `ロスカット 建値+${SIMPLE.beLockPips}pロック`
+                    : `ロスカット SL −${openLevels.slPips}p`}
+                </span>
+                <strong>{openLevels.sl.toFixed(pair.digits)}</strong>
+              </div>
+              {!openLevels.beArmed && (
+                <p className="rate-level-hint">
+                  +{SIMPLE.beTriggerPips}pで建値+{SIMPLE.beLockPips}pにSL引上げ
+                </p>
+              )}
+            </div>
+          )}
           <div className="rate-hero-sub">
             <span className={`quote-chg ${change >= 0 ? 'up' : 'down'}`}>
               {change >= 0 ? '+' : ''}
@@ -1293,6 +1461,16 @@ export default function App() {
                     sslLen: raw.sslLen,
                   }}
                   histSignals={histSignals}
+                  openLevels={
+                    openLevels
+                      ? {
+                          entry: openLevels.entry,
+                          sl: openLevels.sl,
+                          tp: openLevels.tp,
+                          side: openLevels.side,
+                        }
+                      : null
+                  }
                 />
               </ErrorBoundary>
             ) : (
@@ -1314,7 +1492,20 @@ export default function App() {
             pair={pair}
             inPosition={inPosition}
             openPips={openPips}
+            openLevels={
+              openLevels
+                ? {
+                    entry: openLevels.entry,
+                    sl: openLevels.sl,
+                    tp: openLevels.tp,
+                    beArmed: openLevels.beArmed,
+                    slPips: openLevels.slPips,
+                    tpPips: openLevels.tpPips,
+                  }
+                : null
+            }
           />
+          <FusionPanel fusion={fusion} />
           <BookPanel
             book={book}
             loading={bookLoading}

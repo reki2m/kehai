@@ -188,14 +188,8 @@
 }
 
 .rate-hero-main {
-  font-size: clamp(3.4rem, 7.2vw, 6.2rem);
-}
-
-.rate-hero-pip {
-  font-size: 0.55em;
-  margin-left: 0.02em;
-  vertical-align: 0.12em;
-  opacity: 0.92;
+  /* Full rate same size — no pipette shrink (width is available). */
+  font-size: clamp(3.6rem, 8vw, 7rem);
 }
 
 .rate-hero-cell.ask .rate-hero-price {
@@ -217,6 +211,61 @@
 .rate-hero-cell.open .rate-hero-main,
 .rate-hero-price.open-pips {
   font-size: clamp(2.4rem, 4.5vw, 3.6rem);
+}
+
+.rate-levels {
+  grid-column: 1 / -1;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.65rem 1.4rem;
+  align-items: baseline;
+  margin-top: 0.15rem;
+  padding: 0.45rem 0.15rem 0.15rem;
+  border-top: 1px solid rgba(148, 185, 198, 0.18);
+}
+
+.rate-level {
+  display: flex;
+  flex-direction: column;
+  gap: 0.12rem;
+  min-width: 7rem;
+}
+
+.rate-level-label {
+  font-size: 0.72rem;
+  letter-spacing: 0.08em;
+  color: var(--muted);
+}
+
+.rate-level strong {
+  font-family: var(--font-mono);
+  font-size: clamp(1.35rem, 2.4vw, 1.85rem);
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  color: var(--text);
+}
+
+.rate-level.tp strong {
+  color: #5eead4;
+}
+
+.rate-level.sl strong {
+  color: #f0a8a8;
+}
+
+.rate-level.sl.be strong {
+  color: #e8c47c;
+}
+
+.rate-level.entry strong {
+  color: #e8c47c;
+}
+
+.rate-level-hint {
+  margin: 0;
+  flex-basis: 100%;
+  font-size: 0.72rem;
+  color: var(--muted);
 }
 
 .rate-hero-sub {
@@ -637,6 +686,43 @@
   color: #f0a8a8;
 }
 
+.simple-open-levels {
+  margin: 0.45rem 0 0;
+  display: grid;
+  gap: 0.2rem;
+  font-size: 0.85rem;
+}
+
+.simple-open-levels p {
+  margin: 0;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.35rem 0.55rem;
+  align-items: baseline;
+}
+
+.simple-open-levels strong {
+  font-family: var(--font-mono);
+  font-size: 1.05rem;
+}
+
+.simple-open-levels .up strong {
+  color: #5eead4;
+}
+
+.simple-open-levels .down strong {
+  color: #f0a8a8;
+}
+
+.simple-open-levels .be strong {
+  color: #e8c47c;
+}
+
+.simple-open-levels span {
+  color: var(--muted);
+  font-size: 0.75rem;
+}
+
 @media (max-width: 720px) {
   .chart-rates {
     gap: 0.35rem;
@@ -903,15 +989,99 @@
 }
 
 .rules-panel,
-.news-panel {
+.news-panel,
+.fusion-panel {
   padding: 0.9rem 1rem 1rem;
   border: 1px solid var(--line);
   background: var(--panel);
   backdrop-filter: blur(10px);
 }
 
+.fusion-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0.4rem 0.75rem;
+}
+
+.fusion-lead,
+.fusion-empty,
+.fusion-note {
+  margin: 0.35rem 0 0;
+  font-size: 0.72rem;
+  color: var(--muted);
+  line-height: 1.4;
+}
+
+.fusion-score {
+  margin: 0.55rem 0 0.4rem;
+  font-family: var(--font-mono);
+  font-size: 0.95rem;
+  font-weight: 600;
+}
+
+.fusion-score.up {
+  color: #5eead4;
+}
+
+.fusion-score.down {
+  color: #f0a8a8;
+}
+
+.fusion-score span {
+  margin-left: 0.5rem;
+  font-weight: 500;
+  opacity: 0.75;
+  font-size: 0.8rem;
+}
+
+.fusion-votes {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 0.35rem;
+}
+
+.fusion-vote {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 0.35rem;
+  padding: 0.35rem 0.45rem;
+  border-left: 2px solid var(--line);
+  font-size: 0.75rem;
+}
+
+.fusion-vote.bull {
+  border-left-color: #5eead4;
+}
+
+.fusion-vote.bear {
+  border-left-color: #f0a8a8;
+}
+
+.fusion-vote-name {
+  font-weight: 600;
+  color: var(--text);
+}
+
+.fusion-vote-name em {
+  margin-left: 0.35rem;
+  font-style: normal;
+  font-weight: 500;
+  color: var(--muted);
+  font-size: 0.68rem;
+}
+
+.fusion-vote-detail {
+  font-family: var(--font-mono);
+  color: var(--muted);
+  text-align: right;
+}
+
 .rules-panel h2,
 .news-panel h2,
+.fusion-panel h2,
 .news-section h3 {
   margin: 0;
   font-family: var(--font-display);
@@ -1917,6 +2087,13 @@
   margin: 0 0 0.45rem;
   font-size: 0.8rem;
   color: var(--text);
+}
+
+.session-levels-line {
+  margin: 0 0 0.35rem;
+  font-size: 0.72rem;
+  color: var(--muted);
+  line-height: 1.4;
 }
 
 .session-field {
