@@ -2088,13 +2088,13 @@ export default function App() {
             />
           </div>
           <div className="desk-strip-aux">
+            <DayReportPanel refreshKey={fillLogTick} />
             <DeskOpsPanel
               entryBlock={entryBlockReason}
               spreadPips={liveSpread}
               freshness={freshness}
               slip={slipStatus}
             />
-            <DayReportPanel refreshKey={fillLogTick} />
           </div>
         </div>
       </header>
