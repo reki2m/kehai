@@ -18,7 +18,7 @@ import {
   evaluateFusionConfluence,
   type FusionConfluence,
 } from './lib/fusionConfluence'
-import type { FxSession } from './lib/apex'
+import { SESSION_PROFILES, type FxSession } from './lib/apex'
 import { histCandlesUrl, histSignalsUrl, liveMetaUrl } from './lib/http'
 import {
   evaluateFreshness,
@@ -166,10 +166,13 @@ import {
 } from './lib/voice'
 import {
   getDiscordPrefs,
+  notifyDiscordExit,
   notifyDiscordGo,
   notifyDiscordReady,
+  notifyDiscordTest,
   setDiscordOn,
   setDiscordWebhook,
+  type DiscordExitKind,
 } from './lib/discordNotify'
 import './App.css'
 
@@ -1112,6 +1115,35 @@ export default function App() {
     }
   }
 
+  function discordExitForOpen(
+    o: NonNullable<SessionStatsState['open']>,
+    exit: DiscordExitKind,
+    pnlPips: number,
+    exitPrice: number | null,
+    note?: string,
+  ) {
+    const openPair = getPair(o.pairId as PairId)
+    const heldBars = Math.max(
+      0,
+      Math.round((Date.now() - o.openedAt) / 60_000),
+    )
+    void notifyDiscordExit({
+      pairLabel: openPair.label,
+      side: o.side,
+      exit,
+      pnlPips,
+      entryPrice: o.expectedEntry,
+      exitPrice,
+      digits: openPair.digits,
+      slPips: o.slPips ?? brain.policy.slPips,
+      tpPips: o.tpPips ?? brain.policy.tpPips,
+      heldBars,
+      maxHoldBars: brain.policy.maxHoldBars || SIMPLE.maxHoldBars,
+      sessionLabel: SESSION_PROFILES[o.session]?.labelJa ?? null,
+      note,
+    })
+  }
+
   function handleClose(kind: 'TP' | 'SL' | 'OTHER') {
     const o = stats.open
     if (!o) return
@@ -1126,6 +1158,15 @@ export default function App() {
     })
     if (!resolved.ok) return
     if (resolved.slipInputNext != null) setSlipInput(resolved.slipInputNext)
+    const discordKind: DiscordExitKind =
+      resolved.exit === 'TP' ? 'TP' : resolved.exit === 'SL' ? 'SL' : 'OTHER'
+    discordExitForOpen(
+      o,
+      discordKind,
+      resolved.pnlPips,
+      resolved.actualExit ?? null,
+      kind === 'OTHER' ? '手動決済' : undefined,
+    )
     setStats((s) => {
       const next = closeTradeWithSlip(s, {
         exit: resolved.exit,
@@ -1218,6 +1259,7 @@ export default function App() {
       autoExitKey.current = key
       const pnl = Math.round(beLock * 10) / 10
       if (voiceOn) speak(`建値ロック決済 プラス${pnl}ピップス`, { priority: 0 })
+      discordExitForOpen(o, 'BE', pnl, null, '建値ロック決済')
       setStats((s) => {
         const next = closeTradeWithSlip(s, {
           exit: 'OTHER',
@@ -1274,6 +1316,13 @@ export default function App() {
         Math.min(tp, Math.round(openPips * 10) / 10),
       )
       if (voiceOn) speak(`時間切れ決済 ${pnl}ピップス`, { priority: 0 })
+      discordExitForOpen(
+        o,
+        'TIME',
+        pnl,
+        null,
+        `時間切れ · 最大${maxHold}本`,
+      )
       setStats((s) => {
         const next = closeTradeWithSlip(s, {
           exit: 'OTHER',
@@ -1935,11 +1984,26 @@ export default function App() {
               className={`voice-btn ${discordOn ? 'active' : ''}`}
               title={
                 discordOn
-                  ? 'Discord通知オン（右クリックでWebhook再設定）'
-                  : 'Discord通知（READY数値・GO）。未設定ならURL入力'
+                  ? 'Discord通知オン（READY/GO/決済）。Shift+クリックでテスト送信 · 右クリックでWebhook'
+                  : 'Discord通知（READY/GO/利確・損切・時間切れ）。未設定ならURL入力'
               }
-              onClick={() => {
+              onClick={(e) => {
                 const prefs = getDiscordPrefs()
+                if (e.shiftKey && prefs.configured) {
+                  setDiscordOn(true)
+                  setDiscordOnState(true)
+                  void notifyDiscordTest().then((r) => {
+                    window.alert(
+                      r.ok
+                        ? 'Discordテスト送信OK（READY/GO/TP/SL/TIME）'
+                        : `テスト一部失敗: ${r.results
+                            .filter((x) => !x.ok)
+                            .map((x) => x.kind)
+                            .join(', ') || 'webhook'}`,
+                    )
+                  })
+                  return
+                }
                 if (!prefs.configured) {
                   const next = window.prompt(
                     'Discord Webhook URL（discord.com/api/webhooks/…）',
@@ -1959,6 +2023,13 @@ export default function App() {
                   setDiscordWebhook(trimmed)
                   setDiscordOn(true)
                   setDiscordOnState(true)
+                  void notifyDiscordTest().then((r) => {
+                    window.alert(
+                      r.ok
+                        ? 'Webhook保存 · テスト送信OK（READY/GO/TP/SL/TIME）'
+                        : 'Webhookは保存しましたがテスト送信に失敗しました',
+                    )
+                  })
                   return
                 }
                 const n = !discordOn
@@ -1981,6 +2052,13 @@ export default function App() {
                 } else {
                   setDiscordOn(true)
                   setDiscordOnState(true)
+                  void notifyDiscordTest().then((r) => {
+                    window.alert(
+                      r.ok
+                        ? 'Webhook更新 · テスト送信OK'
+                        : 'Webhookは更新しましたがテスト送信に失敗しました',
+                    )
+                  })
                 }
               }}
             >

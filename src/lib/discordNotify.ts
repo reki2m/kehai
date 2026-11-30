@@ -1,10 +1,13 @@
 /**
- * Discord webhook alerts for Peak READY (with numbers) and GO entry.
+ * Discord webhook alerts for Peak READY, GO, and exits (TP/SL/TIME/BE).
  * Webhook URL stays in localStorage — never commit secrets.
  */
 
 const WEBHOOK_KEY = 'kehai.discord.webhook'
 const ON_KEY = 'kehai.discord.on'
+
+/** Exit kinds for Discord (richer than sessionStats ExitKind). */
+export type DiscordExitKind = 'TP' | 'SL' | 'TIME' | 'BE' | 'OTHER'
 
 export type DiscordReadyPayload = {
   pairLabel: string
@@ -42,6 +45,33 @@ export type DiscordGoPayload = {
   sizeHint: number
   sessionLabel: string | null
   reason: string
+}
+
+export type DiscordExitPayload = {
+  pairLabel: string
+  side: 'BUY' | 'SELL'
+  exit: DiscordExitKind
+  pnlPips: number
+  entryPrice: number | null
+  exitPrice: number | null
+  digits: number
+  slPips: number
+  tpPips: number
+  heldBars: number | null
+  maxHoldBars: number | null
+  sessionLabel: string | null
+  note?: string
+}
+
+const EXIT_META: Record<
+  DiscordExitKind,
+  { emoji: string; title: string; color: number }
+> = {
+  TP: { emoji: '💚', title: '利確 TP', color: 0x3dd68c },
+  SL: { emoji: '💔', title: '損切 SL', color: 0xf07167 },
+  TIME: { emoji: '⏱️', title: '時間切れ', color: 0xe8c47c },
+  BE: { emoji: '🔒', title: '建値ロック', color: 0x5eead4 },
+  OTHER: { emoji: '📤', title: '決済', color: 0x94a3b8 },
 }
 
 function envWebhook(): string {
@@ -212,6 +242,57 @@ export function buildGoContent(p: DiscordGoPayload): {
   }
 }
 
+export function buildExitContent(p: DiscordExitPayload): {
+  content: string
+  embeds: Record<string, unknown>[]
+} {
+  const meta = EXIT_META[p.exit]
+  const dir = p.side === 'BUY' ? 'ロング' : 'ショート'
+  const sign = p.pnlPips > 0 ? '+' : ''
+  const pnl = `${sign}${fmtPips(p.pnlPips)}`
+  const entry = fmtPrice(p.entryPrice, p.digits)
+  const exitPx = fmtPrice(p.exitPrice, p.digits)
+  const hold =
+    p.heldBars != null && p.maxHoldBars != null
+      ? `${p.heldBars}/${p.maxHoldBars}本`
+      : p.heldBars != null
+        ? `${p.heldBars}本`
+        : '—'
+  const content = `${meta.emoji} **EXIT ${p.exit}** · ${p.pairLabel} · ${pnl}p · ${dir}`
+  return {
+    content,
+    embeds: [
+      {
+        title: `${meta.title} · ${dir} · ${p.pairLabel}`,
+        color: meta.color,
+        description: (p.note ?? '').slice(0, 180) || undefined,
+        fields: [
+          { name: '損益', value: `${pnl} pips`, inline: true },
+          { name: '種別', value: p.exit, inline: true },
+          {
+            name: '保有',
+            value: hold,
+            inline: true,
+          },
+          { name: '建値', value: entry, inline: true },
+          { name: '決済', value: exitPx, inline: true },
+          {
+            name: 'SL / TP',
+            value: `${p.slPips} / ${p.tpPips}`,
+            inline: true,
+          },
+          {
+            name: 'セッション',
+            value: p.sessionLabel ?? '—',
+            inline: true,
+          },
+        ],
+        timestamp: new Date().toISOString(),
+      },
+    ],
+  }
+}
+
 async function postWebhook(
   body: { content: string; embeds: Record<string, unknown>[] },
 ): Promise<boolean> {
@@ -243,4 +324,119 @@ export async function notifyDiscordReady(
 
 export async function notifyDiscordGo(p: DiscordGoPayload): Promise<boolean> {
   return postWebhook(buildGoContent(p))
+}
+
+export async function notifyDiscordExit(
+  p: DiscordExitPayload,
+): Promise<boolean> {
+  return postWebhook(buildExitContent(p))
+}
+
+/**
+ * Smoke posts: READY → GO → TP → SL → TIME (rate-limited ~350ms apart).
+ * Use after webhook setup or Shift+click DC.
+ */
+export async function notifyDiscordTest(): Promise<{
+  ok: boolean
+  results: { kind: string; ok: boolean }[]
+}> {
+  const results: { kind: string; ok: boolean }[] = []
+  const pause = (ms: number) => new Promise((r) => setTimeout(r, ms))
+
+  const readyOk = await notifyDiscordReady({
+    pairLabel: 'ドル円（テスト）',
+    side: 'BUY',
+    mid: '149.520',
+    bid: '149.515',
+    ask: '149.525',
+    entryPrice: 149.48,
+    trailPips: 2.4,
+    digits: 3,
+    slPips: 12,
+    tpPips: 24,
+    grade: 'A',
+    quality: 78,
+    progressPct: 86,
+    missing: ['UTフリップ'],
+    sessionLabel: 'ロンドン',
+    reason: '通知テスト · READY',
+  })
+  results.push({ kind: 'READY', ok: readyOk })
+  await pause(350)
+
+  const goOk = await notifyDiscordGo({
+    pairLabel: 'ドル円（テスト）',
+    side: 'BUY',
+    price: '149.520',
+    bid: '149.515',
+    ask: '149.525',
+    slPips: 12,
+    tpPips: 24,
+    stopPrice: 149.4,
+    takeProfitPrice: 149.76,
+    digits: 3,
+    grade: 'A',
+    quality: 80,
+    prime: false,
+    sizeHint: 1,
+    sessionLabel: 'ロンドン',
+    reason: '通知テスト · GO',
+  })
+  results.push({ kind: 'GO', ok: goOk })
+  await pause(350)
+
+  const exits: DiscordExitPayload[] = [
+    {
+      pairLabel: 'ドル円（テスト）',
+      side: 'BUY',
+      exit: 'TP',
+      pnlPips: 24,
+      entryPrice: 149.52,
+      exitPrice: 149.76,
+      digits: 3,
+      slPips: 12,
+      tpPips: 24,
+      heldBars: 22,
+      maxHoldBars: 75,
+      sessionLabel: 'ロンドン',
+      note: '通知テスト · 利確',
+    },
+    {
+      pairLabel: 'ドル円（テスト）',
+      side: 'BUY',
+      exit: 'SL',
+      pnlPips: -12,
+      entryPrice: 149.52,
+      exitPrice: 149.4,
+      digits: 3,
+      slPips: 12,
+      tpPips: 24,
+      heldBars: 18,
+      maxHoldBars: 75,
+      sessionLabel: 'ロンドン',
+      note: '通知テスト · 損切',
+    },
+    {
+      pairLabel: 'ドル円（テスト）',
+      side: 'BUY',
+      exit: 'TIME',
+      pnlPips: 3.5,
+      entryPrice: 149.52,
+      exitPrice: 149.555,
+      digits: 3,
+      slPips: 12,
+      tpPips: 24,
+      heldBars: 75,
+      maxHoldBars: 75,
+      sessionLabel: 'ロンドン',
+      note: '通知テスト · 時間切れ（75本）',
+    },
+  ]
+  for (const ex of exits) {
+    const ok = await notifyDiscordExit(ex)
+    results.push({ kind: `EXIT_${ex.exit}`, ok })
+    await pause(350)
+  }
+
+  return { ok: results.every((r) => r.ok), results }
 }
