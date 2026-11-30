@@ -3,6 +3,7 @@ import {
   buildExitContent,
   buildGoContent,
   buildReadyContent,
+  discordWebhookHint,
   getDiscordPrefs,
   isDiscordOn,
   setDiscordOn,
@@ -153,11 +154,22 @@ describe('discordNotify prefs + post', () => {
   })
 
   it('defaults on when webhook set', () => {
-    setDiscordWebhook('https://discord.com/api/webhooks/1/abc')
+    expect(
+      setDiscordWebhook('https://discord.com/api/webhooks/1/abcXYZ99'),
+    ).toBe(true)
     expect(isDiscordOn()).toBe(true)
     expect(getDiscordPrefs().configured).toBe(true)
+    expect(discordWebhookHint()).toContain('XYZ99')
+  })
+
+  it('remembers webhook across toggle off', () => {
+    setDiscordWebhook('https://discord.com/api/webhooks/1/tokenRemember')
     setDiscordOn(false)
     expect(isDiscordOn()).toBe(false)
+    expect(getDiscordPrefs().configured).toBe(true)
+    expect(getDiscordPrefs().webhook).toContain('tokenRemember')
+    setDiscordOn(true)
+    expect(isDiscordOn()).toBe(true)
   })
 
   it('posts READY when enabled', async () => {

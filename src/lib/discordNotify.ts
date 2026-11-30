@@ -84,47 +84,74 @@ function envWebhook(): string {
   }
 }
 
-export function getDiscordWebhook(): string {
-  if (typeof localStorage === 'undefined') return envWebhook()
+function readStorage(key: string): string | null {
+  if (typeof localStorage === 'undefined') return null
   try {
-    const stored = localStorage.getItem(WEBHOOK_KEY)?.trim() ?? ''
-    return stored || envWebhook()
+    return localStorage.getItem(key)
   } catch {
-    return envWebhook()
+    return null
   }
 }
 
-export function setDiscordWebhook(url: string): void {
-  if (typeof localStorage === 'undefined') return
-  const t = url.trim()
-  if (!t) localStorage.removeItem(WEBHOOK_KEY)
-  else localStorage.setItem(WEBHOOK_KEY, t)
-}
-
-export function isDiscordOn(): boolean {
-  if (typeof localStorage === 'undefined') return Boolean(envWebhook())
+function writeStorage(key: string, value: string | null): boolean {
+  if (typeof localStorage === 'undefined') return false
   try {
-    const flag = localStorage.getItem(ON_KEY)
-    if (flag === '0') return false
-    if (flag === '1') return true
-    // Default on when a webhook is configured.
-    return Boolean(getDiscordWebhook())
+    if (value == null) localStorage.removeItem(key)
+    else localStorage.setItem(key, value)
+    return readStorage(key) === value
   } catch {
     return false
   }
 }
 
+export function getDiscordWebhook(): string {
+  const stored = readStorage(WEBHOOK_KEY)?.trim() ?? ''
+  return stored || envWebhook()
+}
+
+/** Persist webhook in this browser. Empty string clears. Returns false if storage write failed. */
+export function setDiscordWebhook(url: string): boolean {
+  const t = url.trim()
+  if (!t) {
+    writeStorage(ON_KEY, '0')
+    return writeStorage(WEBHOOK_KEY, null)
+  }
+  const ok = writeStorage(WEBHOOK_KEY, t)
+  // Remember as enabled whenever a URL is saved (toggle-off is separate).
+  if (ok) writeStorage(ON_KEY, '1')
+  return ok
+}
+
+export function isDiscordOn(): boolean {
+  if (typeof localStorage === 'undefined') return Boolean(envWebhook())
+  const flag = readStorage(ON_KEY)
+  if (flag === '0') return false
+  if (flag === '1') return true
+  // Default on when a webhook is configured.
+  return Boolean(getDiscordWebhook())
+}
+
 export function setDiscordOn(on: boolean): void {
-  if (typeof localStorage === 'undefined') return
-  localStorage.setItem(ON_KEY, on ? '1' : '0')
+  // Never wipe the webhook when toggling — only ON_KEY flips.
+  writeStorage(ON_KEY, on ? '1' : '0')
 }
 
 export function getDiscordPrefs() {
+  const webhook = getDiscordWebhook()
   return {
     on: isDiscordOn(),
-    webhook: getDiscordWebhook(),
-    configured: Boolean(getDiscordWebhook()),
+    webhook,
+    configured: Boolean(webhook),
   }
+}
+
+/** Short masked id for UI (“…abc123”) — full URL stays in localStorage only. */
+export function discordWebhookHint(url = getDiscordWebhook()): string {
+  if (!url) return ''
+  const parts = url.split('/')
+  const last = parts[parts.length - 1] ?? ''
+  if (last.length < 6) return '保存済み'
+  return `…${last.slice(-6)}`
 }
 
 function fmtPrice(n: number | null | undefined, digits: number): string {

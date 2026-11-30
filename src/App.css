@@ -1750,6 +1750,13 @@
   border-color: rgba(232, 196, 124, 0.45);
 }
 
+/* Webhook remembered but notifications toggled off */
+.voice-btn.dim {
+  color: var(--text);
+  border-color: rgba(94, 234, 212, 0.28);
+  opacity: 0.72;
+}
+
 .voice-volume {
   display: inline-flex;
   align-items: center;
