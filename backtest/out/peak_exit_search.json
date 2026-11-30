@@ -1,4 +1,15 @@
 {
+  "locked": {
+    "label": "h75_be12_lk2_tr0",
+    "hold": 75,
+    "beTriggerPips": 12,
+    "beLockPips": 2,
+    "sl": 12,
+    "tp": 24,
+    "trailPips": 0,
+    "verifiedAt": "2026-11-30",
+    "note": "Re-ran exit grid: still best YTD among strict AO/YTD/Nov beat. h90_be12 AO higher but YTD/Nov worse — keep lock."
+  },
   "peakAO": {
     "n": 80,
     "wr": 55,

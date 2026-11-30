@@ -10,6 +10,8 @@ interface Props {
   rangeDays: 7 | 14 | 0
   onRange: (d: 7 | 14 | 0) => void
   onToggleSession: (s: FxSession) => void
+  onDisableWeak?: () => void
+  onEnableAll?: () => void
   onClear: () => void
   onExportCsv?: () => void
   slipInput: string
@@ -28,6 +30,8 @@ export function SessionStatsPanel({
   rangeDays,
   onRange,
   onToggleSession,
+  onDisableWeak,
+  onEnableAll,
   onClear,
   onExportCsv,
   slipInput,
@@ -44,6 +48,7 @@ export function SessionStatsPanel({
   const rows = summarizeBySession(stats, since)
   const all = totals(rows)
   const weak = rows.filter((r) => r.weak && !r.disabled)
+  const anyDisabled = rows.some((r) => r.disabled)
 
   return (
     <section className="session-stats" aria-label="セッション別成績">
@@ -121,10 +126,27 @@ export function SessionStatsPanel({
         ))}
       </ul>
 
-      {weak.length > 0 && (
-        <p className="session-advice">
-          推奨: {weak.map((w) => w.label).join('・')} を一時停止して全体の負けを削る
-        </p>
+      {(weak.length > 0 || anyDisabled) && (
+        <div className="session-advice-box">
+          {weak.length > 0 && (
+            <p className="session-advice">
+              推奨: {weak.map((w) => w.label).join('・')}{' '}
+              を一時停止して全体の負けを削る
+            </p>
+          )}
+          <div className="session-bulk">
+            {onDisableWeak && weak.length > 0 && (
+              <button type="button" className="session-bulk-btn" onClick={onDisableWeak}>
+                弱い帯を一括停止（{weak.length}）
+              </button>
+            )}
+            {onEnableAll && anyDisabled && (
+              <button type="button" className="session-bulk-btn" onClick={onEnableAll}>
+                停止中をすべて再開
+              </button>
+            )}
+          </div>
+        </div>
       )}
 
       {stats.open && (

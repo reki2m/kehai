@@ -59,6 +59,8 @@ import {
   cancelOpen,
   clearSessionStats,
   closeTradeWithSlip,
+  disableWeakSessions,
+  enableAllSessions,
   exportStatsCsv,
   isDailyLossHalted,
   loadSessionStats,
@@ -68,6 +70,7 @@ import {
   weekCompare,
   type SessionStatsState,
 } from './lib/sessionStats'
+import { evaluateSlip } from './lib/slipGuard'
 import {
   CONTEXT_WATCH_IDS,
   evaluateContextWatch,
@@ -637,6 +640,7 @@ export default function App() {
   const weekRoll = useMemo(() => weekCompare(stats), [stats.closed.length])
   const newsBlockLabel = entryNewsBlock(events)
   const shockFrozen = shockReport != null
+  const slipStatus = useMemo(() => evaluateSlip(stats), [stats.closed.length])
   const beTrigger = brain.policy.beTriggerPips
   const beLock = brain.policy.beLockPips
   const autoExitKey = useRef<string | null>(null)
@@ -863,6 +867,7 @@ export default function App() {
     if (dailyHalted) return `日次ロス上限（本日${dayNet}p）`
     if (brain.policy.paused)
       return brain.policy.pauseReason ?? '学習休場中'
+    if (slipStatus.blocksEntry) return slipStatus.label
     if (shockFrozen) return '急変凍結中'
     if (newsBlockLabel) return `ニュース回避（${newsBlockLabel}）`
     if (spreadWide)
@@ -874,6 +879,7 @@ export default function App() {
     !inPosition &&
     !dailyHalted &&
     !brain.policy.paused &&
+    !slipStatus.blocksEntry &&
     !shockFrozen &&
     !newsBlockLabel &&
     !spreadWide &&
@@ -903,6 +909,14 @@ export default function App() {
         action: 'WAIT' as const,
         label: 'WAIT',
         reason: `日次ロス上限 · 本日${dayNet}p · 新規停止`,
+      }
+    }
+    if (slipStatus.blocksEntry) {
+      return {
+        ...raw,
+        action: 'WAIT' as const,
+        label: 'WAIT',
+        reason: slipStatus.label,
       }
     }
     if (shockFrozen) {
@@ -936,6 +950,8 @@ export default function App() {
     dailyHalted,
     dayNet,
     brain.policy,
+    slipStatus.blocksEntry,
+    slipStatus.label,
     shockFrozen,
     newsBlockLabel,
     spreadWide,
@@ -1788,6 +1804,7 @@ export default function App() {
             spreadPips={liveSpread}
             fromLiveSpread={!!bbo?.fromLive}
             spreadWarn={spreadWarn}
+            slip={slipStatus}
           />
           <LearnPanel
             brain={brain}
@@ -1836,6 +1853,13 @@ export default function App() {
             rangeDays={statsRange}
             onRange={setStatsRange}
             onToggleSession={(s) => setStats((st) => toggleSessionDisabled(st, s))}
+            onDisableWeak={() => {
+              const since = statsRange
+                ? Date.now() - statsRange * 86400_000
+                : undefined
+              setStats((st) => disableWeakSessions(st, since))
+            }}
+            onEnableAll={() => setStats((st) => enableAllSessions(st))}
             onClear={() => {
               if (window.confirm('成績記録をすべて消しますか？')) {
                 setStats(clearSessionStats())
