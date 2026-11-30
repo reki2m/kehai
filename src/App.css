@@ -448,7 +448,7 @@
 .desk-rates {
   display: flex;
   flex-direction: column;
-  gap: 0.2rem;
+  gap: 0.12rem;
   min-height: 0;
   height: 100%;
 }
@@ -483,24 +483,24 @@
   padding: 0;
   display: flex;
   flex-direction: column;
-  gap: 0.08rem;
+  gap: 0.04rem;
   min-height: 0;
   flex: 1;
+  justify-content: space-evenly;
 }
 
 .desk-rate-row {
   width: 100%;
   display: grid;
-  grid-template-columns: 1fr auto;
-  align-items: baseline;
-  gap: 0.35rem;
+  grid-template-columns: minmax(3.2rem, 0.85fr) minmax(0, 1.35fr);
+  align-items: center;
+  gap: 0.25rem;
   margin: 0;
-  padding: 0.14rem 0.28rem;
+  padding: 0.1rem 0.22rem;
   border: 1px solid transparent;
   background: transparent;
   color: var(--text);
   font: inherit;
-  font-size: 0.62rem;
   letter-spacing: 0.02em;
   text-align: left;
   cursor: pointer;
@@ -520,12 +520,22 @@
   background: rgba(232, 196, 124, 0.12);
 }
 
+.desk-rate-row.is-up {
+  background: rgba(64, 140, 255, 0.08);
+}
+
+.desk-rate-row.is-down {
+  background: rgba(240, 80, 80, 0.08);
+}
+
 .desk-rate-name {
   color: var(--muted);
   min-width: 0;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
+  font-size: 0.72rem;
+  letter-spacing: 0.03em;
 }
 
 .desk-rate-row.is-active .desk-rate-name {
@@ -534,9 +544,48 @@
 
 .desk-rate-mid {
   font-variant-numeric: tabular-nums;
-  font-weight: 600;
+  font-weight: 700;
+  font-size: clamp(0.95rem, 1.55vw, 1.2rem);
+  line-height: 1.1;
   color: var(--text);
-  letter-spacing: 0.02em;
+  letter-spacing: 0.01em;
+  text-align: right;
+  justify-self: end;
+}
+
+.desk-rate-mid.up {
+  color: #4d9bff;
+  animation: desk-rate-flash-up 0.45s ease-out;
+}
+
+.desk-rate-mid.down {
+  color: #ff5c5c;
+  animation: desk-rate-flash-down 0.45s ease-out;
+}
+
+@keyframes desk-rate-flash-up {
+  0% {
+    background: rgba(77, 155, 255, 0.35);
+  }
+  100% {
+    background: transparent;
+  }
+}
+
+@keyframes desk-rate-flash-down {
+  0% {
+    background: rgba(255, 92, 92, 0.35);
+  }
+  100% {
+    background: transparent;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .desk-rate-mid.up,
+  .desk-rate-mid.down {
+    animation: none;
+  }
 }
 
 .desk-strip-score-row {

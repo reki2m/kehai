@@ -6,11 +6,16 @@ import { fetchBiquoteQuote, subscribeBiquoteTicksMany } from '../lib/biquote'
 import { DESK_CORE_IDS } from '../lib/deskCore'
 import { getPair, type PairId } from '../lib/pairs'
 
+type Dir = 'up' | 'down' | null
+
 interface RateRow {
   mid: number | null
   bid: number | null
   ask: number | null
   at: number | null
+  dir: Dir
+  /** Bumps on each directional tick so CSS can re-flash. */
+  flash: number
 }
 
 type RateMap = Record<PairId, RateRow>
@@ -18,7 +23,7 @@ type RateMap = Record<PairId, RateRow>
 function emptyMap(): RateMap {
   const m = {} as RateMap
   for (const id of DESK_CORE_IDS) {
-    m[id] = { mid: null, bid: null, ask: null, at: null }
+    m[id] = { mid: null, bid: null, ask: null, at: null, dir: null, flash: 0 }
   }
   return m
 }
@@ -55,12 +60,16 @@ export function DeskRatesPanel({ activeId, onSelect }: Props) {
       at?: number | null,
     ) {
       if (cancelled) return
+      const pair = getPair(id)
+      const eps = pair.pip * 0.05
       setRates((prev) => {
         const cur = prev[id] ?? {
           mid: null,
           bid: null,
           ask: null,
           at: null,
+          dir: null as Dir,
+          flash: 0,
         }
         const nextBid = bid != null && Number.isFinite(bid) ? bid : cur.bid
         const nextAsk = ask != null && Number.isFinite(ask) ? ask : cur.ask
@@ -72,6 +81,23 @@ export function DeskRatesPanel({ activeId, onSelect }: Props) {
         ) {
           return prev
         }
+        let dir = cur.dir
+        let flash = cur.flash
+        if (
+          nextMid != null &&
+          cur.mid != null &&
+          Number.isFinite(nextMid) &&
+          Number.isFinite(cur.mid)
+        ) {
+          const d = nextMid - cur.mid
+          if (d > eps) {
+            dir = 'up'
+            flash = cur.flash + 1
+          } else if (d < -eps) {
+            dir = 'down'
+            flash = cur.flash + 1
+          }
+        }
         return {
           ...prev,
           [id]: {
@@ -79,6 +105,8 @@ export function DeskRatesPanel({ activeId, onSelect }: Props) {
             bid: nextBid,
             ask: nextAsk,
             at: at ?? Math.floor(Date.now() / 1000),
+            dir,
+            flash,
           },
         }
       })
@@ -115,7 +143,7 @@ export function DeskRatesPanel({ activeId, onSelect }: Props) {
     <section className="desk-rates" aria-label="主要5銘柄レート">
       <div className="desk-rates-head">
         <h2>レート</h2>
-        <p className="desk-rates-lead">中央値 · タップで表示</p>
+        <p className="desk-rates-lead">青↑ 赤↓</p>
       </div>
       <ul className="desk-rates-list">
         {DESK_CORE_IDS.map((id) => {
@@ -123,16 +151,20 @@ export function DeskRatesPanel({ activeId, onSelect }: Props) {
           const row = rates[id]
           const mid = row?.mid
           const active = activeId === id
+          const dir = row?.dir
           return (
             <li key={id}>
               <button
                 type="button"
-                className={`desk-rate-row${active ? ' is-active' : ''}`}
+                className={`desk-rate-row${active ? ' is-active' : ''}${dir ? ` is-${dir}` : ''}`}
                 onClick={() => onSelect(id)}
                 title={`${pair.label} をチャート表示`}
               >
                 <span className="desk-rate-name">{pair.label}</span>
-                <span className="desk-rate-mid">
+                <span
+                  key={`${id}-${row?.flash ?? 0}`}
+                  className={`desk-rate-mid${dir ? ` ${dir}` : ''}`}
+                >
                   {mid != null && Number.isFinite(mid)
                     ? mid.toFixed(pair.digits)
                     : '—'}
