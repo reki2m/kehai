@@ -92,6 +92,106 @@
   color: var(--gold);
 }
 
+.desk-mode-toggle {
+  display: inline-flex;
+  border: 1px solid var(--line);
+  overflow: hidden;
+}
+
+.desk-mode-toggle button {
+  font: inherit;
+  font-size: 0.68rem;
+  letter-spacing: 0.08em;
+  padding: 0.28rem 0.55rem;
+  border: 0;
+  background: transparent;
+  color: var(--muted);
+  cursor: pointer;
+}
+
+.desk-mode-toggle button.active {
+  background: color-mix(in srgb, var(--gold) 22%, transparent);
+  color: var(--text);
+}
+
+.lab-banner {
+  margin: 0;
+  padding: 0.35rem 0.5rem;
+  font-size: 0.68rem;
+  letter-spacing: 0.06em;
+  color: var(--gold);
+  border: 1px dashed color-mix(in srgb, var(--gold) 40%, transparent);
+}
+
+.day-report {
+  padding: 0.85rem 0.95rem 0.95rem;
+  border: 1px solid var(--line);
+  background: #0a1a20;
+}
+
+.day-report h2 {
+  margin: 0;
+  font-size: 0.72rem;
+  letter-spacing: 0.1em;
+  color: var(--gold);
+}
+
+.day-report-lead,
+.day-report-empty {
+  margin: 0.3rem 0 0;
+  font-size: 0.68rem;
+  color: var(--muted);
+}
+
+.day-report-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0.35rem 0.55rem;
+  margin: 0.55rem 0 0;
+}
+
+.day-report-grid div {
+  margin: 0;
+}
+
+.day-report-grid dt {
+  margin: 0;
+  font-size: 0.58rem;
+  letter-spacing: 0.06em;
+  color: var(--muted);
+}
+
+.day-report-grid dd {
+  margin: 0.1rem 0 0;
+  font-family: var(--font-mono);
+  font-size: 0.92rem;
+}
+
+.day-report-net dd.up {
+  color: #5eead4;
+}
+
+.day-report-net dd.down {
+  color: #f0a8a8;
+}
+
+.day-report-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.35rem;
+  margin-top: 0.55rem;
+}
+
+.day-report-actions button {
+  font: inherit;
+  font-size: 0.68rem;
+  padding: 0.28rem 0.45rem;
+  border: 1px solid var(--line);
+  background: transparent;
+  color: var(--text);
+  cursor: pointer;
+}
+
 .tagline {
   margin: 0;
   color: var(--muted);
