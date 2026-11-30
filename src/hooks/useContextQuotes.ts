@@ -1,7 +1,7 @@
 /**
  * Related-watch live quotes:
- * - biquote WS (free) for oil/nikkei/dow/gold + USTEC(Nasdaq) + BTCUSD
- * - Yahoo / live-data poll for SOX / VIX / DXY / US10Y (and cash ^NDX overlay)
+ * - biquote WS (free) for oil/nikkei/dow/gold/DXY + USTEC(Nasdaq) + BTCUSD
+ * - Yahoo / live-data poll for SOX / VIX / US10Y (and cash ^NDX / DX-Y overlay)
  */
 
 import { useEffect, useRef, useState } from 'react'
@@ -19,9 +19,9 @@ import {
 import type { PairId } from '../lib/pairs'
 
 /** Cash-index overlay — keep Yahoo tip when fresh; biquote fills the gaps. */
-const YAHOO_CASH_IDS: PairId[] = ['NASDAQ', 'SOX']
+const YAHOO_CASH_IDS: PairId[] = ['NASDAQ', 'SOX', 'DXY']
 /** No free WS — REST / live-data only. */
-const REST_ONLY_IDS: PairId[] = ['SOX', 'VIX', 'DXY', 'US10Y']
+const REST_ONLY_IDS: PairId[] = ['SOX', 'VIX', 'US10Y']
 
 export interface ContextQuote extends LiveQuote {
   /** True while recent biquote WS ticks are flowing. */
@@ -114,7 +114,9 @@ export function useContextQuotes(): Partial<Record<PairId, ContextQuote>> {
           ? 'biquote USTEC'
           : id === 'BTC'
             ? 'biquote BTC'
-            : q.source
+            : id === 'DXY'
+              ? 'biquote DXY'
+              : q.source
       put(id, { ...q, source, streaming: true })
     })
 
@@ -137,9 +139,11 @@ export function useContextQuotes(): Partial<Record<PairId, ContextQuote>> {
                   ? 'biquote USTEC'
                   : id === 'BTC'
                     ? 'biquote BTC'
-                    : q.source === 'biquote'
-                      ? 'biquote'
-                      : q.source
+                    : id === 'DXY'
+                      ? 'biquote DXY'
+                      : q.source === 'biquote'
+                        ? 'biquote'
+                        : q.source
               put(id, { ...q, streaming: false, source })
             } catch {
               /* keep last */

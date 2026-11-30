@@ -351,8 +351,9 @@ export async function fetchYahooQuote(
  * 優先: biquote（無料・CORS・bid/ask）→ Twelve → Yahoo → CI Swissquote tick。
  */
 export async function fetchLiveQuote(pairId: PairId): Promise<LiveQuote | null> {
-  /** Prefer Yahoo cash tip when present; free biquote fills NASDAQ/BTC gaps. */
-  const preferYahooCash = pairId === 'NASDAQ' || pairId === 'SOX'
+  /** Prefer Yahoo cash tip when present; free biquote fills NASDAQ/DXY/BTC gaps. */
+  const preferYahooCash =
+    pairId === 'NASDAQ' || pairId === 'SOX' || pairId === 'DXY'
   const tasks: Promise<LiveQuote | null>[] =
     pairId === 'SOX'
       ? [

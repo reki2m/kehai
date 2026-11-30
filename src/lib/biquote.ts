@@ -42,6 +42,8 @@ export const BIQUOTE_SYMBOLS: Partial<Record<PairId, string>> = {
   NASDAQ: 'USTEC',
   /** Free BTC tip (CORS OK). Cash Yahoo BTC-USD remains a poll fallback. */
   BTC: 'BTCUSD',
+  /** Free Dollar Index tip (CORS OK). Yahoo DX-Y.NYB remains a poll overlay. */
+  DXY: 'DXY',
   // SOX → Yahoo (^SOX) / live-data only — no free biquote symbol.
   XAU: 'XAUUSD',
 }
