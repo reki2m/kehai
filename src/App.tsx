@@ -108,6 +108,11 @@ import {
 import { atr } from './lib/indicators'
 import { evaluateSimple, SIMPLE } from './lib/simpleSignal'
 import {
+  pickVolRotation,
+  rankPairsByVol,
+  type VolRankRow,
+} from './lib/volRotator'
+import {
   defaultBrain,
   learn,
   loadBrain,
@@ -160,6 +165,10 @@ export default function App() {
   const [pairId, setPairId] = useState<PairId>(() => {
     return 'USDJPY'
   })
+  /** Auto-pick liveliest FX pair by M1 ATR (flat only). */
+  const [pairAutoVol, setPairAutoVol] = useState(true)
+  const [volRanks, setVolRanks] = useState<VolRankRow[]>([])
+  const [volBestId, setVolBestId] = useState<PairId | null>(null)
   const [contextSeries, setContextSeries] = useState<
     Partial<Record<PairId, Candle[]>>
   >({})
@@ -733,6 +742,39 @@ export default function App() {
       window.clearInterval(id)
     }
   }, [stats.disabledSessions])
+
+  const pairIdRef = useRef(pairId)
+  const openRef = useRef(stats.open)
+  const pairAutoVolRef = useRef(pairAutoVol)
+  pairIdRef.current = pairId
+  openRef.current = stats.open
+  pairAutoVolRef.current = pairAutoVol
+
+  // Vol rotator: pick highest M1 ATR among tradeable FX while flat.
+  useEffect(() => {
+    let cancelled = false
+    async function rotate() {
+      try {
+        const res = await rankPairsByVol()
+        if (cancelled) return
+        setVolRanks(res.rows)
+        setVolBestId(res.bestId)
+        if (!pairAutoVolRef.current) return
+        if (openRef.current) return
+        const cur = pairIdRef.current
+        const next = pickVolRotation(cur, res.rows)
+        if (next && next !== cur) setPairId(next)
+      } catch {
+        /* keep current pair */
+      }
+    }
+    void rotate()
+    const id = window.setInterval(() => void rotate(), 60_000)
+    return () => {
+      cancelled = true
+      window.clearInterval(id)
+    }
+  }, [pairAutoVol])
 
   // Context watch: oil/Nikkei/Dow/VIX/DXY/10Y/gold — only while related.
   useEffect(() => {
@@ -1446,19 +1488,37 @@ export default function App() {
             <select
               value={pairId}
               onChange={(e) => {
+                setPairAutoVol(false)
                 setPairId(e.target.value as PairId)
                 setStats((s) => cancelOpen(s))
               }}
             >
               <optgroup label="FX（トレード対象）">
-                {PAIRS.filter((p) => p.kind === 'fx').map((p) => (
-                  <option key={p.id} value={p.id}>
-                    {p.label}
-                  </option>
-                ))}
+                {PAIRS.filter((p) => p.kind === 'fx').map((p) => {
+                  const rank = volRanks.find((r) => r.pairId === p.id)
+                  const atrTag =
+                    rank && rank.atrPips > 0
+                      ? ` · ATR ${rank.atrPips.toFixed(1)}`
+                      : ''
+                  return (
+                    <option key={p.id} value={p.id}>
+                      {p.label}
+                      {atrTag}
+                      {volBestId === p.id ? ' ★' : ''}
+                    </option>
+                  )
+                })}
               </optgroup>
             </select>
           </label>
+          <button
+            type="button"
+            className={`voice-btn${pairAutoVol ? ' active' : ''}`}
+            title="建玉なしのとき ATR最大のFXへ自動切替"
+            onClick={() => setPairAutoVol((v) => !v)}
+          >
+            {pairAutoVol ? 'ボラ自動ON' : 'ボラ自動OFF'}
+          </button>
 
           <div className="segmented" role="group" aria-label="時間足">
             {TIMEFRAMES.filter((t) => t.id === '1m' || t.id === '5m').map((tf) => (

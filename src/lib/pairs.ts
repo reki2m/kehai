@@ -3,6 +3,7 @@ export type PairId =
   | 'EURUSD'
   | 'GBPJPY'
   | 'EURJPY'
+  | 'AUDJPY'
   | 'AUDUSD'
   | 'USDCHF'
   | 'GBPUSD'
@@ -105,6 +106,21 @@ export const PAIRS: PairMeta[] = [
     seed: 6677,
     open: 164.12,
     volFrac: 0.00038,
+  },
+  {
+    id: 'AUDJPY',
+    label: 'オージー円',
+    base: 'AUD',
+    quote: 'JPY',
+    kind: 'fx',
+    pip: 0.01,
+    digits: 3,
+    sl: 2.5,
+    tp: 5.0,
+    unit: 'pips',
+    seed: 6688,
+    open: 103.5,
+    volFrac: 0.00042,
   },
   {
     id: 'AUDUSD',

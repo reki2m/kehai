@@ -21,7 +21,8 @@ export function RulesPanel() {
           <span>
             Heavy {SIMPLE.lots}枚 · 1日{SIMPLE.maxTradesPerDay}本 · EV +
             {SIMPLE.verified.evPips}p · 日次約+{SIMPLE.verified.dailyPips}p（約
-            {Math.round(SIMPLE.verified.yenDailyApprox / 10000)}万円）
+            {Math.round(SIMPLE.verified.yenDailyApprox / 10000)}万円）·
+            銘柄はATR最大のFXを自動選択（ドル円限定なし）
           </span>
         </li>
         <li>
