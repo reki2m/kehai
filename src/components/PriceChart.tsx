@@ -199,7 +199,7 @@ export function PriceChart({
 
     const chart = createChart(el, {
       layout: {
-        background: { type: ColorType.Solid, color: 'transparent' },
+        background: { type: ColorType.Solid, color: '#06141a' },
         textColor: 'rgba(214, 228, 232, 0.62)',
         fontFamily: "'IBM Plex Mono', monospace",
         fontSize: 11,

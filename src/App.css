@@ -392,12 +392,14 @@
 .workspace {
   flex: 1 1 auto;
   display: grid;
-  grid-template-columns: minmax(0, 1.55fr) minmax(300px, 360px);
-  gap: 0.55rem;
+  /* Strict 2 columns — chart never shares paint with the desk rail */
+  grid-template-columns: minmax(0, 1fr) 360px;
+  grid-template-rows: minmax(0, 1fr);
+  gap: 0;
+  column-gap: 0;
   min-height: 0;
-  /* Two panes: chart (left) + rail (right). Never overlay. */
-  overflow: hidden;
-  padding: 0 0.65rem 0.4rem 0.85rem;
+  overflow: clip;
+  padding: 0;
   align-items: stretch;
 }
 
@@ -613,21 +615,27 @@
 }
 
 .hero-chart {
+  grid-column: 1;
+  grid-row: 1;
   position: relative;
   z-index: 0;
-  /* Left scroll/clip pane — must not paint over the right rail */
   height: 100%;
+  width: 100%;
+  max-width: 100%;
   min-width: 0;
   min-height: 0;
   max-height: 100%;
   display: flex;
   flex-direction: column;
-  border: 1px solid var(--line);
-  background:
-    linear-gradient(180deg, rgba(94, 234, 212, 0.03), transparent 28%),
-    #06141a;
-  overflow: hidden;
+  border: 0;
+  border-right: 1px solid var(--line);
+  background: #06141a;
+  overflow: clip;
+  contain: layout paint size;
   isolation: isolate;
+  margin: 0;
+  padding: 0 0 0 0.65rem;
+  box-sizing: border-box;
 }
 
 .chart-meta {
@@ -946,50 +954,63 @@
   overflow: hidden;
 }
 
-/* Right rail = two independent scroll spaces (board | aux). */
+/*
+ * Right desk = TWO scroll spaces (grid 1fr/1fr — no flex collapse):
+ *  1) board  2) related + ops
+ * Opaque so the left chart cannot show through.
+ */
 .side-rail {
-  display: flex;
-  flex-direction: column;
-  gap: 0.45rem;
+  grid-column: 2;
+  grid-row: 1;
+  display: grid;
+  grid-template-rows: minmax(0, 1.2fr) minmax(0, 1fr);
+  grid-template-columns: minmax(0, 1fr);
+  width: 360px;
+  max-width: 360px;
   min-width: 0;
   min-height: 0;
   height: 100%;
   max-height: 100%;
-  align-self: stretch;
-  background: #07151a;
+  background: #050f14;
   isolation: isolate;
   position: relative;
-  z-index: 1;
-  overflow: hidden;
-  border-left: 1px solid var(--line);
-  padding-left: 0.45rem;
+  z-index: 2;
+  overflow: clip;
+  contain: layout paint;
+  margin: 0;
+  padding: 0;
+  box-sizing: border-box;
+  /* Force solid children — kill translucent --panel bleed */
+  --panel: #0a1a20;
 }
 
 .side-scroll {
   min-height: 0;
+  min-width: 0;
   overflow-x: hidden;
   overflow-y: auto;
   overscroll-behavior: contain;
   -webkit-overflow-scrolling: touch;
+  background: #050f14;
+  position: relative;
+  z-index: 0;
 }
 
 .side-scroll-board {
-  /* Peak WAIT gets the larger share; both panes stay independently scrollable */
-  flex: 1.35 1 0;
-  min-height: 280px;
-  padding-right: 0.2rem;
+  grid-row: 1;
+  padding: 0.35rem 0.55rem 0.4rem;
+  background: #071820;
+  border-bottom: 3px solid rgba(232, 196, 124, 0.35);
+  box-shadow: inset 0 -1px 0 rgba(0, 0, 0, 0.45);
 }
 
 .side-scroll-aux {
-  flex: 1 1 0;
-  min-height: 180px;
+  grid-row: 2;
   display: flex;
   flex-direction: column;
-  gap: 0.65rem;
-  padding-right: 0.2rem;
-  padding-bottom: 0.5rem;
-  border-top: 1px solid color-mix(in srgb, var(--line) 70%, transparent);
-  padding-top: 0.45rem;
+  gap: 0.55rem;
+  padding: 0.4rem 0.55rem 0.55rem;
+  background: #050f14;
 }
 
 /* Legacy alias if any markup still uses it */
@@ -1969,6 +1990,16 @@
   border: 1px solid var(--line);
   background: #0a1a20;
   text-align: center;
+  backdrop-filter: none;
+}
+
+.side-rail .simple-board,
+.side-rail .context-charts,
+.side-rail .desk-ops,
+.side-rail .fill-log,
+.side-rail section {
+  background: #0a1a20;
+  backdrop-filter: none;
 }
 
 .simple-kicker {
@@ -3021,21 +3052,35 @@
 @media (max-width: 960px) {
   .workspace {
     grid-template-columns: 1fr;
+    grid-template-rows: auto auto;
     gap: 0.85rem;
+    overflow: auto;
     padding-inline: 1rem;
   }
 
+  .hero-chart {
+    grid-column: 1;
+    grid-row: 1;
+    padding: 0 1rem;
+  }
+
   .side-rail {
-    max-height: none;
+    grid-column: 1;
+    grid-row: 2;
+    width: 100%;
+    max-width: none;
     height: auto;
-    border-left: 0;
-    padding-left: 0;
+    max-height: none;
+    display: flex;
+    flex-direction: column;
+    overflow: visible;
   }
 
   .side-scroll-board,
   .side-scroll-aux {
     max-height: none;
     overflow: visible;
+    flex: none;
   }
 
   .side-stack {
