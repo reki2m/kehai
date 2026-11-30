@@ -1284,14 +1284,6 @@
   font-weight: 600;
 }
 
-.context-age {
-  margin-left: 0.35rem;
-  font-style: normal;
-  font-weight: 500;
-  color: var(--muted);
-  font-variant-numeric: tabular-nums;
-}
-
 .context-corr.up,
 .context-chg.up {
   color: #5eead4;
