@@ -246,8 +246,26 @@
   max-width: 28ch;
 }
 
-.head-clock {
+.head-strip-speech {
+  flex-wrap: nowrap;
+  gap: 0.65rem 0.85rem;
+  padding-block: 0.18rem;
+}
+
+.head-strip-speech .brand {
+  flex: 0 0 auto;
+}
+
+.head-strip-speech .head-clock {
+  margin-left: 0;
+  flex: 0 0 auto;
+}
+
+.head-strip-controls .controls {
   margin-left: auto;
+}
+
+.head-clock {
   display: inline-flex;
   align-items: baseline;
   gap: 0.35rem;
@@ -267,20 +285,20 @@
   letter-spacing: 0.04em;
 }
 
-/* VIP speech / headline ticker — right of JST clock in the thin head strip. */
+/* VIP speech — full mid span from KEHAI to the JST clock. */
 .speech-marquee {
-  flex: 1 1 12rem;
-  min-width: 8rem;
-  max-width: min(42vw, 28rem);
+  flex: 1 1 auto;
+  min-width: 0;
+  max-width: none;
   overflow: hidden;
   mask-image: linear-gradient(
     90deg,
     transparent 0,
-    #000 8%,
-    #000 92%,
+    #000 4%,
+    #000 96%,
     transparent 100%
   );
-  font-size: 0.72rem;
+  font-size: 0.78rem;
   letter-spacing: 0.02em;
   white-space: nowrap;
   color: #f5f5f5;
@@ -4288,9 +4306,13 @@
     grid-template-rows: minmax(0, 1.15fr) minmax(12rem, 0.85fr);
   }
 
+  .head-strip-speech {
+    flex-wrap: nowrap;
+  }
+
   .speech-marquee {
-    max-width: 100%;
-    flex-basis: 100%;
+    max-width: none;
+    flex: 1 1 auto;
   }
 
   .topbar {

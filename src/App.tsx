@@ -1744,8 +1744,19 @@ export default function App() {
       )}
 
       <header className="site-head">
-        <div className="head-strip">
+        <div className="head-strip head-strip-speech" aria-label="要人発言帯">
           <p className="brand">KEHAI</p>
+          <SpeechMarquee
+            events={events}
+            headlines={headlines}
+            nowMs={freshClock}
+          />
+          <div className="head-clock" title="日本時間">
+            <span>JST</span>
+            <strong>{jstClock}</strong>
+          </div>
+        </div>
+        <div className="head-strip head-strip-controls">
           <div className="desk-mode-toggle" role="group" aria-label="画面モード">
             <button
               type="button"
@@ -2143,15 +2154,6 @@ export default function App() {
             </button>
           </div>
           </div>
-          <div className="head-clock" title="日本時間">
-            <span>JST</span>
-            <strong>{jstClock}</strong>
-          </div>
-          <SpeechMarquee
-            events={events}
-            headlines={headlines}
-            nowMs={freshClock}
-          />
         </div>
 
         {/* rates | 4 picks | WAIT | ops — fill the top dead margin; related charts on the right. */}
