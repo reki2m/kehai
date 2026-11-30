@@ -25,11 +25,11 @@ export interface ContextQuote extends LiveQuote {
   streaming?: boolean
 }
 
-const WS_FRESH_MS = 5_000
-const POLL_WS_MS = 2_500
-/** Yahoo-backed symbols — keep polite to avoid 429. */
-const POLL_REST_MS = 12_000
-const REST_STALE_SEC = 45
+const WS_FRESH_MS = 3_000
+const POLL_WS_MS = 1_500
+/** Yahoo / live-data equity — refresh often so related rail stays current. */
+const POLL_REST_MS = 4_000
+const REST_STALE_SEC = 8
 
 function mergeQuote(
   prev: ContextQuote | undefined,

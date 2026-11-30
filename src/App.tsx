@@ -908,7 +908,8 @@ export default function App() {
       }
     }
     void loadContext()
-    const id = window.setInterval(() => void loadContext(), 60_000)
+    // Keep related M1 series fresh (quotes poll faster separately).
+    const id = window.setInterval(() => void loadContext(), 15_000)
     return () => {
       cancelled = true
       window.clearInterval(id)

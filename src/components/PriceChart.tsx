@@ -189,11 +189,19 @@ export function PriceChart({
 }: Props) {
   const hostRef = useRef<HTMLDivElement>(null)
   const [resyncEpoch, setResyncEpoch] = useState(0)
-  const [barClock, setBarClock] = useState<{
+  const [lastTag, setLastTag] = useState<{
+    price: string
+    up: boolean
     elapsed: number
     remain: number
     top: number | null
-  }>({ elapsed: 0, remain: barSeconds, top: null })
+  }>({
+    price: '—',
+    up: true,
+    elapsed: 0,
+    remain: barSeconds,
+    top: null,
+  })
   const chartRef = useRef<IChartApi | null>(null)
   const candleSeries = useRef<ISeriesApi<'Candlestick'> | null>(null)
   const entryLine = useRef<ReturnType<
@@ -324,11 +332,11 @@ export function PriceChart({
       borderDownColor: DOWN,
       wickUpColor: UP,
       wickDownColor: DOWN,
-      // TradingView-style last price tag on the right
+      // Native last-price chip off — we draw a TV-style tag + bar seconds ourselves.
       priceLineVisible: true,
       priceLineWidth: 1,
       priceLineColor: 'rgba(38, 166, 154, 0.55)',
-      lastValueVisible: true,
+      lastValueVisible: false,
       priceFormat: {
         type: 'price',
         precision: pair.digits,
@@ -861,31 +869,53 @@ export function PriceChart({
     return () => clear()
   }, [openLevels, resyncEpoch, pair.digits])
 
-  // Live bar second counter parked just under the right-axis last-price tag.
+  // TradingView-style last price tag on the right, with bar-close seconds under it.
   useEffect(() => {
     const step = Math.max(1, barSeconds)
     const sync = () => {
       const now = Math.floor(Date.now() / 1000)
       const elapsed = now % step
-      const remain = step - elapsed
-      let top: number | null = null
-      const series = candleSeries.current
+      const remain = Math.max(0, step - elapsed)
       const last = candles[candles.length - 1]
-      if (series && last && Number.isFinite(last.close)) {
-        try {
-          const y = series.priceToCoordinate(last.close)
-          if (y != null && Number.isFinite(y)) {
-            // LWC last-value chip is ~18–22px; sit immediately below it.
-            top = y + 20
-          }
-        } catch {
-          top = null
-        }
+      const series = candleSeries.current
+      if (!last || !series || !Number.isFinite(last.close)) {
+        setLastTag((prev) => ({ ...prev, top: null }))
+        return
       }
-      setBarClock({ elapsed, remain, top })
+      let top: number | null = null
+      try {
+        const y = series.priceToCoordinate(last.close)
+          // Anchor so the price chip center sits on the last-price line (~20px tall).
+          if (y != null && Number.isFinite(y)) top = y - 10
+      } catch {
+        top = null
+      }
+      // Update price line color to match side (TV last-price feel).
+      try {
+        const up = last.close >= last.open
+        series.applyOptions({
+          priceLineColor: up ? 'rgba(38, 166, 154, 0.7)' : 'rgba(239, 83, 80, 0.7)',
+        })
+        setLastTag({
+          price: last.close.toFixed(pair.digits),
+          up,
+          elapsed,
+          remain,
+          top,
+        })
+      } catch {
+        setLastTag({
+          price: last.close.toFixed(pair.digits),
+          up: last.close >= last.open,
+          elapsed,
+          remain,
+          top,
+        })
+      }
     }
     sync()
-    const id = window.setInterval(sync, 1000)
+    // 250ms keeps the tag glued to a moving last price; seconds flip each wall second.
+    const id = window.setInterval(sync, 250)
     const chart = chartRef.current
     const onRange = () => sync()
     chart?.timeScale().subscribeVisibleLogicalRangeChange(onRange)
@@ -893,7 +923,7 @@ export function PriceChart({
       window.clearInterval(id)
       chart?.timeScale().unsubscribeVisibleLogicalRangeChange(onRange)
     }
-  }, [barSeconds, candles, resyncEpoch])
+  }, [barSeconds, candles, resyncEpoch, pair.digits])
 
   return (
     <div className="chart-shell">
@@ -901,15 +931,15 @@ export function PriceChart({
         出来高
       </span>
       <div className="chart-host" ref={hostRef} aria-label="価格チャート" />
-      {barClock.top != null && (
+      {lastTag.top != null && (
         <div
-          className="chart-bar-sec"
-          style={{ top: barClock.top }}
-          title={`いまの足 ${barClock.elapsed}/${barSeconds}秒 · 残${barClock.remain}秒`}
-          aria-label={`足カウント ${barClock.elapsed}秒 / ${barSeconds}秒`}
+          className={`chart-last-tag${lastTag.up ? ' is-up' : ' is-down'}`}
+          style={{ top: lastTag.top }}
+          title={`足クローズまで残${lastTag.remain}秒（${lastTag.elapsed}/${barSeconds}）`}
+          aria-label={`最終価格 ${lastTag.price} · 残${lastTag.remain}秒`}
         >
-          <strong>{barClock.elapsed}</strong>
-          <span>/{barSeconds}秒</span>
+          <div className="chart-last-price">{lastTag.price}</div>
+          <div className="chart-last-sec">{lastTag.remain}</div>
         </div>
       )}
     </div>

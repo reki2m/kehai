@@ -1674,35 +1674,49 @@
   color: rgba(214, 228, 232, 0.55);
 }
 
-/* Sits under the LWC last-price chip on the right axis */
-.chart-bar-sec {
+/* TradingView-like last price on the right axis + bar-close seconds under it */
+.chart-last-tag {
   position: absolute;
-  right: 0.12rem;
-  z-index: 4;
+  right: 0;
+  z-index: 5;
   pointer-events: none;
-  transform: translateY(0);
-  display: inline-flex;
-  align-items: baseline;
-  gap: 0.08rem;
-  padding: 0.12rem 0.35rem 0.14rem;
-  border-radius: 3px;
-  background: rgba(6, 20, 26, 0.92);
-  border: 1px solid rgba(94, 234, 212, 0.35);
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  min-width: 3.6rem;
   font-family: var(--font-mono);
   font-variant-numeric: tabular-nums;
-  color: #5eead4;
   line-height: 1;
-  white-space: nowrap;
+  filter: drop-shadow(0 1px 2px rgba(0, 0, 0, 0.35));
 }
 
-.chart-bar-sec strong {
+.chart-last-price {
+  padding: 0.18rem 0.42rem 0.2rem;
   font-size: 0.78rem;
   font-weight: 700;
+  text-align: center;
+  color: #fff;
+  border-radius: 2px 0 0 0;
 }
 
-.chart-bar-sec span {
-  font-size: 0.62rem;
-  color: rgba(214, 228, 232, 0.72);
+.chart-last-sec {
+  padding: 0.12rem 0.42rem 0.14rem;
+  font-size: 0.68rem;
+  font-weight: 700;
+  text-align: center;
+  color: #fff;
+  border-radius: 0 0 0 2px;
+  border-top: 1px solid rgba(255, 255, 255, 0.22);
+}
+
+.chart-last-tag.is-up .chart-last-price,
+.chart-last-tag.is-up .chart-last-sec {
+  background: #26a69a;
+}
+
+.chart-last-tag.is-down .chart-last-price,
+.chart-last-tag.is-down .chart-last-sec {
+  background: #ef5350;
 }
 
 .chart-host {
