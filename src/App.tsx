@@ -7,6 +7,7 @@ import { ContextCharts } from './components/ContextCharts'
 import { HistPerformancePanel } from './components/HistPerformancePanel'
 import { FusionPanel } from './components/FusionPanel'
 import { LearnPanel } from './components/LearnPanel'
+import { DayReportPanel } from './components/DayReportPanel'
 import { DeskOpsPanel } from './components/DeskOpsPanel'
 import { FillLogPanel } from './components/FillLogPanel'
 import { RulesPanel } from './components/RulesPanel'
@@ -97,6 +98,11 @@ import {
   parsePriceInput,
 } from './lib/deskGuards'
 import { appendFill } from './lib/fillLog'
+import {
+  loadDeskMode,
+  saveDeskMode,
+  type DeskMode,
+} from './lib/deskMode'
 import { atr } from './lib/indicators'
 import { evaluateSimple, SIMPLE } from './lib/simpleSignal'
 import {
@@ -205,6 +211,7 @@ export default function App() {
   const [liveAsk, setLiveAsk] = useState<number | null>(null)
   const [brokerTick, setBrokerTick] = useState<BrokerTick | null>(null)
   const [fillLogTick, setFillLogTick] = useState(0)
+  const [deskMode, setDeskMode] = useState<DeskMode>(() => loadDeskMode())
   const [lastQuoteAtMs, setLastQuoteAtMs] = useState<number | null>(null)
   const [metaFetchedAtSec, setMetaFetchedAtSec] = useState<number | null>(null)
   const [liveMeta, setLiveMeta] = useState<LiveMeta | null>(null)
@@ -1397,6 +1404,28 @@ export default function App() {
       <header className="site-head">
         <div className="head-strip">
           <p className="brand">KEHAI</p>
+          <div className="desk-mode-toggle" role="group" aria-label="画面モード">
+            <button
+              type="button"
+              className={deskMode === 'desk' ? 'active' : ''}
+              onClick={() => {
+                setDeskMode('desk')
+                saveDeskMode('desk')
+              }}
+            >
+              デスク
+            </button>
+            <button
+              type="button"
+              className={deskMode === 'lab' ? 'active' : ''}
+              onClick={() => {
+                setDeskMode('lab')
+                saveDeskMode('lab')
+              }}
+            >
+              ラボ
+            </button>
+          </div>
           <p className="tagline">
             自立トレーダー · {modeLabel(brain.policy.mode)} · SL
             {brain.policy.slPips}/TP{brain.policy.tpPips}
@@ -1771,6 +1800,47 @@ export default function App() {
               freshness={freshness}
               slip={slipStatus}
             />
+            <DayReportPanel refreshKey={fillLogTick} />
+            <SessionStatsPanel
+              stats={stats}
+              rangeDays={statsRange}
+              onRange={setStatsRange}
+              onToggleSession={(s) =>
+                setStats((st) => toggleSessionDisabled(st, s))
+              }
+              onDisableWeak={() => {
+                const since = statsRange
+                  ? Date.now() - statsRange * 86400_000
+                  : undefined
+                setStats((st) => disableWeakSessions(st, since))
+              }}
+              onEnableAll={() => setStats((st) => enableAllSessions(st))}
+              onClear={() => {
+                if (window.confirm('成績記録をすべて消しますか？')) {
+                  setStats(clearSessionStats())
+                }
+              }}
+              onExportCsv={() => {
+                const blob = new Blob([exportStatsCsv(stats)], {
+                  type: 'text/csv',
+                })
+                const url = URL.createObjectURL(blob)
+                const a = document.createElement('a')
+                a.href = url
+                a.download = `kehai-session-stats-${new Date().toISOString().slice(0, 10)}.csv`
+                a.click()
+                URL.revokeObjectURL(url)
+              }}
+              slipInput={slipInput}
+              onSlipInput={setSlipInput}
+              actualEntry={actualEntryInput}
+              onActualEntry={setActualEntryInput}
+              actualExit={actualExitInput}
+              onActualExit={setActualExitInput}
+              onClose={handleClose}
+              otherPnl={otherPnl}
+              onOtherPnl={setOtherPnl}
+            />
             <FillLogPanel
               closed={stats.closed}
               boardSource={boardSource}
@@ -1778,93 +1848,60 @@ export default function App() {
               refreshKey={fillLogTick}
             />
             <LearnPanel
-            brain={brain}
-            atrPips={atrPipsLive}
-            journal={journal}
-            week={weekRoll}
-            onAddNote={(text) => {
-              setJournal(
-                appendJournal({
-                  at: Date.now(),
-                  kind: 'note',
-                  text,
-                }),
-              )
-            }}
-            onReset={() => {
-              if (
-                window.confirm(
-                  '自立トレーダーの学習状態をリセットしますか？（成績記録は残ります）',
+              brain={brain}
+              atrPips={atrPipsLive}
+              journal={journal}
+              week={weekRoll}
+              onAddNote={(text) => {
+                setJournal(
+                  appendJournal({
+                    at: Date.now(),
+                    kind: 'note',
+                    text,
+                  }),
                 )
-              ) {
-                const fresh = defaultBrain()
-                saveBrain(fresh)
-                setBrain(fresh)
-                lastJournaledBrainVer.current = 0
-              }
-            }}
-            onClearJournal={() => {
-              if (window.confirm('学習ジャーナルをすべて消しますか？')) {
-                clearJournal()
-                setJournal([])
-                lastJournaledTradeId.current = null
-              }
-            }}
-          />
-          <FusionPanel fusion={fusion} />
-          <BookPanel
-            book={book}
-            loading={bookLoading}
-            activePair={pairId}
-            onSelectPair={setPairId}
-          />
-          <HistPerformancePanel summary={histPerf} />
-          <SessionStatsPanel
-            stats={stats}
-            rangeDays={statsRange}
-            onRange={setStatsRange}
-            onToggleSession={(s) => setStats((st) => toggleSessionDisabled(st, s))}
-            onDisableWeak={() => {
-              const since = statsRange
-                ? Date.now() - statsRange * 86400_000
-                : undefined
-              setStats((st) => disableWeakSessions(st, since))
-            }}
-            onEnableAll={() => setStats((st) => enableAllSessions(st))}
-            onClear={() => {
-              if (window.confirm('成績記録をすべて消しますか？')) {
-                setStats(clearSessionStats())
-              }
-            }}
-            onExportCsv={() => {
-              const blob = new Blob([exportStatsCsv(stats)], {
-                type: 'text/csv',
-              })
-              const url = URL.createObjectURL(blob)
-              const a = document.createElement('a')
-              a.href = url
-              a.download = `kehai-session-stats-${new Date().toISOString().slice(0, 10)}.csv`
-              a.click()
-              URL.revokeObjectURL(url)
-            }}
-            slipInput={slipInput}
-            onSlipInput={setSlipInput}
-            actualEntry={actualEntryInput}
-            onActualEntry={setActualEntryInput}
-            actualExit={actualExitInput}
-            onActualExit={setActualExitInput}
-            onClose={handleClose}
-            otherPnl={otherPnl}
-            onOtherPnl={setOtherPnl}
-          />
-          <RulesPanel />
-          <NewsPanel
-            events={events}
-            headlines={headlines}
-            loading={newsLoading}
-            error={newsError}
-            alertIds={alertIds}
-          />
+              }}
+              onReset={() => {
+                if (
+                  window.confirm(
+                    '自立トレーダーの学習状態をリセットしますか？（成績記録は残ります）',
+                  )
+                ) {
+                  const fresh = defaultBrain()
+                  saveBrain(fresh)
+                  setBrain(fresh)
+                  lastJournaledBrainVer.current = 0
+                }
+              }}
+              onClearJournal={() => {
+                if (window.confirm('学習ジャーナルをすべて消しますか？')) {
+                  clearJournal()
+                  setJournal([])
+                  lastJournaledTradeId.current = null
+                }
+              }}
+            />
+            <NewsPanel
+              events={events}
+              headlines={headlines}
+              loading={newsLoading}
+              error={newsError}
+              alertIds={alertIds}
+            />
+            <RulesPanel />
+            {deskMode === 'lab' && (
+              <>
+                <p className="lab-banner">ラボ · 監視のみ · エントリーに使わない</p>
+                <FusionPanel fusion={fusion} />
+                <BookPanel
+                  book={book}
+                  loading={bookLoading}
+                  activePair={pairId}
+                  onSelectPair={setPairId}
+                />
+                <HistPerformancePanel summary={histPerf} />
+              </>
+            )}
           </div>
         </aside>
       </main>
