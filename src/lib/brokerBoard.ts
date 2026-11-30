@@ -1,7 +1,6 @@
 /**
- * Desk board quotes: synthetic GMO spread by pair, real broker board when wired.
- * Free BBO (biquote) is never treated as the broker board.
- * 0.2p is USDJPY principal hours only — never applied to every pair.
+ * Desk board quotes: live BBO when available, else synthetic GMO spread by pair.
+ * 0.2p synthetic is USDJPY principal hours only — never applied to every pair.
  */
 import { deskBoardSpreadPips } from './filters'
 import type { PairId } from './pairs'
@@ -74,9 +73,8 @@ export function fromBrokerTick(
 }
 
 /**
- * Desk board: synthetic GMO 既定 by default.
- * A live broker tick is accepted only when its spread is near the GMO principal
- * (so free BBO / wrong feeds cannot replace ドル円 0.2).
+ * Desk board: live BBO when bid/ask are valid, else synthetic GMO 既定.
+ * Free Swissquote / proxy ticks are accepted as-is (operator OK'd them as GMO-close).
  */
 export function resolveBrokerBoard(opts: {
   mid: number
@@ -85,10 +83,9 @@ export function resolveBrokerBoard(opts: {
   pairId?: PairId
 }): BrokerBoardQuote {
   const pairId = opts.pairId ?? 'USDJPY'
-  const expected = deskBoardSpreadPips(pairId)
   if (opts.broker) {
     const q = fromBrokerTick(opts.broker, opts.pip, pairId)
-    if (q && Math.abs(q.spreadPips - expected) <= 0.15) return q
+    if (q) return q
   }
   return syntheticBoard(opts.mid, opts.pip, Date.now(), pairId)
 }

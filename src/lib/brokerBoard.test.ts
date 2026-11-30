@@ -24,15 +24,15 @@ describe('brokerBoard', () => {
     )
   })
 
-  it('rejects wide non-GMO broker ticks and keeps 既定 0.2', () => {
+  it('accepts free BBO ticks even when wider than GMO 既定', () => {
     const q = resolveBrokerBoard({
       mid: 150,
       pip: 0.01,
       broker: { bid: 149.99, ask: 150.01 },
       pairId: 'USDJPY',
     })
-    expect(q.source).toBe('synthetic')
-    expect(q.spreadPips).toBe(0.2)
+    expect(q.source).toBe('broker')
+    expect(q.spreadPips).toBeCloseTo(2, 5)
   })
 
   it('accepts broker tick near GMO principal', () => {

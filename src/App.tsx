@@ -1219,11 +1219,20 @@ export default function App() {
       : last
         ? last.close
         : NaN
+  const liveBboTick =
+    liveBid != null &&
+    liveAsk != null &&
+    Number.isFinite(liveBid) &&
+    Number.isFinite(liveAsk) &&
+    liveAsk > liveBid
+      ? { bid: liveBid, ask: liveAsk }
+      : null
   const board = Number.isFinite(mid)
     ? resolveBrokerBoard({
         mid,
         pip: pair.pip,
-        broker: brokerTick,
+        // Prefer explicit proxy tick; else Swissquote/live bid-ask.
+        broker: brokerTick ?? liveBboTick,
         pairId,
       })
     : null
@@ -1247,11 +1256,13 @@ export default function App() {
   const ask = Number.isFinite(askNum) ? askNum.toFixed(pair.digits) : '—'
   const midText = Number.isFinite(mid) ? mid.toFixed(pair.digits) : '—'
   const spreadLabel =
-    pairId === 'USDJPY'
-      ? '0.2p GMO既定（ドル円）'
-      : liveSpread != null
-        ? `${liveSpread.toFixed(1)}p GMO既定`
-        : 'GMO既定'
+    boardSource === 'broker' && liveSpread != null
+      ? `${liveSpread.toFixed(1)}p 実板`
+      : pairId === 'USDJPY'
+        ? '0.2p GMO既定（ドル円）'
+        : liveSpread != null
+          ? `${liveSpread.toFixed(1)}p GMO既定`
+          : 'GMO既定'
 
   // Optional real broker board via local proxy (never embed API secrets).
   useEffect(() => {

@@ -50,7 +50,7 @@ export function FillLogPanel({
         板 {boardSource === 'broker' ? 'ブローカー' : '合成'} · 表示スプレッド{' '}
         {boardSpreadPips.toFixed(1)}p
         {boardSource === 'synthetic'
-          ? `（GMO想定 · 0.2はドル円のみ · 実板は VITE_BROKER_BOARD_URL）`
+          ? `（実板BBO優先 · なければGMO想定 · 0.2はドル円のみ）`
           : ''}
       </p>
       {today ? (
