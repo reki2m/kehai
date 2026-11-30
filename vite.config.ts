@@ -1,3 +1,4 @@
+/// <reference types="vitest/config" />
 import react from '@vitejs/plugin-react'
 import { defineConfig } from 'vite'
 
@@ -6,6 +7,10 @@ export default defineConfig({
   plugins: [react()],
   // GitHub Pages project site: https://reki2m.github.io/kehai/
   base: process.env.GITHUB_PAGES === '1' ? '/kehai/' : '/',
+  test: {
+    environment: 'node',
+    include: ['src/**/*.test.ts'],
+  },
   server: {
     proxy: {
       // Live FX rates — Yahoo Finance chart API
