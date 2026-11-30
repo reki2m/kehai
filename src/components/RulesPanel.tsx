@@ -1,5 +1,5 @@
 import { SESSION_PROFILES } from '../lib/apex'
-import { BROKER_SPREAD_PIPS } from '../lib/filters'
+import { BROKER_SPREAD_PIPS, MAX_ENTRY_SPREAD_PIPS } from '../lib/filters'
 import { SIMPLE } from '../lib/simpleSignal'
 
 export function RulesPanel() {
@@ -12,8 +12,8 @@ export function RulesPanel() {
     <section className="rules-panel" aria-label="ルール">
       <h2>ルール</h2>
       <p className="rules-lead">
-        自立学習Peak · 手動執行 · スプレッド前提 {BROKER_SPREAD_PIPS}p ·
-        常勝保証なし（生存＋期待値を自動最適化）
+        Peak Drive 手動デスク · 想定スプレッド {BROKER_SPREAD_PIPS}p ·
+        学習はリスク制御のみ · 常勝保証なし
       </p>
       <ol className="rules-list">
         <li>
@@ -49,7 +49,15 @@ export function RulesPanel() {
         <li>
           <strong>操作</strong>
           <span>
-            エントリーした → 建玉±pips · SL/TP到達で自動記録 · 手動切はリセット可
+            エントリーした → 建玉±pips · SL/TP/時間切れで自動記録 ·
+            ブローカー約定値でズレ突合 · 手動切はリセット可
+          </span>
+        </li>
+        <li>
+          <strong>ガード</strong>
+          <span>
+            ニュース±30分 · BBO警告&gt;{MAX_ENTRY_SPREAD_PIPS}p / 停止&gt;1.5p ·
+            急変凍結 · 日次ロス上限 · 学習休場
           </span>
         </li>
         <li>

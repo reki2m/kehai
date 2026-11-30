@@ -7,12 +7,17 @@ import {
 
 interface Props {
   stats: SessionStatsState
-  rangeDays: 14 | 0
-  onRange: (d: 14 | 0) => void
+  rangeDays: 7 | 14 | 0
+  onRange: (d: 7 | 14 | 0) => void
   onToggleSession: (s: FxSession) => void
   onClear: () => void
+  onExportCsv?: () => void
   slipInput: string
   onSlipInput: (v: string) => void
+  actualEntry: string
+  onActualEntry: (v: string) => void
+  actualExit: string
+  onActualExit: (v: string) => void
   onClose: (kind: 'TP' | 'SL' | 'OTHER') => void
   otherPnl: string
   onOtherPnl: (v: string) => void
@@ -24,8 +29,13 @@ export function SessionStatsPanel({
   onRange,
   onToggleSession,
   onClear,
+  onExportCsv,
   slipInput,
   onSlipInput,
+  actualEntry,
+  onActualEntry,
+  actualExit,
+  onActualExit,
   onClose,
   otherPnl,
   onOtherPnl,
@@ -45,6 +55,13 @@ export function SessionStatsPanel({
       </div>
 
       <div className="session-range" role="group" aria-label="期間">
+        <button
+          type="button"
+          className={rangeDays === 7 ? 'active' : ''}
+          onClick={() => onRange(7)}
+        >
+          今週
+        </button>
         <button
           type="button"
           className={rangeDays === 14 ? 'active' : ''}
@@ -120,7 +137,27 @@ export function SessionStatsPanel({
             {stats.open.slPips ?? 12}p（+12pで建値+2ロック）
           </p>
           <label className="session-field">
-            <span>今回の約定ズレ (pips)</span>
+            <span>ブローカー約定エントリー</span>
+            <input
+              type="number"
+              step={0.001}
+              value={actualEntry}
+              onChange={(e) => onActualEntry(e.target.value)}
+              placeholder="例 154.325"
+            />
+          </label>
+          <label className="session-field">
+            <span>ブローカー約定決済</span>
+            <input
+              type="number"
+              step={0.001}
+              value={actualExit}
+              onChange={(e) => onActualExit(e.target.value)}
+              placeholder="例 154.401"
+            />
+          </label>
+          <label className="session-field">
+            <span>約定ズレ (pips · 空欄なら自動計算)</span>
             <input
               type="number"
               min={0}
@@ -140,7 +177,7 @@ export function SessionStatsPanel({
             </button>
           </div>
           <label className="session-field">
-            <span>その他決済 (pips)</span>
+            <span>その他決済 (pips · 約定値があれば自動)</span>
             <input
               type="number"
               step={0.1}
@@ -159,9 +196,16 @@ export function SessionStatsPanel({
         </div>
       )}
 
-      <button type="button" className="session-clear" onClick={onClear}>
-        成績をリセット
-      </button>
+      <div className="session-foot">
+        {onExportCsv && (
+          <button type="button" className="session-clear" onClick={onExportCsv}>
+            成績CSV
+          </button>
+        )}
+        <button type="button" className="session-clear" onClick={onClear}>
+          成績をリセット
+        </button>
+      </div>
     </section>
   )
 }

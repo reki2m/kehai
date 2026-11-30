@@ -1,33 +1,25 @@
-# KEHAI Simple Pro
+# KEHAI · Peak Drive Desk
 
-1分足スキャルピング向けの手動サイン。Bakeoff勝ちの UT×SSL を核に、品質ゲートを載せています。
+USDJPY 1分スキャルの**手動執行デスク**。サインは Peak Drive、学習はリスク制御のみ。常勝は保証しません。
 
-## サインスタック
+## Peak Drive（確定スタック）
 
-- **トリガー**: UT Bot Alerts（セッション別 key/ATR）
-- **確認**: SSL Channel
-- **品質**: ADX(14)≥18 · WaveTrend強い逆行は見送り · 品質 S/A/B/C
-- **セッション**: 東京 / ロンドン Mid / NY Mid（EMA・VWAPは帯ごと）
-- **READY**: 確認済み＋UTトレイルまで2p以内
-- **決済**: 固定 SL7 / TP10 · 1本のみ
-- **チャート**: UTトレイル / SSL / VWAP を標準オーバーレイ
+- **トリガー**: UT Bot + SSL + WaveTrend + DI + RSI
+- **フィルタ**: ADX≥24/28 · HTFオフ · ニュース／スプレッド／急変ガード
+- **決済**: SL12 / TP24 · hold75 · BE+12→+2 · 日次ロス上限36p
+- **学習脳**: 休場・日次キャップ・BE のみ（フォワード検証 BRAIN_NEAR）
+- **監視のみ**: Fusion票・原油/日経/ダウ/VIX・ペア順位
 
-## デモ成績（研究用BT）
+## デスク機能
 
-Yahoo Finance USDJPY 60分足から再構成した1分足でのウォークフォワード:
+- 巨大売|買 · ライブBBO（あれば）· チャートに TP/SL/BE
+- 約定値入力 → ズレ自動計算 · ジャーナル JSON/CSV · 週次レビュー
+- 運用チェックリスト · Session Score（今週/2週）
 
-| 年 | 純益 | 勝率 | PF | 最大DD |
-|---|---|---|---|---|
-| 2025（学習） | +8,816 pips | 61.4% | 2.34 | ≈4.6万円 |
-| 2026（検証〜11/25） | +5,570 pips | 60.4% | 2.18 | ≈6.7万円 |
+## 検証メモ
 
-0.1ロット・スプレッド0.8pips想定。実口座成績ではありません。
-
-## ライブレート
-
-- **biquote**（無料・キー不要）: REST + SignalR WebSocket。bid/ask 付き
-- Twelve Data / GitHub Actions の Swissquote tick も並列フォールバック
-- GMO板そのものではないので、約定はGMO側で最終確認
+- Dukascopy 2026 Jan–Oct ウォークフォワード: static ≈ brain（日次 ~1.5p）
+- 攻撃的な ADX/セッション自動停止はエッジを削るためオフ
 
 ## 開発
 
@@ -35,3 +27,9 @@ Yahoo Finance USDJPY 60分足から再構成した1分足でのウォークフ�
 npm install
 npm run dev
 ```
+
+運用手順は [docs/OPERATOR.md](docs/OPERATOR.md)。
+
+## ライブレート
+
+biquote（bid/ask）+ Twelve / CI tick フォールバック。GMO板そのものではないので、約定はブローカー側で最終確認してください。
