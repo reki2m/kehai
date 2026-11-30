@@ -359,10 +359,10 @@
 /* Full-width balance: rates | picks | WAIT | ops. Related charts sit on the right rail. */
 .desk-strip {
   display: grid;
+  /* picks | WAIT flanked by bid/ask | 本日の成績 */
   grid-template-columns:
-    minmax(7.5rem, 8.75rem)
     minmax(12.5rem, 16rem)
-    minmax(16rem, 1.15fr)
+    minmax(18rem, 1.35fr)
     minmax(12rem, 0.85fr);
   grid-template-rows: minmax(0, 1fr);
   align-items: stretch;
@@ -426,7 +426,72 @@
 
 .desk-strip-peak .simple-action {
   font-size: clamp(1.85rem, 2.6vw, 2.55rem);
+  margin: 0;
+}
+
+.simple-action-row {
+  display: grid;
+  grid-template-columns: minmax(5.5rem, 1fr) auto minmax(5.5rem, 1fr);
+  align-items: center;
+  gap: 0.45rem 0.65rem;
   margin: 0.2rem 0 0.1rem;
+}
+
+.simple-quote-flank {
+  display: flex;
+  flex-direction: column;
+  gap: 0.08rem;
+  min-width: 0;
+}
+
+.simple-quote-flank.bid {
+  text-align: left;
+}
+
+.simple-quote-flank.ask {
+  text-align: right;
+}
+
+.simple-quote-label {
+  font-size: 0.58rem;
+  letter-spacing: 0.08em;
+  color: var(--muted);
+}
+
+.simple-quote-num {
+  font-family: var(--font-mono);
+  font-size: clamp(1.05rem, 1.7vw, 1.45rem);
+  font-weight: 600;
+  line-height: 1.1;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: 0.02em;
+}
+
+.simple-quote-flank.bid .simple-quote-num {
+  color: var(--coral);
+}
+
+.simple-quote-flank.ask .simple-quote-num {
+  color: var(--sea);
+}
+
+.simple-quote-meta {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 0.25rem 0.7rem;
+  margin: 0.15rem 0 0;
+  font-size: 0.58rem;
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
+}
+
+.simple-quote-meta .up {
+  color: var(--sea);
+}
+
+.simple-quote-meta .down {
+  color: var(--coral);
 }
 
 .desk-strip-peak .simple-howto,
@@ -1101,18 +1166,30 @@
 
 @media (max-width: 1100px) {
   .desk-strip {
-    grid-template-columns: minmax(7.5rem, 8.5rem) minmax(0, 1fr);
+    grid-template-columns: minmax(0, 1fr);
     height: auto;
     max-height: none;
     overflow: visible;
     grid-template-rows: none;
   }
 
+  .desk-strip-picks,
   .desk-strip-peak,
   .desk-strip-aux {
     grid-column: 1 / -1;
+    height: auto;
+    max-height: none;
+  }
+
+  .desk-strip-peak,
+  .desk-strip-aux {
     height: 10rem;
     max-height: 10rem;
+  }
+
+  .simple-action-row {
+    grid-template-columns: minmax(4.5rem, 1fr) auto minmax(4.5rem, 1fr);
+    gap: 0.3rem 0.4rem;
   }
 }
 

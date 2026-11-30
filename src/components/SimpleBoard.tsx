@@ -16,6 +16,14 @@ interface Props {
     slPips: number
     tpPips: number
   } | null
+  /** Live bid (売値) / ask (買値) flanking WAIT. */
+  bid?: string
+  ask?: string
+  changeText?: string
+  changeUp?: boolean
+  spreadLabel?: string
+  barElapsedSec?: number | null
+  barSeconds?: number | null
 }
 
 export function SimpleBoard({
@@ -24,6 +32,13 @@ export function SimpleBoard({
   inPosition,
   openPips = null,
   openLevels = null,
+  bid = '—',
+  ask = '—',
+  changeText,
+  changeUp = true,
+  spreadLabel,
+  barElapsedSec = null,
+  barSeconds = null,
 }: Props) {
   const tone =
     signal.action === 'BUY' || signal.action === 'READY_BUY'
@@ -49,14 +64,49 @@ export function SimpleBoard({
     signal.action === 'READY_BUY' ||
     signal.action === 'READY_SELL'
 
+  const showBar =
+    barElapsedSec != null &&
+    barSeconds != null &&
+    barSeconds > 0 &&
+    Number.isFinite(barElapsedSec)
+  const elapsed = showBar
+    ? Math.max(0, Math.min(barSeconds! - 1, Math.floor(barElapsedSec!)))
+    : 0
+  const remain = showBar ? Math.max(0, barSeconds! - elapsed) : 0
+
   return (
     <aside className="simple-board" aria-label="売買サイン">
       {/* Status pin: WAIT/BUY/SELL must stay visible — never clipped by the rail. */}
       <div className={`simple-hero tone-${tone}`}>
-        <p className="simple-kicker">{SIMPLE.name} · 自立学習</p>
-        <p className={`simple-action ${actionClass}`}>
-          {inPosition ? 'IN TRADE' : signal.label}
+        <p className="simple-kicker">
+          {pair.label} · {SIMPLE.name}
         </p>
+        <div className="simple-action-row" aria-label="売値・サイン・買値">
+          <div className="simple-quote-flank bid">
+            <span className="simple-quote-label">売値</span>
+            <strong className="simple-quote-num">{bid}</strong>
+          </div>
+          <p className={`simple-action ${actionClass}`}>
+            {inPosition ? 'IN TRADE' : signal.label}
+          </p>
+          <div className="simple-quote-flank ask">
+            <span className="simple-quote-label">買値</span>
+            <strong className="simple-quote-num">{ask}</strong>
+          </div>
+        </div>
+        {(changeText || spreadLabel || showBar) && (
+          <p className="simple-quote-meta">
+            {changeText != null && (
+              <span className={changeUp ? 'up' : 'down'}>{changeText}</span>
+            )}
+            {spreadLabel != null && <span>スプレッド {spreadLabel}</span>}
+            {showBar && (
+              <span title={`いまの足の経過秒（全${barSeconds}秒）`}>
+                足 {elapsed}/{barSeconds} · 残{remain}s
+              </span>
+            )}
+          </p>
+        )}
         {!inPosition && signal.progress && (
           <div className="entry-progress" aria-label="エントリー進捗">
             <div className="entry-progress-row">

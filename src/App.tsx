@@ -7,7 +7,6 @@ import { CalendarFocusPanel } from './components/CalendarFocusPanel'
 import { LatestNewsBox } from './components/LatestNewsBox'
 import { ContextCharts } from './components/ContextCharts'
 import { SpeechMarquee } from './components/SpeechMarquee'
-import { RateQuoteStack } from './components/RateQuoteStack'
 import { HistPerformancePanel } from './components/HistPerformancePanel'
 import { FusionPanel } from './components/FusionPanel'
 import { LearnPanel } from './components/LearnPanel'
@@ -99,7 +98,7 @@ import {
   isTradeablePair,
   type ContextWatchState,
 } from './lib/contextWatch'
-import { formatJstNow, toJstParts } from './lib/jstTime'
+import { formatJstNow } from './lib/jstTime'
 import {
   fetchBrokerBoardProxy,
   resolveBrokerBoard,
@@ -2317,77 +2316,8 @@ export default function App() {
           </div>
         </div>
 
-        {/* rates | 4 picks | WAIT | ops — fill the top dead margin; related charts on the right. */}
+        {/* picks | WAIT+bid/ask | ops — rate box folded into WAIT flanks. */}
         <div className="desk-strip" aria-label="デスク上段">
-          <div className="desk-strip-rates">
-            <div className="desk-strip-pair">
-              <span className="desk-strip-pair-name">{pair.label}</span>
-              <span className="desk-strip-pair-meta">
-                {timeframe} · JST
-                {last
-                  ? ` · ${(() => {
-                      const p = toJstParts(last.time)
-                      return `${p.h}:${p.min}:${p.sec}`
-                    })()}`
-                  : ''}
-              </span>
-            </div>
-            <RateQuoteStack
-              bid={bid}
-              ask={ask}
-              openLabel={inPosition ? stats.open?.side : null}
-              openPips={inPosition ? openPips : null}
-              barSeconds={
-                TIMEFRAMES.find((t) => t.id === timeframe)?.seconds ?? 60
-              }
-              barElapsedSec={Math.floor(
-                (freshClock / 1000) %
-                  (TIMEFRAMES.find((t) => t.id === timeframe)?.seconds ?? 60),
-              )}
-            />
-            {openLevels && (
-              <div className="rate-levels" aria-label="利確とロスカット">
-                <div className="rate-level entry">
-                  <span className="rate-level-label">建値</span>
-                  <strong>{openLevels.entry.toFixed(pair.digits)}</strong>
-                </div>
-                <div className="rate-level tp">
-                  <span className="rate-level-label">
-                    利確 TP +{openLevels.tpPips}p
-                  </span>
-                  <strong>{openLevels.tp.toFixed(pair.digits)}</strong>
-                </div>
-                <div
-                  className={`rate-level sl${openLevels.beArmed ? ' be' : ''}`}
-                >
-                  <span className="rate-level-label">
-                    {openLevels.beArmed
-                      ? `ロスカット 建値+${beLock}pロック`
-                      : `ロスカット SL −${openLevels.slPips}p`}
-                  </span>
-                  <strong>{openLevels.sl.toFixed(pair.digits)}</strong>
-                </div>
-                {!openLevels.beArmed && (
-                  <p className="rate-level-hint">
-                    +{beTrigger}pで建値+{beLock}pにSL引上げ
-                  </p>
-                )}
-              </div>
-            )}
-            <div className="desk-strip-sub">
-              <span className={`quote-chg ${change >= 0 ? 'up' : 'down'}`}>
-                {change >= 0 ? '+' : ''}
-                {change.toFixed(pair.digits)} ({changePct >= 0 ? '+' : ''}
-                {changePct.toFixed(3)}%)
-              </span>
-              <span
-                className="desk-strip-src"
-                title={`仲値 ${midText} · スプレッド ${spreadLabel}${boardSource === 'broker' ? ' · 実板' : ''} · ${sourceLabel}${signal.sessionLabel ? ` · ${signal.sessionLabel}` : ''}`}
-              >
-                スプレッド {spreadLabel}
-              </span>
-            </div>
-          </div>
           <div className="desk-strip-picks">
             <DeskPicksPanel
               rows={deskPicks}
@@ -2403,6 +2333,18 @@ export default function App() {
               pair={pair}
               inPosition={inPosition}
               openPips={openPips}
+              bid={bid}
+              ask={ask}
+              changeText={`${change >= 0 ? '+' : ''}${change.toFixed(pair.digits)} (${changePct >= 0 ? '+' : ''}${changePct.toFixed(3)}%)`}
+              changeUp={change >= 0}
+              spreadLabel={spreadLabel}
+              barSeconds={
+                TIMEFRAMES.find((t) => t.id === timeframe)?.seconds ?? 60
+              }
+              barElapsedSec={Math.floor(
+                (freshClock / 1000) %
+                  (TIMEFRAMES.find((t) => t.id === timeframe)?.seconds ?? 60),
+              )}
               openLevels={
                 openLevels
                   ? {
