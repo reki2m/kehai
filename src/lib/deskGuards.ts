@@ -3,7 +3,7 @@
  */
 
 import type { CalendarEvent } from './newsFeed'
-import { newsBlackout, MAX_ENTRY_SPREAD_PIPS, BROKER_SPREAD_PIPS } from './filters'
+import { newsBlackout, BROKER_SPREAD_PIPS } from './filters'
 
 /** Minutes around high-importance calendar events to block new entries. */
 const CAL_PAD_MIN = 30
@@ -55,45 +55,29 @@ export function liveSpreadPips(
 }
 
 /**
- * Free BBO (biquote) is often wider than GMO 0.2p.
- * Soft warn at MAX_ENTRY_SPREAD_PIPS; hard-block only at news-like width.
+ * Legacy live-BBO thresholds (unused for entry — desk uses fixed 0.2p).
+ * Kept so older notes/tests stay meaningful if re-enabled.
  */
 export const LIVE_SPREAD_HARD_BLOCK_PIPS = 1.5
 
-export function spreadWarnsEntry(
-  spreadPips: number | null,
-  max = MAX_ENTRY_SPREAD_PIPS,
-): boolean {
-  if (spreadPips == null) return false
-  return spreadPips > max
+export function spreadWarnsEntry(_spreadPips: number | null): boolean {
+  return false
 }
 
-export function spreadBlocksEntry(
-  spreadPips: number | null,
-  hard = LIVE_SPREAD_HARD_BLOCK_PIPS,
-): boolean {
-  if (spreadPips == null) return false
-  return spreadPips > hard
+export function spreadBlocksEntry(_spreadPips: number | null): boolean {
+  return false
 }
 
+/**
+ * Bid/ask for display + cost: always GMO想定 0.2p around mid.
+ * Free BBO (biquote) is not the broker board — ignore for desk spread.
+ */
 export function displayBidAsk(
   mid: number,
   pip: number,
-  liveBid?: number | null,
-  liveAsk?: number | null,
+  _liveBid?: number | null,
+  _liveAsk?: number | null,
 ): { bid: number; ask: number; spreadPips: number; fromLive: boolean } {
-  const live = liveSpreadPips(liveBid, liveAsk, pip)
-  if (
-    live != null &&
-    live > 0 &&
-    liveBid != null &&
-    liveAsk != null &&
-    liveAsk > liveBid &&
-    Number.isFinite(liveBid) &&
-    Number.isFinite(liveAsk)
-  ) {
-    return { bid: liveBid, ask: liveAsk, spreadPips: live, fromLive: true }
-  }
   const half = (BROKER_SPREAD_PIPS * pip) / 2
   return {
     bid: mid - half,
