@@ -29,7 +29,7 @@ export function RulesPanel() {
           <strong>サイン</strong>
           <span>
             UTフリップ + SSL + WT + DI + RSI · ADX≥{SIMPLE.adxMin}/
-            {SIMPLE.adxPrime}（HTFのみオフ）
+            {SIMPLE.adxPrime}（HTFのみオフ）· 進捗%はゲート達成率（100%のみエントリー）
           </span>
         </li>
         <li>

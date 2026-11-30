@@ -13,6 +13,10 @@
  */
 
 import { newsBlackout, estimateSpreadPips } from './filters'
+import {
+  buildEntryProgress,
+  type EntryProgress,
+} from './entryProgress'
 import type { Candle } from './marketData'
 import {
   adx,
@@ -196,6 +200,8 @@ export interface SimpleSignal {
   track: EntryTrack | null
   sizeHint: number
   layers: IndicatorLayer[]
+  /** Gate progress toward BUY/SELL — 100% only when Peak would enter. */
+  progress: EntryProgress
   utKey: number
   utAtr: number
   sslLen: number
@@ -262,6 +268,32 @@ export function evaluateSimple(
     track: null,
     sizeHint: SIMPLE.honmeiSize,
     layers: [],
+    progress: buildEntryProgress({
+      filtersOk: false,
+      windowOk: false,
+      newsOk: false,
+      spreadOk: false,
+      edgeOk: false,
+      atrFloorOk: false,
+      sslLong: false,
+      sslShort: false,
+      adxOk: false,
+      diLong: false,
+      diShort: false,
+      wtAgreeLong: false,
+      wtAgreeShort: false,
+      rsiLongOk: false,
+      rsiShortOk: false,
+      htfLong: false,
+      htfShort: false,
+      nearTrail: false,
+      utFlipLong: false,
+      utFlipShort: false,
+      requireDi: true,
+      requireWt: true,
+      requireRsi: true,
+      requireHtf: false,
+    }),
     utKey: 2,
     utAtr: 7,
     sslLen: 10,
@@ -634,6 +666,33 @@ export function evaluateSimple(
             ? 'READY↓'
             : 'WAIT'
 
+  const progress = buildEntryProgress({
+    filtersOk,
+    windowOk,
+    newsOk,
+    spreadOk,
+    edgeOk,
+    atrFloorOk,
+    sslLong,
+    sslShort,
+    adxOk,
+    diLong,
+    diShort,
+    wtAgreeLong,
+    wtAgreeShort,
+    rsiLongOk,
+    rsiShortOk,
+    htfLong,
+    htfShort,
+    nearTrail,
+    utFlipLong,
+    utFlipShort,
+    requireDi: cfg.requireDi,
+    requireWt: cfg.requireWt,
+    requireRsi: cfg.requireRsi,
+    requireHtf: SIMPLE.requireHtf,
+  })
+
   return {
     action,
     label,
@@ -660,6 +719,7 @@ export function evaluateSimple(
     track: hasEntry ? track : null,
     sizeHint: SIMPLE.honmeiSize,
     layers,
+    progress,
     utKey,
     utAtr,
     sslLen,

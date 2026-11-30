@@ -58,6 +58,48 @@ export function SimpleBoard({
         <p className={`simple-action ${actionClass}`}>
           {inPosition ? 'IN TRADE' : signal.label}
         </p>
+        {!inPosition && signal.progress && (
+          <div className="entry-progress" aria-label="エントリー進捗">
+            <div className="entry-progress-row">
+              <span className="entry-progress-side buy">買い</span>
+              <div className="entry-progress-bar" aria-hidden>
+                <div
+                  className="entry-progress-fill buy"
+                  style={{ width: `${signal.progress.buy.pct}%` }}
+                />
+              </div>
+              <span className="entry-progress-pct buy">
+                {signal.progress.buy.pct}%
+              </span>
+            </div>
+            <div className="entry-progress-row">
+              <span className="entry-progress-side sell">売り</span>
+              <div className="entry-progress-bar" aria-hidden>
+                <div
+                  className="entry-progress-fill sell"
+                  style={{ width: `${signal.progress.sell.pct}%` }}
+                />
+              </div>
+              <span className="entry-progress-pct sell">
+                {signal.progress.sell.pct}%
+              </span>
+            </div>
+            <p className="entry-progress-note">
+              {signal.progress.enterReady
+                ? '100% · Peak条件揃い · エントリー可'
+                : signal.progress.leading
+                  ? `${signal.progress.leading === 'BUY' ? '買い' : '売り'}寄り · 残り ${
+                      (signal.progress.leading === 'BUY'
+                        ? signal.progress.buy.missing
+                        : signal.progress.sell.missing
+                      )
+                        .slice(0, 3)
+                        .join(' · ') || '—'
+                    }`
+                  : '進捗はゲート達成率 · 100%のみエントリー'}
+            </p>
+          </div>
+        )}
         {inPosition && openPips != null && (
           <p
             className={`simple-open-pips ${openPips >= 0 ? 'up' : 'down'}`}
