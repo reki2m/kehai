@@ -1800,8 +1800,8 @@ export default function App() {
           </div>
         </div>
 
-        {/* New desk strip: vertical Bid/Ask only — no related charts here (chart stays tall). */}
-        <div className="desk-strip" aria-label="レートとデスク候補">
+        {/* rates | 4 picks | WAIT | ops — fill the top dead margin; related charts on the right. */}
+        <div className="desk-strip" aria-label="デスク上段">
           <div className="desk-strip-rates">
             <div className="desk-strip-pair">
               <span className="desk-strip-pair-name">{pair.label}</span>
@@ -1873,6 +1873,35 @@ export default function App() {
               loading={deskPicksLoading}
             />
           </div>
+          <div className="desk-strip-peak">
+            <SimpleBoard
+              signal={signal}
+              pair={pair}
+              inPosition={inPosition}
+              openPips={openPips}
+              openLevels={
+                openLevels
+                  ? {
+                      entry: openLevels.entry,
+                      sl: openLevels.sl,
+                      tp: openLevels.tp,
+                      beArmed: openLevels.beArmed,
+                      slPips: openLevels.slPips,
+                      tpPips: openLevels.tpPips,
+                    }
+                  : null
+              }
+            />
+          </div>
+          <div className="desk-strip-aux">
+            <DeskOpsPanel
+              entryBlock={entryBlockReason}
+              spreadPips={liveSpread}
+              freshness={freshness}
+              slip={slipStatus}
+            />
+            <DayReportPanel refreshKey={fillLogTick} />
+          </div>
         </div>
       </header>
 
@@ -1912,41 +1941,14 @@ export default function App() {
           </div>
         </section>
 
-        <aside className="side-rail" aria-label="デスク右レール">
-          <div className="side-scroll side-scroll-board">
-            <SimpleBoard
-              signal={signal}
-              pair={pair}
-              inPosition={inPosition}
-              openPips={openPips}
-              openLevels={
-                openLevels
-                  ? {
-                      entry: openLevels.entry,
-                      sl: openLevels.sl,
-                      tp: openLevels.tp,
-                      beArmed: openLevels.beArmed,
-                      slPips: openLevels.slPips,
-                      tpPips: openLevels.tpPips,
-                    }
-                  : null
-              }
-            />
-          </div>
-          <div className="side-scroll side-scroll-aux">
+        <aside className="side-rail side-rail-related" aria-label="関連チャート">
+          <div className="side-scroll side-scroll-related">
             <ContextCharts
               links={contextWatch?.links ?? []}
               series={contextSeries}
               quotes={contextQuotes}
               loading={contextLoading}
             />
-            <DeskOpsPanel
-              entryBlock={entryBlockReason}
-              spreadPips={liveSpread}
-              freshness={freshness}
-              slip={slipStatus}
-            />
-            <DayReportPanel refreshKey={fillLogTick} />
             <SessionStatsPanel
               stats={stats}
               rangeDays={statsRange}

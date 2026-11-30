@@ -1,3 +1,4 @@
+import { MiniPriceChart } from './MiniPriceChart'
 import { getPair, type PairId } from '../lib/pairs'
 import type { Candle } from '../lib/marketData'
 import {
@@ -11,8 +12,6 @@ interface Props {
   series: Partial<Record<PairId, Candle[]>>
   quotes?: Partial<Record<PairId, ContextQuote>>
   loading?: boolean
-  /** ticker = side-rail list only (no mini-charts — they crush the desk) */
-  variant?: 'ticker' | 'full'
 }
 
 function stubLink(id: PairId, reason: string): ContextLink {
@@ -42,8 +41,8 @@ function lastPrice(
 }
 
 /**
- * Related context watch — text list only.
- * Mini-charts are intentionally gone: they were crushing the main pane.
+ * Right-rail related watch: ticker always, mini-charts only while related.
+ * Lives beside the main chart — never above it.
  */
 export function ContextCharts({
   links,
@@ -66,11 +65,11 @@ export function ContextCharts({
 
   return (
     <section
-      className="context-charts context-charts-side context-charts-ticker"
-      aria-label="関連銘柄ティック"
+      className="context-charts context-charts-side context-charts-rail"
+      aria-label="関連チャート"
     >
       <div className="context-charts-head">
-        <h2>関連銘柄</h2>
+        <h2>関連チャート</h2>
         <p className="context-charts-lead">
           {related.length > 0
             ? `${related.length}/${rows.length}件 関連中`
@@ -81,12 +80,46 @@ export function ContextCharts({
                     ? `ライブ ${liveCount}`
                     : loading
                       ? '監視中…'
-                      : '関連時にハイライト'
+                      : '関連時のみチャート'
               }`}
         </p>
       </div>
+
+      {related.length > 0 ? (
+        <div className="context-charts-grid context-charts-grid-rail">
+          {related.map((link) => {
+            const pair = getPair(link.id)
+            const candles = series[link.id] ?? []
+            const last = lastPrice(link.id, series, quotes)
+            return (
+              <article
+                key={link.id}
+                className="context-chart-card is-related"
+              >
+                <header className="context-chart-meta">
+                  <h3>{pair.label}</h3>
+                  <span className="context-badge">関連</span>
+                  {last != null && (
+                    <span className="context-last">
+                      {last.toFixed(pair.digits)}
+                    </span>
+                  )}
+                </header>
+                {candles.length >= 20 ? (
+                  <MiniPriceChart candles={candles} pair={pair} />
+                ) : (
+                  <p className="context-charts-empty">足不足</p>
+                )}
+              </article>
+            )
+          })}
+        </div>
+      ) : (
+        <p className="context-charts-empty">いま関連なし · チャート待機</p>
+      )}
+
       <ul className="context-ticker" aria-label="監視銘柄">
-        {(related.length > 0 ? related : rows.slice(0, 4)).map((link) => {
+        {rows.map((link) => {
           const pair = getPair(link.id)
           const last = lastPrice(link.id, series, quotes)
           const q = quotes?.[link.id]
@@ -113,9 +146,6 @@ export function ContextCharts({
           )
         })}
       </ul>
-      {related.length === 0 && rows.length > 4 && (
-        <p className="context-charts-empty">他 {rows.length - 4}銘柄は関連時に表示</p>
-      )}
     </section>
   )
 }
