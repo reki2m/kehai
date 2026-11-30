@@ -11,6 +11,7 @@ export const IMPACT_DRIVERS: PairId[] = [
   'DOW',
   'NASDAQ',
   'SOX',
+  'BTC',
   'VIX',
   'DXY',
   'US10Y',
@@ -64,6 +65,11 @@ export const USDJPY_BETA: Record<
     beta: 0.8,
     weight: 0.85,
     why: 'SOX高＝テック／半導体リスクオン → ドル円↑寄り（ナス経由）',
+  },
+  BTC: {
+    beta: 0.55,
+    weight: 0.55,
+    why: 'BTC高＝リスクオン寄り → 円売り／ドル円↑圧力（弱め）',
   },
   VIX: {
     beta: -1,
@@ -138,6 +144,7 @@ const SCALE: Partial<Record<PairId, number>> = {
   DOW: 0.5,
   NASDAQ: 0.55,
   SOX: 0.7,
+  BTC: 1.2,
   VIX: 4,
   DXY: 0.25,
   US10Y: 1.2,

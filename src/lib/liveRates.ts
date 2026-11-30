@@ -40,6 +40,7 @@ export const YAHOO_SYMBOLS: Record<PairId, string> = {
   DXY: 'DX-Y.NYB',
   US10Y: '^TNX',
   XAU: 'GC=F',
+  BTC: 'BTC-USD',
 }
 
 /** Twelve Data symbols (browser CORS OK, demo key). */
@@ -55,6 +56,7 @@ export const TWELVE_SYMBOLS: Partial<Record<PairId, string>> = {
   NZDUSD: 'NZD/USD',
   CADJPY: 'CAD/JPY',
   EURGBP: 'EUR/GBP',
+  BTC: 'BTC/USD',
 }
 
 const TF_MAP: Record<Timeframe, string> = {
@@ -274,33 +276,73 @@ async function fetchSnapshotTick(pairId: PairId): Promise<LiveQuote | null> {
   }
 }
 
-/** Yahoo chart meta last — VIX / DXY / US10Y etc. (via Vite proxy / corsproxy). */
+/** CI-written Yahoo tip (Pages has no /api/yahoo proxy). */
+async function fetchYahooLiveSnapshotQuote(
+  pairId: PairId,
+): Promise<LiveQuote | null> {
+  const url = liveSnapshotUrl(pairId, '1m')
+  const res = await fetch(url)
+  if (!res.ok) return null
+  const data = (await res.json()) as {
+    lastPrice?: number
+    fetchedAt?: number
+    candles?: Array<{ close: number; time: number }>
+    source?: string
+  }
+  const tip = data.candles?.length
+    ? data.candles[data.candles.length - 1]!.close
+    : null
+  const px =
+    data.lastPrice != null && Number.isFinite(data.lastPrice)
+      ? data.lastPrice
+      : tip
+  if (px == null || !Number.isFinite(px)) return null
+  return {
+    price: px,
+    source: data.source?.startsWith('Yahoo')
+      ? 'Yahoo live-data'
+      : 'Yahoo live-data',
+    at: data.fetchedAt ?? Math.floor(Date.now() / 1000),
+  }
+}
+
+/** Yahoo chart meta last — VIX / DXY / US10Y / NDX / SOX / BTC. */
 export async function fetchYahooQuote(
   pairId: PairId,
 ): Promise<LiveQuote | null> {
+  // Production (GitHub Pages): browser cannot call Yahoo — use CI snapshots.
+  if (!import.meta.env.DEV) {
+    return fetchYahooLiveSnapshotQuote(pairId)
+  }
   const symbol = encodeURIComponent(YAHOO_SYMBOLS[pairId])
   const url = apiUrl(
     `/api/yahoo/v8/finance/chart/${symbol}?interval=1m&range=1d`,
   )
-  const res = await fetch(url)
-  if (!res.ok) throw new Error(`Yahoo quote ${res.status}`)
-  const data = (await res.json()) as YahooChart
-  if (data.chart?.error) {
-    throw new Error(data.chart.error.description ?? 'Yahoo quote error')
-  }
-  const result = data.chart?.result?.[0]
-  const meta = result?.meta
-  const px = meta?.regularMarketPrice
-  if (px == null || !Number.isFinite(px)) return null
-  const atRaw = meta?.regularMarketTime
-  const at =
-    typeof atRaw === 'number' && Number.isFinite(atRaw)
-      ? atRaw
-      : Math.floor(Date.now() / 1000)
-  return {
-    price: px,
-    source: 'Yahoo',
-    at,
+  try {
+    const res = await fetch(url)
+    if (!res.ok) throw new Error(`Yahoo quote ${res.status}`)
+    const data = (await res.json()) as YahooChart
+    if (data.chart?.error) {
+      throw new Error(data.chart.error.description ?? 'Yahoo quote error')
+    }
+    const result = data.chart?.result?.[0]
+    const meta = result?.meta
+    const px = meta?.regularMarketPrice
+    if (px == null || !Number.isFinite(px)) {
+      return fetchYahooLiveSnapshotQuote(pairId)
+    }
+    const atRaw = meta?.regularMarketTime
+    const at =
+      typeof atRaw === 'number' && Number.isFinite(atRaw)
+        ? atRaw
+        : Math.floor(Date.now() / 1000)
+    return {
+      price: px,
+      source: 'Yahoo',
+      at,
+    }
+  } catch {
+    return fetchYahooLiveSnapshotQuote(pairId)
   }
 }
 
@@ -309,11 +351,13 @@ export async function fetchYahooQuote(
  * 優先: biquote（無料・CORS・bid/ask）→ Twelve → Yahoo → CI Swissquote tick。
  */
 export async function fetchLiveQuote(pairId: PairId): Promise<LiveQuote | null> {
-  const equityIndex = pairId === 'NASDAQ' || pairId === 'SOX'
+  const equityIndex =
+    pairId === 'NASDAQ' || pairId === 'SOX' || pairId === 'BTC'
   const tasks: Promise<LiveQuote | null>[] = equityIndex
     ? [
         fetchYahooQuote(pairId).catch(() => null),
         fetchSnapshotTick(pairId).catch(() => null),
+        fetchTwelvePrice(pairId).catch(() => null),
       ]
     : [
         fetchBiquoteQuote(pairId).catch(() => null),

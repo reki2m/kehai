@@ -17,8 +17,8 @@ import {
 } from '../lib/liveRates'
 import type { PairId } from '../lib/pairs'
 
-/** World equity indices — always Yahoo cash symbols, never CFD. */
-const YAHOO_EQUITY_IDS: PairId[] = ['NASDAQ', 'SOX']
+/** World equity / crypto — Yahoo cash symbols (or CI live-data), never CFD. */
+const YAHOO_EQUITY_IDS: PairId[] = ['NASDAQ', 'SOX', 'BTC']
 
 export interface ContextQuote extends LiveQuote {
   /** True while recent biquote WS ticks are flowing. */

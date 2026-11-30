@@ -24,10 +24,14 @@ const SYMBOLS = {
   USOIL: 'CL=F',
   NIKKEI: 'NIY=F',
   DOW: 'YM=F',
+  /** Cash Nasdaq-100 / SOX — required for Pages (no Yahoo CORS). */
+  NASDAQ: '^NDX',
+  SOX: '^SOX',
   VIX: '^VIX',
   DXY: 'DX-Y.NYB',
   US10Y: '^TNX',
   XAU: 'GC=F',
+  BTC: 'BTC-USD',
 }
 
 const TFS = {

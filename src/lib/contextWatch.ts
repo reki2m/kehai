@@ -13,6 +13,7 @@ export const CONTEXT_WATCH_IDS: PairId[] = [
   'DOW',
   'NASDAQ',
   'SOX',
+  'BTC',
   'VIX',
   'DXY',
   'US10Y',

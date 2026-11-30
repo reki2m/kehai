@@ -19,6 +19,7 @@ export type PairId =
   | 'DXY'
   | 'US10Y'
   | 'XAU'
+  | 'BTC'
 
 export type AssetKind = 'fx' | 'energy' | 'index' | 'vol' | 'rates' | 'metal'
 
@@ -292,6 +293,22 @@ export const PAIRS: PairMeta[] = [
     seed: 5588,
     open: 9500,
     volFrac: 0.0015,
+    tradeable: false,
+  },
+  {
+    id: 'BTC',
+    label: 'ビットコイン',
+    base: 'BTC',
+    quote: 'USD',
+    kind: 'index',
+    pip: 1,
+    digits: 0,
+    sl: 200,
+    tp: 400,
+    unit: 'pts',
+    seed: 7788,
+    open: 58000,
+    volFrac: 0.004,
     tradeable: false,
   },
   {
