@@ -1,6 +1,7 @@
 /**
  * Context-only assets for USDJPY scalp — never trade these.
- * Show charts only while short-horizon returns look related to USDJPY.
+ * Show charts while short-horizon returns look related to USDJPY,
+ * or when the driver itself is moving hard (mover rail, no overlap).
  */
 import type { Candle } from './marketData'
 import { isDeskCorePair } from './deskCore'
@@ -36,10 +37,17 @@ export interface ContextLink {
   corr: number
   /** Absolute corr used for gates. */
   absCorr: number
-  /** True while chart should be visible. */
+  /** True while related chart should be visible. */
   active: boolean
+  /**
+   * True while a big short-horizon move chart should show.
+   * Mutually exclusive with `active` for chart display (related wins).
+   */
+  mover: boolean
   /** Driver % change over the corr window. */
   changePct: number
+  /** Short-horizon range % used for mover gate. */
+  movePct: number
   /** USDJPY pips over the same window. */
   usdjpyPips: number
   reason: string
@@ -50,6 +58,8 @@ export interface ContextWatchState {
   links: ContextLink[]
   /** Currently related (active) ids. */
   activeIds: PairId[]
+  /** Big movers not already related. */
+  moverIds: PairId[]
   at: number
 }
 
@@ -60,6 +70,37 @@ const MIN_SAMPLES = 24
 const MIN_USDJPY_PIPS = 6
 /** Or driver must have moved. */
 const MIN_DRIVER_PCT = 0.12
+
+/** Bars for mover range (~15–20m on 1m). */
+const MOVE_BARS = 18
+/** Enter / hold thresholds (% of mid range). Pair-tuned. */
+const MOVE_ENTER: Record<PairId, number> = {
+  USDJPY: 0.2,
+  EURUSD: 0.15,
+  GBPJPY: 0.25,
+  EURJPY: 0.25,
+  AUDJPY: 0.25,
+  AUDUSD: 0.15,
+  USDCHF: 0.12,
+  GBPUSD: 0.15,
+  NZDUSD: 0.15,
+  CADJPY: 0.25,
+  EURGBP: 0.12,
+  USOIL: 0.45,
+  NIKKEI: 0.35,
+  DOW: 0.32,
+  NASDAQ: 0.35,
+  SOX: 0.55,
+  BTC: 0.7,
+  VIX: 2.2,
+  DXY: 0.12,
+  US10Y: 0.9,
+  XAU: 0.35,
+}
+
+function moveHold(id: PairId): number {
+  return MOVE_ENTER[id]! * 0.62
+}
 
 function returnsFromCloses(closes: number[]): number[] {
   const out: number[] = []
@@ -134,6 +175,23 @@ function pipSpan(closes: number[], pip: number): number {
   return Math.abs(closes[closes.length - 1]! - closes[0]!) / pip
 }
 
+/** High–low range % over last N bars (spike-aware). */
+export function rangeMovePct(candles: Candle[], bars = MOVE_BARS): number {
+  if (candles.length < 5) return 0
+  const slice = candles.slice(-Math.min(bars, candles.length))
+  let hi = -Infinity
+  let lo = Infinity
+  for (const c of slice) {
+    const h = Number.isFinite(c.high) ? c.high : c.close
+    const l = Number.isFinite(c.low) ? c.low : c.close
+    if (Number.isFinite(h)) hi = Math.max(hi, h)
+    if (Number.isFinite(l)) lo = Math.min(lo, l)
+  }
+  if (!(hi > lo) || !(hi > 0) || !(lo > 0)) return 0
+  const mid = (hi + lo) / 2
+  return ((hi - lo) / mid) * 100
+}
+
 /**
  * Decide whether a context asset should show charts next to USDJPY.
  * Uses hysteresis so charts don't flicker on/off every poll.
@@ -143,16 +201,20 @@ export function evaluateContextLink(
   driver: Candle[],
   id: PairId,
   wasActive: boolean,
+  wasMover: boolean,
   windowBars = 55,
 ): ContextLink {
   const label = getPair(id).label
+  const movePctRaw = rangeMovePct(driver, MOVE_BARS)
   const empty: ContextLink = {
     id,
     label,
     corr: 0,
     absCorr: 0,
     active: false,
+    mover: false,
     changePct: 0,
+    movePct: Math.round(movePctRaw * 100) / 100,
     usdjpyPips: 0,
     reason: 'データ不足',
     sample: 0,
@@ -166,7 +228,9 @@ export function evaluateContextLink(
   const ra = returnsFromCloses(aligned.a)
   const rb = returnsFromCloses(aligned.b)
   const corr = pearson(ra, rb)
-  if (corr == null) return { ...empty, reason: '相関計算不可', sample: ra.length }
+  if (corr == null) {
+    return { ...empty, reason: '相関計算不可', sample: ra.length }
+  }
 
   const absCorr = Math.abs(corr)
   const changePct = pctSpan(aligned.b)
@@ -199,13 +263,26 @@ export function evaluateContextLink(
     reason = `関連弱 · 相関 ${corr.toFixed(2)}`
   }
 
+  const enter = MOVE_ENTER[id] ?? 0.4
+  const hold = moveHold(id)
+  let mover = wasMover
+  if (!wasMover && movePctRaw >= enter) mover = true
+  else if (wasMover && movePctRaw < hold) mover = false
+  // Related chart wins — never double-show.
+  if (active) mover = false
+  else if (mover) {
+    reason = `急変動 ${movePctRaw.toFixed(2)}%（${MOVE_BARS}分幅）`
+  }
+
   return {
     id,
     label,
     corr: Math.round(corr * 100) / 100,
     absCorr: Math.round(absCorr * 100) / 100,
     active,
+    mover,
     changePct: Math.round(changePct * 100) / 100,
+    movePct: Math.round(movePctRaw * 100) / 100,
     usdjpyPips: Math.round(usdjpyPips * 10) / 10,
     reason,
     sample: ra.length,
@@ -216,6 +293,7 @@ export function evaluateContextWatch(
   usdjpy: Candle[],
   series: Partial<Record<PairId, Candle[]>>,
   prevActive: ReadonlySet<PairId> = new Set(),
+  prevMovers: ReadonlySet<PairId> = new Set(),
 ): ContextWatchState {
   const links = CONTEXT_WATCH_IDS.map((id) =>
     evaluateContextLink(
@@ -223,11 +301,13 @@ export function evaluateContextWatch(
       series[id] ?? [],
       id,
       prevActive.has(id),
+      prevMovers.has(id),
     ),
   )
   return {
     links,
     activeIds: links.filter((l) => l.active).map((l) => l.id),
+    moverIds: links.filter((l) => l.mover).map((l) => l.id),
     at: Math.floor(Date.now() / 1000),
   }
 }

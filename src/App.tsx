@@ -202,6 +202,7 @@ export default function App() {
   )
   const [contextLoading, setContextLoading] = useState(false)
   const contextActiveRef = useRef<Set<PairId>>(new Set())
+  const contextMoverRef = useRef<Set<PairId>>(new Set())
   const [jstClock, setJstClock] = useState(() => formatJstNow())
   const [timeframe, setTimeframe] = useState<Timeframe>('1m')
   // Clean TradingView-style candles by default; UT/SSL etc. are opt-in
@@ -898,8 +899,10 @@ export default function App() {
           base,
           series,
           contextActiveRef.current,
+          contextMoverRef.current,
         )
         contextActiveRef.current = new Set(watch.activeIds)
+        contextMoverRef.current = new Set(watch.moverIds)
         setContextWatch(watch)
       } catch {
         if (!cancelled) setContextWatch(null)
@@ -928,8 +931,10 @@ export default function App() {
       candles,
       contextSeries,
       contextActiveRef.current,
+      contextMoverRef.current,
     )
     contextActiveRef.current = new Set(watch.activeIds)
+    contextMoverRef.current = new Set(watch.moverIds)
     setContextWatch(watch)
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [lastCandleTime])
