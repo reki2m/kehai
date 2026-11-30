@@ -381,8 +381,10 @@ export function evaluateSimple(
   const atrPips = atrVal > 0 ? atrVal / pip : 0
   const spreadPips =
     pair && pair.kind !== 'fx'
-      ? Math.min(maxSpread, 0.2)
-      : estimateSpreadPips(t, atrPips || undefined)
+      ? Math.min(maxSpread, 0.4)
+      : estimateSpreadPips(t, atrPips || undefined, pair?.id ?? 'USDJPY')
+  // Allow the assumed GMO principal for this pair (AUDJPY 0.5 etc.).
+  const spreadCap = Math.max(maxSpread, spreadPips)
 
   const news = pair?.kind === 'fx' ? newsBlackout(t) : null
   const windowOk =
@@ -436,7 +438,7 @@ export function evaluateSimple(
   }
 
   const newsOk = !news
-  const spreadOk = spreadPips <= maxSpread
+  const spreadOk = spreadPips <= spreadCap
   const edgeOk = sessionAwayFromEdge(t, SIMPLE.sessionEdgeMin, fxSession)
   const atrFloorOk = atrPips <= 0 || atrPips >= cfg.minAtrPips
   const filtersOk = windowOk && newsOk && spreadOk && edgeOk && atrFloorOk

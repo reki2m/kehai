@@ -1,5 +1,5 @@
 import { SESSION_PROFILES } from '../lib/apex'
-import { BROKER_SPREAD_PIPS } from '../lib/filters'
+import { brokerSpreadPips } from '../lib/filters'
 import { SIMPLE } from '../lib/simpleSignal'
 
 export function RulesPanel() {
@@ -12,7 +12,7 @@ export function RulesPanel() {
     <section className="rules-panel" aria-label="ルール">
       <h2>ルール</h2>
       <p className="rules-lead">
-        Peak Drive 手動デスク · 想定スプレッド {BROKER_SPREAD_PIPS}p ·
+        Peak Drive 手動デスク · スプレッドは銘柄別GMO想定（0.2はドル円のみ）·
         学習はリスク制御のみ · 常勝保証なし
       </p>
       <ol className="rules-list">
@@ -66,8 +66,11 @@ export function RulesPanel() {
         <li>
           <strong>ガード</strong>
           <span>
-            レート鮮度（30秒超で新規停止）· ニュース±30分 · スプレッド
-            {BROKER_SPREAD_PIPS}p固定 · 急変凍結 · 日次ロス上限 · 学習休場
+            レート鮮度（30秒超で新規停止）· ニュース±30分 · スプレッドGMO想定
+            （ドル円{brokerSpreadPips('USDJPY')} / ユロ円
+            {brokerSpreadPips('EURJPY')} / オージー円
+            {brokerSpreadPips('AUDJPY')} / ユロドル
+            {brokerSpreadPips('EURUSD')}）· 急変凍結 · 日次ロス上限 · 学習休場
           </span>
         </li>
         <li>

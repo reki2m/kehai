@@ -1,8 +1,9 @@
 /**
- * Desk board quotes: synthetic GMO 0.2p today, real broker board when wired.
+ * Desk board quotes: synthetic GMO spread by pair, real broker board when wired.
  * Free BBO (biquote) is never treated as the broker board.
+ * 0.2p is USDJPY principal hours only — never applied to every pair.
  */
-import { BROKER_SPREAD_PIPS } from './filters'
+import { brokerSpreadPips } from './filters'
 import type { PairId } from './pairs'
 
 export type BoardSource = 'synthetic' | 'broker'
@@ -25,20 +26,23 @@ export interface BrokerTick {
   at?: number
 }
 
-/** Mid ± half of fixed broker spread (GMO想定 0.2p). */
+/** Mid ± half of pair-aware GMO spread. */
 export function syntheticBoard(
   mid: number,
   pip: number,
   at = Date.now(),
+  pairId: PairId = 'USDJPY',
 ): BrokerBoardQuote {
-  const half = (BROKER_SPREAD_PIPS * pip) / 2
+  const spreadPips = brokerSpreadPips(pairId, at / 1000)
+  const half = (spreadPips * pip) / 2
   return {
     bid: mid - half,
     ask: mid + half,
     mid,
-    spreadPips: BROKER_SPREAD_PIPS,
+    spreadPips,
     source: 'synthetic',
     at,
+    pairId,
   }
 }
 
@@ -70,7 +74,7 @@ export function fromBrokerTick(
 }
 
 /**
- * Prefer live broker tick when present; otherwise synthetic 0.2p around mid.
+ * Prefer live broker tick when present; otherwise synthetic GMO by pair.
  */
 export function resolveBrokerBoard(opts: {
   mid: number
@@ -82,7 +86,7 @@ export function resolveBrokerBoard(opts: {
     const q = fromBrokerTick(opts.broker, opts.pip, opts.pairId)
     if (q) return q
   }
-  return syntheticBoard(opts.mid, opts.pip)
+  return syntheticBoard(opts.mid, opts.pip, Date.now(), opts.pairId ?? 'USDJPY')
 }
 
 /**

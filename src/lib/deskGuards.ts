@@ -5,6 +5,7 @@
 import type { CalendarEvent } from './newsFeed'
 import { newsBlackout } from './filters'
 import { resolveBrokerBoard } from './brokerBoard'
+import type { PairId } from './pairs'
 
 /** Minutes around high-importance calendar events to block new entries. */
 const CAL_PAD_MIN = 30
@@ -56,7 +57,7 @@ export function liveSpreadPips(
 }
 
 /**
- * Legacy live-BBO thresholds (unused for entry — desk uses fixed 0.2p).
+ * Legacy live-BBO thresholds (unused for entry — desk uses GMO pair spreads).
  * Kept so older notes/tests stay meaningful if re-enabled.
  */
 export const LIVE_SPREAD_HARD_BLOCK_PIPS = 1.5
@@ -78,8 +79,9 @@ export function displayBidAsk(
   pip: number,
   _liveBid?: number | null,
   _liveAsk?: number | null,
+  pairId?: PairId,
 ): { bid: number; ask: number; spreadPips: number; fromLive: boolean } {
-  const q = resolveBrokerBoard({ mid, pip })
+  const q = resolveBrokerBoard({ mid, pip, pairId })
   return {
     bid: q.bid,
     ask: q.ask,

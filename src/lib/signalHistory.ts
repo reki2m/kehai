@@ -132,8 +132,9 @@ export function listHistoricalSignals(
     const atrPips = atrVal > 0 ? atrVal / pip : 0
     const spreadPips =
       pair && pair.kind !== 'fx'
-        ? Math.min(profile.maxSpread, 0.2)
-        : estimateSpreadPips(c.time, atrPips || undefined)
+        ? Math.min(profile.maxSpread, 0.4)
+        : estimateSpreadPips(c.time, atrPips || undefined, pair?.id ?? 'USDJPY')
+    const spreadCap = Math.max(profile.maxSpread, spreadPips)
 
     const news = pair?.kind === 'fx' ? newsBlackout(c.time) : null
     const windowOk =
@@ -144,7 +145,7 @@ export function listHistoricalSignals(
       !(
         windowOk &&
         !news &&
-        spreadPips <= profile.maxSpread &&
+        spreadPips <= spreadCap &&
         sessionAwayFromEdge(c.time, SIMPLE.sessionEdgeMin, fxSession) &&
         (atrPips <= 0 || atrPips >= SIMPLE.minAtrPips)
       )

@@ -245,7 +245,7 @@ export function evaluateApex(candles: Candle[], pair?: PairMeta): ApexSignal {
   const spreadPips =
     pair && pair.kind !== 'fx'
       ? Math.min(maxSpread, 0.15 + Math.min(0.2, atrPips * 0.002))
-      : estimateSpreadPips(t, atrPips || undefined)
+      : estimateSpreadPips(t, atrPips || undefined, pair?.id ?? 'USDJPY')
   const news = pair?.kind === 'fx' ? newsBlackout(t) : null
   const vwap = last(sessionVwap(candles))
   const utSeries = utBotDirection(candles, utKey, utAtr)

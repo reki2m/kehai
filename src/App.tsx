@@ -116,6 +116,7 @@ import {
   pickVolRotation,
   type VolRankRow,
 } from './lib/volRotator'
+import { brokerSpreadPips } from './lib/filters'
 import {
   defaultBrain,
   learn,
@@ -898,7 +899,7 @@ export default function App() {
         fromLive: board.source === 'broker',
       }
     : Number.isFinite(mid)
-      ? displayBidAsk(mid, pair.pip, liveBid, liveAsk)
+      ? displayBidAsk(mid, pair.pip, liveBid, liveAsk, pairId)
       : null
   const bidNum = bbo?.bid ?? NaN
   const askNum = bbo?.ask ?? NaN
@@ -908,6 +909,12 @@ export default function App() {
   const bid = Number.isFinite(bidNum) ? bidNum.toFixed(pair.digits) : '—'
   const ask = Number.isFinite(askNum) ? askNum.toFixed(pair.digits) : '—'
   const midText = Number.isFinite(mid) ? mid.toFixed(pair.digits) : '—'
+  const spreadLabel =
+    pairId === 'USDJPY' && liveSpread != null && liveSpread <= 0.21
+      ? '0.2p固定（ドル円）'
+      : liveSpread != null
+        ? `${liveSpread.toFixed(1)}p（GMO想定）`
+        : 'GMO想定'
 
   // Optional real broker board via local proxy (never embed API secrets).
   useEffect(() => {
@@ -1860,9 +1867,8 @@ export default function App() {
                 {changePct.toFixed(3)}%)
               </span>
               <span className="rate-hero-src">
-                仲値 {midText} · スプレッド{' '}
-                {liveSpread != null ? liveSpread.toFixed(1) : '0.2'}p
-                {boardSource === 'broker' ? '（実板）' : '固定'} · {sourceLabel}
+                仲値 {midText} · スプレッド {spreadLabel}
+                {boardSource === 'broker' ? ' · 実板' : ''} · {sourceLabel}
                 {signal.sessionLabel ? ` · ${signal.sessionLabel}` : ''}
               </span>
             </div>
@@ -2002,7 +2008,7 @@ export default function App() {
             <FillLogPanel
               closed={stats.closed}
               boardSource={boardSource}
-              boardSpreadPips={liveSpread ?? 0.2}
+              boardSpreadPips={liveSpread ?? brokerSpreadPips(pairId)}
               refreshKey={fillLogTick}
             />
             <LearnPanel

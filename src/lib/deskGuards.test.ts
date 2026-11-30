@@ -20,7 +20,7 @@ describe('parsePriceInput', () => {
 })
 
 describe('spread thresholds', () => {
-  it('never gates on live BBO — desk uses fixed 0.2p', () => {
+  it('never gates on live BBO — desk uses GMO pair spreads', () => {
     expect(spreadWarnsEntry(0.7)).toBe(false)
     expect(spreadBlocksEntry(0.7)).toBe(false)
     expect(spreadBlocksEntry(1.6)).toBe(false)

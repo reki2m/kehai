@@ -3,6 +3,8 @@
  * High-impact USD/JPY windows (NFP / CPI / FOMC / BoJ) — UTC.
  */
 
+import type { PairId } from './pairs'
+
 export interface NewsWindow {
   start: number // unix sec
   end: number
@@ -97,19 +99,72 @@ export function newsBlackout(unixSec: number): NewsWindow | null {
   return null
 }
 
-/** User broker USDJPY scalp spread (pips) — GMO想定で固定. */
-export const BROKER_SPREAD_PIPS = 0.2
-
 /**
- * Estimated USDJPY spread in pips — always GMO想定 0.2（固定）.
- * News blackouts gate entry separately; do not inflate spread cost here.
+ * GMOクリック証券 FXネオ参考スプレッド（銭/pips）。
+ * 通常帯: 午前9:00～翌午前3:00 JST = UTC 00:00–18:00
+ * ※0.2固定はドル円のみ。他銘柄は表の通常帯を使う。
  */
-export function estimateSpreadPips(
-  _unixSec?: number,
-  _atrPips?: number,
-): number {
-  return BROKER_SPREAD_PIPS
+export const GMO_SPREAD_PRINCIPAL: Partial<Record<PairId, number>> = {
+  USDJPY: 0.2,
+  EURJPY: 0.4,
+  GBPJPY: 0.9,
+  AUDJPY: 0.5,
+  CADJPY: 0.6,
+  /** EURUSD is not on the JPY table — GMO principal ~0.3 assumed. */
+  EURUSD: 0.3,
+  GBPUSD: 0.4,
+  AUDUSD: 0.4,
 }
 
-/** Skip entry when spread too wide for scalping. */
+export const GMO_SPREAD_OFFHOURS: Partial<Record<PairId, number>> = {
+  USDJPY: 3.8,
+  EURJPY: 9.8,
+  GBPJPY: 14.8,
+  AUDJPY: 8.8,
+  CADJPY: 7.9,
+  EURUSD: 0.9,
+  GBPUSD: 1.2,
+  AUDUSD: 1.0,
+}
+
+/** @deprecated use brokerSpreadPips('USDJPY') — kept for USDJPY-only call sites. */
+export const BROKER_SPREAD_PIPS = 0.2
+
+/** GMO通常帯（JST 9:00–翌3:00）= UTC 00:00–18:00. */
+export function isGmoPrincipalHours(unixSec: number = Date.now() / 1000): boolean {
+  const hm = ((unixSec % 86400) + 86400) % 86400
+  return hm < 18 * 3600
+}
+
+/** Pair-aware GMO想定スプレッド。0.2はドル円の通常帯のみ. */
+export function brokerSpreadPips(
+  pairId: PairId = 'USDJPY',
+  unixSec: number = Date.now() / 1000,
+): number {
+  const principal = isGmoPrincipalHours(unixSec)
+  const table = principal ? GMO_SPREAD_PRINCIPAL : GMO_SPREAD_OFFHOURS
+  const hit = table[pairId]
+  if (hit != null) return hit
+  // Unknown pair: never pretend it's USDJPY 0.2.
+  return principal ? 0.8 : 2.0
+}
+
+/**
+ * Estimated FX spread in pips — GMO reference by pair + hours.
+ * News blackouts gate entry separately.
+ */
+export function estimateSpreadPips(
+  unixSec?: number,
+  _atrPips?: number,
+  pairId: PairId = 'USDJPY',
+): number {
+  return brokerSpreadPips(pairId, unixSec ?? Date.now() / 1000)
+}
+
+/** Skip entry when spread too wide for scalping (pair-aware). */
 export const MAX_ENTRY_SPREAD_PIPS = 0.5
+
+export function maxEntrySpreadPips(pairId: PairId = 'USDJPY'): number {
+  const assumed = GMO_SPREAD_PRINCIPAL[pairId] ?? 0.8
+  return Math.max(MAX_ENTRY_SPREAD_PIPS, assumed + 0.15)
+}

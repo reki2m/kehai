@@ -8,7 +8,6 @@ import {
 } from '../lib/fillLog'
 import type { ClosedTrade } from '../lib/sessionStats'
 import { toJstParts } from '../lib/jstTime'
-import { BROKER_SPREAD_PIPS } from '../lib/filters'
 
 interface Props {
   closed: ClosedTrade[]
@@ -51,7 +50,7 @@ export function FillLogPanel({
         板 {boardSource === 'broker' ? 'ブローカー' : '合成'} · 表示スプレッド{' '}
         {boardSpreadPips.toFixed(1)}p
         {boardSource === 'synthetic'
-          ? `（GMO想定 ${BROKER_SPREAD_PIPS}p · 実板は VITE_BROKER_BOARD_URL）`
+          ? `（GMO想定 · 0.2はドル円のみ · 実板は VITE_BROKER_BOARD_URL）`
           : ''}
       </p>
       {today ? (

@@ -12,7 +12,7 @@ const CHECKS: Check[] = [
   { id: 'voice', label: '音声アンロック済み（ブラウザ許可）' },
   { id: 'fresh', label: 'レート鮮度が緑（停止中は入らない）' },
   { id: 'slip', label: '約定ズレが過大なら入らない（記録必須）' },
-  { id: 'spread', label: '想定スプレッド 0.2p 固定（ライブBBOは使わない）' },
+  { id: 'spread', label: '想定スプレッドは銘柄別GMO（0.2はドル円のみ・BBO不使用）' },
   { id: 'news', label: '重要指標±30分は新規見送り' },
   { id: 'shock', label: '急変バナー中はエントリーしない' },
   { id: 'fill', label: '決済時にブローカー約定値を記録' },
