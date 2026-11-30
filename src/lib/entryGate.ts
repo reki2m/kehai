@@ -18,7 +18,7 @@ export interface EntryGateInput {
   /** Optional extra hard blocks (slip / freshness). */
   extraBlock?: string | null
   hasEntryOffer: boolean
-  /** JST fills today (closed + open). Heavy 50: max 1. */
+  /** JST fills today (closed + open). Heavy 50: max 3. */
   todayTrades?: number
   maxTradesPerDay?: number
 }
