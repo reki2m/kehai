@@ -153,7 +153,8 @@ export function evaluateContextLink(
     reason: 'データ不足',
     sample: 0,
   }
-  if (usdjpy.length < 40 || driver.length < 40) return empty
+  // US10Y etc. can be sparse on 1m; allow slightly thinner series.
+  if (usdjpy.length < 30 || driver.length < 30) return empty
 
   const aligned = alignCloses(usdjpy, driver, windowBars)
   if (aligned.a.length < MIN_SAMPLES + 1) return empty

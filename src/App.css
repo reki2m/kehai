@@ -485,6 +485,20 @@
   background: rgba(12, 24, 28, 0.55);
   padding: 0.3rem 0.35rem 0.25rem;
   min-width: 0;
+  opacity: 0.72;
+}
+
+.context-chart-card.is-related {
+  opacity: 1;
+  border-color: color-mix(in srgb, var(--gold) 55%, var(--line));
+}
+
+.context-badge {
+  font-size: 0.58rem;
+  letter-spacing: 0.08em;
+  color: var(--gold);
+  border: 1px solid color-mix(in srgb, var(--gold) 45%, transparent);
+  padding: 0.05rem 0.28rem;
 }
 
 .context-chart-meta {

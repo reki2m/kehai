@@ -186,7 +186,7 @@ export function SimpleBoard({
         </li>
         <li>買い値・売り値はチャート上余白に表示</li>
         <li>建玉中は上部に±pips · 切ったらリセット</li>
-        <li>原油・日経・ダウ・VIX・DXY・米10年・金は監視のみ（関連時だけ）</li>
+        <li>原油・日経・ダウ・VIX・DXY・米10年・金は常時監視（関連時に強調）</li>
       </ol>
     </aside>
   )
