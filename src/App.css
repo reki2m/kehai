@@ -1213,6 +1213,53 @@
   color: #e8c47c;
 }
 
+.desk-ops-slip {
+  margin: 0.35rem 0 0;
+  font-size: 0.72rem;
+  line-height: 1.4;
+}
+
+.desk-ops-slip.slip-ok {
+  color: #5eead4;
+}
+
+.desk-ops-slip.slip-warn {
+  color: #e8c47c;
+}
+
+.desk-ops-slip.slip-block,
+.desk-ops-slip.slip-unknown {
+  color: #f0a8a8;
+}
+
+.desk-ops-exit {
+  margin: 0.35rem 0 0;
+  font-size: 0.7rem;
+  color: var(--muted);
+  font-family: var(--font-mono);
+}
+
+.session-advice-box {
+  margin-top: 0.55rem;
+}
+
+.session-bulk {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+  margin-top: 0.4rem;
+}
+
+.session-bulk-btn {
+  font: inherit;
+  font-size: 0.72rem;
+  padding: 0.35rem 0.55rem;
+  border: 1px solid var(--line);
+  background: transparent;
+  color: var(--text);
+  cursor: pointer;
+}
+
 .desk-ops-block {
   margin: 0.45rem 0 0;
   font-size: 0.78rem;

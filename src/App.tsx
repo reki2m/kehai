@@ -65,6 +65,8 @@ import {
   cancelOpen,
   clearSessionStats,
   closeTradeWithSlip,
+  disableWeakSessions,
+  enableAllSessions,
   exportStatsCsv,
   isDailyLossHalted,
   loadSessionStats,
@@ -74,6 +76,7 @@ import {
   weekCompare,
   type SessionStatsState,
 } from './lib/sessionStats'
+import { evaluateSlip } from './lib/slipGuard'
 import {
   CONTEXT_WATCH_IDS,
   evaluateContextWatch,
@@ -569,6 +572,7 @@ export default function App() {
       }),
     [freshClock, lastQuoteAtMs, metaFetchedAtSec],
   )
+  const slipStatus = useMemo(() => evaluateSlip(stats), [stats.closed.length])
   const beTrigger = brain.policy.beTriggerPips
   const beLock = brain.policy.beLockPips
   const autoExitKey = useRef<string | null>(null)
@@ -800,13 +804,19 @@ export default function App() {
   const ask = Number.isFinite(askNum) ? askNum.toFixed(pair.digits) : '—'
   const midText = Number.isFinite(mid) ? mid.toFixed(pair.digits) : '—'
 
+  const extraBlock =
+    freshness.blocksEntry
+      ? freshness.label
+      : slipStatus.blocksEntry
+        ? slipStatus.label
+        : null
   const gateInput = {
     inPosition,
     dailyHalted,
     dayNet,
     paused: brain.policy.paused,
     pauseReason: brain.policy.pauseReason,
-    extraBlock: freshness.blocksEntry ? freshness.label : null,
+    extraBlock,
     shockFrozen,
     newsBlockLabel,
     spreadWide,
@@ -827,8 +837,7 @@ export default function App() {
       dayNet,
       brain.policy.paused,
       brain.policy.pauseReason,
-      freshness.blocksEntry,
-      freshness.label,
+      extraBlock,
       shockFrozen,
       newsBlockLabel,
       spreadWide,
@@ -1651,6 +1660,7 @@ export default function App() {
             fromLiveSpread={!!bbo?.fromLive}
             spreadWarn={spreadWarn}
             freshness={freshness}
+            slip={slipStatus}
           />
           <LearnPanel
             brain={brain}
@@ -1699,6 +1709,13 @@ export default function App() {
             rangeDays={statsRange}
             onRange={setStatsRange}
             onToggleSession={(s) => setStats((st) => toggleSessionDisabled(st, s))}
+            onDisableWeak={() => {
+              const since = statsRange
+                ? Date.now() - statsRange * 86400_000
+                : undefined
+              setStats((st) => disableWeakSessions(st, since))
+            }}
+            onEnableAll={() => setStats((st) => enableAllSessions(st))}
             onClear={() => {
               if (window.confirm('成績記録をすべて消しますか？')) {
                 setStats(clearSessionStats())

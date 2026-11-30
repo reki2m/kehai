@@ -37,7 +37,13 @@ export function RulesPanel() {
           <span>
             SL{SIMPLE.slPips} / TP{SIMPLE.tpPips} · 最大{SIMPLE.maxHoldBars}
             本 · +{SIMPLE.beTriggerPips}pで建値+{SIMPLE.beLockPips}pにSL引上げ ·
-            上限−{SIMPLE.maxLossPips}p
+            上限−{SIMPLE.maxLossPips}p · 出口グリッド再探索でロック維持
+          </span>
+        </li>
+        <li>
+          <strong>約定ズレ</strong>
+          <span>
+            実績5本以上 · 平均≥0.35p注意 / ≥0.55p新規停止 · 弱い帯は一括停止可
           </span>
         </li>
         <li>
