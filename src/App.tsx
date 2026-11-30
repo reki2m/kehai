@@ -164,6 +164,7 @@ import {
   announceSpeech,
   announceUpcomingBrief,
   endAnomalyPanelSpeech,
+  stopSpeech,
   getVoicePrefs,
   isSpeechBusy,
   isVoiceUnlocked,
@@ -281,6 +282,8 @@ export default function App() {
   const anomalySpokenIdRef = useRef<string | null>(null)
   const anomalySpokenCauseRef = useRef<string | null>(null)
   const deskAnomalyRef = useRef<DeskAnomaly | null>(null)
+  /** 音ボタンOFF中は読み上げを再キューしない */
+  const speechHaltedRef = useRef(false)
   const contextHuntSeenRef = useRef<Set<string>>(new Set())
   const [, setAlertIds] = useState<Set<string>>(() => new Set())
   const [stats, setStats] = useState<SessionStatsState>(() => loadSessionStats())
@@ -533,6 +536,8 @@ export default function App() {
   })
 
   function presentAnomaly(a: DeskAnomaly) {
+    // 関連はチャート表示のみ（読み上げ・探索パネルなし）
+    if (a.kind === 'related') return
     // 経済指標由来は指標ボックス側に任せる（埋め込みポップなし）
     if (!a.cause.showPopup) {
       if (a.pairId === pairId) {
@@ -551,7 +556,8 @@ export default function App() {
       anomalySpokenIdRef.current = a.id
       anomalySpokenCauseRef.current = a.cause.summary
       // 介入警戒はフック側でサイレン＋読み上げ済み
-      if (a.label !== '介入警戒') {
+      // 読み上げは変動（mover）とデスク急変のみ
+      if (a.label !== '介入警戒' && !speechHaltedRef.current) {
         announceAnomalyPanel({
           pairLabel: a.pairLabel,
           direction: a.dir,
@@ -630,6 +636,8 @@ export default function App() {
       )
       if (
         deskAnomaly.label !== '介入警戒' &&
+        deskAnomaly.kind !== 'related' &&
+        !speechHaltedRef.current &&
         cause.summary &&
         cause.summary !== anomalySpokenCauseRef.current
       ) {
@@ -646,7 +654,7 @@ export default function App() {
         })
       }
     }
-    if (deskAnomaly.kind === 'related' || deskAnomaly.kind === 'mover') {
+    if (deskAnomaly.kind === 'mover') {
       const link = contextWatch?.links.find(
         (l) => l.id === deskAnomaly.pairId,
       )
@@ -654,7 +662,7 @@ export default function App() {
       applyCause(
         investigateContextAnomaly({
           link,
-          kind: deskAnomaly.kind,
+          kind: 'mover',
           events,
           headlines,
         }),
@@ -679,14 +687,16 @@ export default function App() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [events, headlines])
 
-  // While hunting, keep reading the move + current cause candidates.
+  // While hunting movers/desk shocks, re-read cause candidates (not 関連).
   useEffect(() => {
     if (!deskAnomaly || !shockAlert) return
     if (deskAnomaly.label === '介入警戒') return
+    if (deskAnomaly.kind === 'related') return
     const id = window.setInterval(() => {
       const cur = deskAnomalyRef.current
       if (!cur || Date.now() > cur.huntUntilMs) return
-      if (cur.label === '介入警戒') return
+      if (cur.label === '介入警戒' || cur.kind === 'related') return
+      if (speechHaltedRef.current) return
       announceAnomalyPanel({
         pairLabel: cur.pairLabel,
         direction: cur.dir,
@@ -1157,23 +1167,12 @@ export default function App() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [lastCandleTime])
 
-  // Related / mover appear → fill 経済指標 area with hunt countdown + reason + voice.
+  // Mover appear → hunt + voice. Related = chart only (no speech / no panel).
   useEffect(() => {
     if (!shockAlert || !contextWatch) return
     for (const link of contextWatch.links) {
       if (link.active) {
-        const key = `related:${link.id}`
-        if (!contextHuntSeenRef.current.has(key)) {
-          contextHuntSeenRef.current.add(key)
-          presentAnomaly(
-            buildContextAnomaly({
-              link,
-              kind: 'related',
-              events,
-              headlines,
-            }),
-          )
-        }
+        contextHuntSeenRef.current.add(`related:${link.id}`)
       } else {
         contextHuntSeenRef.current.delete(`related:${link.id}`)
       }
@@ -1781,6 +1780,7 @@ export default function App() {
     const speakNow = () => {
       const snap = rateSnapRef.current
       if (!snap.rateVoice) return
+      if (speechHaltedRef.current) return
       if (snap.bid === '—' || snap.ask === '—') return
       if (!Number.isFinite(Number(snap.midText))) return
       const rateAct =
@@ -1914,6 +1914,7 @@ export default function App() {
   // 最新ニュースが来たらすぐ読み上げ（5秒ポーリング反映を待つ）
   useEffect(() => {
     if (!voiceOn || !newsVoice) return
+    if (speechHaltedRef.current) return
     if (!headlines.length) return
 
     if (spokenHeadlines.current.size === 0) {
@@ -2218,8 +2219,16 @@ export default function App() {
                     const n = !entrySound
                     setEntrySound(n)
                     setEntrySoundOn(n)
+                    // 音OFF = 読み上げ即停止（再キューも止める）
+                    if (!n) {
+                      speechHaltedRef.current = true
+                      stopSpeech()
+                      setBriefSpeaking(false)
+                    } else {
+                      speechHaltedRef.current = false
+                    }
                   }}
-                  title="エントリー／準備の効果音"
+                  title="効果音。OFFで読み上げも即停止"
                 >
                   音
                 </button>

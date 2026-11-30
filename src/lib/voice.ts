@@ -449,7 +449,10 @@ export function speak(
     }
   }
 
-  if (interrupt) {
+  // Never yank an in-flight rate line — user wants レート to finish.
+  const yank =
+    interrupt && !(speaking && speakingPriority != null && speakingPriority >= 3)
+  if (yank) {
     try {
       window.speechSynthesis.cancel()
     } catch {
@@ -462,6 +465,11 @@ export function speak(
     // critical 以外の待ちは残す / critical 時は低優先を落とす
     for (let i = queue.length - 1; i >= 0; i--) {
       if (queue[i]!.priority >= 2) queue.splice(i, 1)
+    }
+  } else if (interrupt && speaking && speakingPriority != null && speakingPriority >= 3) {
+    // Drop waiting soft lines, but keep the rate utterance running.
+    for (let i = queue.length - 1; i >= 0; i--) {
+      if (queue[i]!.priority >= 2 && queue[i]!.priority < 3) queue.splice(i, 1)
     }
   }
 
