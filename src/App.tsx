@@ -327,6 +327,12 @@ export default function App() {
   const priceHistRef = useRef<{ t: number; price: number }[]>([])
   const lastFiveSpoken = useRef<number | null>(null)
   const livePriceRef = useRef<number | null>(null)
+  // Pair switch: allow the next non-WAIT signal to be spoken again.
+  useEffect(() => {
+    lastEntryKey.current = null
+    lastReadyKey.current = null
+  }, [pairId])
+
   // Context assets are watch-only — never stay selected as the trade pair.
   useEffect(() => {
     if (isContextOnly(pairId) || !isTradeablePair(pairId)) {
@@ -1651,74 +1657,77 @@ export default function App() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [openPips, stats.open?.id, voiceOn, slipInput, lastCandleTime])
 
-  // Entry / READY alerts on signal change (voice + Discord)
+  // Entry / READY alerts only when the signal *changes* (never announce 待機).
   useEffect(() => {
     if (!last || inPosition) return
-    const bar = last.time
-    if (raw.action === 'BUY' || raw.action === 'SELL') {
-      const key = `${bar}-${raw.action}`
-      if (lastEntryKey.current !== key) {
-        lastEntryKey.current = key
-        const side = raw.action === 'BUY' ? 'BUY' : 'SELL'
-        if (voiceOn) {
-          announceEntry(side === 'BUY' ? 'LONG' : 'SHORT', midText, {
-            sl: raw.slPips,
-            tp: raw.tpPips,
-            unit: unitLabel(pair),
-            session: raw.sessionLabel ?? undefined,
-            grade: raw.grade,
-            prime: raw.prime,
-          })
-        }
-        void notifyDiscordGo({
-          pairLabel: pair.label,
-          side,
-          price: midText,
-          bid,
-          ask,
-          slPips: raw.slPips,
-          tpPips: raw.tpPips,
-          stopPrice: raw.stopPrice,
-          takeProfitPrice: raw.takeProfitPrice,
-          digits: pair.digits,
-          grade: raw.grade,
-          quality: raw.quality,
-          prime: raw.prime,
-          sizeHint: raw.sizeHint,
-          sessionLabel: raw.sessionLabel,
-          reason: raw.reason,
-        })
-      }
+    const action = raw.action
+    if (action === 'WAIT') {
+      lastEntryKey.current = 'WAIT'
+      lastReadyKey.current = 'WAIT'
       return
     }
-    if (raw.action === 'READY_BUY' || raw.action === 'READY_SELL') {
-      const side = raw.action === 'READY_BUY' ? 'BUY' : 'SELL'
-      const key = `${side}-${Math.floor(bar / 180)}`
-      if (lastReadyKey.current !== key) {
-        lastReadyKey.current = key
-        if (voiceOn) {
-          announceReady(side, raw.trailDistancePips, raw.entryPrice, pair.digits)
-        }
-        const sideProg = side === 'BUY' ? raw.progress.buy : raw.progress.sell
-        void notifyDiscordReady({
-          pairLabel: pair.label,
-          side,
-          mid: midText,
-          bid,
-          ask,
-          entryPrice: raw.entryPrice,
-          trailPips: raw.trailDistancePips,
-          digits: pair.digits,
-          slPips: raw.slPips,
-          tpPips: raw.tpPips,
+    if (action === 'BUY' || action === 'SELL') {
+      if (lastEntryKey.current === action) return
+      lastEntryKey.current = action
+      lastReadyKey.current = action
+      const side = action === 'BUY' ? 'BUY' : 'SELL'
+      if (voiceOn) {
+        announceEntry(side === 'BUY' ? 'LONG' : 'SHORT', midText, {
+          sl: raw.slPips,
+          tp: raw.tpPips,
+          unit: unitLabel(pair),
+          session: raw.sessionLabel ?? undefined,
           grade: raw.grade,
-          quality: raw.quality,
-          progressPct: sideProg.pct,
-          missing: sideProg.missing,
-          sessionLabel: raw.sessionLabel,
-          reason: raw.reason,
+          prime: raw.prime,
         })
       }
+      void notifyDiscordGo({
+        pairLabel: pair.label,
+        side,
+        price: midText,
+        bid,
+        ask,
+        slPips: raw.slPips,
+        tpPips: raw.tpPips,
+        stopPrice: raw.stopPrice,
+        takeProfitPrice: raw.takeProfitPrice,
+        digits: pair.digits,
+        grade: raw.grade,
+        quality: raw.quality,
+        prime: raw.prime,
+        sizeHint: raw.sizeHint,
+        sessionLabel: raw.sessionLabel,
+        reason: raw.reason,
+      })
+      return
+    }
+    if (action === 'READY_BUY' || action === 'READY_SELL') {
+      if (lastReadyKey.current === action) return
+      lastReadyKey.current = action
+      lastEntryKey.current = action
+      const side = action === 'READY_BUY' ? 'BUY' : 'SELL'
+      if (voiceOn) {
+        announceReady(side, raw.trailDistancePips, raw.entryPrice, pair.digits)
+      }
+      const sideProg = side === 'BUY' ? raw.progress.buy : raw.progress.sell
+      void notifyDiscordReady({
+        pairLabel: pair.label,
+        side,
+        mid: midText,
+        bid,
+        ask,
+        entryPrice: raw.entryPrice,
+        trailPips: raw.trailDistancePips,
+        digits: pair.digits,
+        slPips: raw.slPips,
+        tpPips: raw.tpPips,
+        grade: raw.grade,
+        quality: raw.quality,
+        progressPct: sideProg.pct,
+        missing: sideProg.missing,
+        sessionLabel: raw.sessionLabel,
+        reason: raw.reason,
+      })
     }
   }, [
     last,
@@ -1790,16 +1799,6 @@ export default function App() {
       if (speechHaltedRef.current) return
       if (snap.bid === '—' || snap.ask === '—') return
       if (!Number.isFinite(Number(snap.midText))) return
-      const rateAct =
-        snap.action === 'BUY'
-          ? 'LONG'
-          : snap.action === 'SELL'
-            ? 'SHORT'
-            : snap.action === 'READY_BUY'
-              ? 'READY_BUY'
-              : snap.action === 'READY_SELL'
-                ? 'READY_SELL'
-                : 'WAIT'
       const now = Date.now()
       const minuteKey = Math.floor(now / 60_000)
       if (lastSpokenBar.current === minuteKey) return
@@ -1815,7 +1814,8 @@ export default function App() {
       const include5m = lastFiveSpoken.current !== fiveKey
       if (include5m) lastFiveSpoken.current = fiveKey
 
-      speakRate(snap.label, snap.midText, rateAct, {
+      // Rates only — signal is spoken on change elsewhere (never 待機).
+      speakRate(snap.label, snap.midText, '', {
         bid: snap.bid,
         ask: snap.ask,
       }, {

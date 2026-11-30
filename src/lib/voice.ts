@@ -357,8 +357,8 @@ function drainQueue(): void {
     const spoken = forSpeech(next.text)
     const u = new SpeechSynthesisUtterance(spoken)
     u.lang = 'ja-JP'
-    // Rate lines a touch slower so the change clause isn't clipped.
-    u.rate = next.priority <= 1 ? 1.0 : next.priority >= 3 ? 0.95 : 1.05
+    // Rate lines speak briskly; alerts stay near-normal for clarity.
+    u.rate = next.priority <= 1 ? 1.05 : next.priority >= 3 ? 1.28 : 1.1
     u.pitch = 1
     const voice = ensureVoices()
     if (voice) u.voice = voice
@@ -528,21 +528,13 @@ export function formatPipsChange(pips: number, windowJa: string): string {
 export function speakRate(
   pairLabel: string,
   price: string,
-  action: string,
+  _action: string,
   quote?: { bid: string; ask: string },
   change?: { pips1m?: number | null; pips5m?: number | null; include5m?: boolean },
 ): void {
   if (!rateVoiceOn) return
-  const act =
-    action === 'LONG'
-      ? 'ロング候補'
-      : action === 'SHORT'
-        ? 'ショート候補'
-        : action === 'READY_BUY'
-          ? '買い準備'
-          : action === 'READY_SELL'
-            ? '売り準備'
-            : '待機'
+  // Signal speech is change-only (announceEntry / announceReady). Never say 待機 here.
+  void _action
   const rates = quote
     ? `売値 ${quote.bid}、買値 ${quote.ask}`
     : `現在値 ${price}`
@@ -558,7 +550,6 @@ export function speakRate(
   ) {
     lines.push(`${formatPipsChange(change.pips5m, '直近5分')}。`)
   }
-  lines.push(`シグナルは${act}。`)
   enqueueRateLines(lines)
 }
 
