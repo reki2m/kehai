@@ -359,32 +359,126 @@
 /* Full-width balance: rates | picks | WAIT | ops. Related charts sit on the right rail. */
 .desk-strip {
   display: grid;
-  /* picks | WAIT flanked by bid/ask | 本日の成績 */
+  /* 約定ログ | picks | WAIT+rates | 本日の成績 + 自立トレーダー */
   grid-template-columns:
-    minmax(12.5rem, 16rem)
-    minmax(18rem, 1.35fr)
-    minmax(12rem, 0.85fr);
+    minmax(9.5rem, 12rem)
+    minmax(11rem, 14rem)
+    minmax(16rem, 1.15fr)
+    minmax(18rem, 1.35fr);
   grid-template-rows: minmax(0, 1fr);
   align-items: stretch;
-  gap: 0.4rem;
+  gap: 0.35rem;
   padding: 0.14rem 0.75rem 0.2rem;
   width: 100%;
   max-width: 100%;
   /* Fixed band so peak/aux get a real height budget and can scroll. */
-  height: 11.5rem;
-  max-height: 11.5rem;
+  height: 12rem;
+  max-height: 12rem;
   overflow: hidden;
   box-sizing: border-box;
 }
 
-.desk-strip-rates {
-  display: flex;
-  flex-direction: column;
-  gap: 0.1rem;
+.desk-strip-fill {
   min-width: 0;
   min-height: 0;
-  overflow: auto;
+  height: 100%;
+  max-height: 100%;
+  overflow-x: hidden;
+  overflow-y: auto;
   overscroll-behavior: contain;
+  -webkit-overflow-scrolling: touch;
+  border: 1px solid var(--line);
+  background: rgba(6, 16, 20, 0.72);
+  padding: 0.15rem 0.25rem 0.2rem;
+  box-sizing: border-box;
+}
+
+.desk-strip-fill .fill-log {
+  border: none;
+  background: transparent;
+  backdrop-filter: none;
+  padding: 0;
+}
+
+.desk-strip-fill .fill-log h2 {
+  margin: 0;
+  font-size: 0.68rem;
+  letter-spacing: 0.08em;
+}
+
+.desk-strip-fill .fill-log-lead,
+.desk-strip-fill .fill-log-day,
+.desk-strip-fill .fill-log-empty {
+  margin: 0.15rem 0 0;
+  font-size: 0.54rem;
+  line-height: 1.35;
+}
+
+.desk-strip-fill .fill-log-actions {
+  margin-top: 0.25rem;
+  gap: 0.2rem;
+}
+
+.desk-strip-fill .fill-log-actions button {
+  font-size: 0.54rem;
+  padding: 0.16rem 0.28rem;
+}
+
+.desk-strip-fill .fill-log-list {
+  margin-top: 0.2rem;
+  font-size: 0.54rem;
+}
+
+.desk-strip-score-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: 0.3rem;
+  min-width: 0;
+  min-height: 0;
+  height: 100%;
+  max-height: 100%;
+  overflow: hidden;
+}
+
+.desk-strip-learn {
+  min-width: 0;
+  min-height: 0;
+  height: 100%;
+  max-height: 100%;
+  overflow-x: hidden;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  -webkit-overflow-scrolling: touch;
+  border: 1px solid var(--line);
+  background: rgba(6, 16, 20, 0.72);
+  padding: 0.15rem 0.25rem 0.2rem;
+  box-sizing: border-box;
+}
+
+.desk-strip-learn .learn-panel {
+  border: none;
+  background: transparent;
+  backdrop-filter: none;
+  padding: 0;
+}
+
+.desk-strip-learn .learn-head h2 {
+  font-size: 0.68rem;
+  letter-spacing: 0.08em;
+}
+
+.desk-strip-learn .learn-lead,
+.desk-strip-learn .learn-lesson,
+.desk-strip-learn .learn-week,
+.desk-strip-learn .learn-meta,
+.desk-strip-learn .learn-journal li {
+  font-size: 0.54rem;
+  line-height: 1.35;
+}
+
+.desk-strip-learn .learn-mode {
+  font-size: 0.54rem;
+  padding: 0.05rem 0.22rem;
 }
 
 .desk-strip-picks {
@@ -1173,18 +1267,29 @@
     grid-template-rows: none;
   }
 
+  .desk-strip-fill,
   .desk-strip-picks,
   .desk-strip-peak,
-  .desk-strip-aux {
+  .desk-strip-score-row,
+  .desk-strip-aux,
+  .desk-strip-learn {
     grid-column: 1 / -1;
     height: auto;
     max-height: none;
   }
 
+  .desk-strip-fill,
   .desk-strip-peak,
-  .desk-strip-aux {
+  .desk-strip-aux,
+  .desk-strip-learn {
     height: 10rem;
     max-height: 10rem;
+  }
+
+  .desk-strip-score-row {
+    grid-template-columns: 1fr;
+    height: auto;
+    max-height: none;
   }
 
   .simple-action-row {
@@ -2540,8 +2645,8 @@
 .side-scroll-related .context-charts-rail,
 .side-scroll-related .context-charts-side {
   flex: 1 1 auto;
-  min-height: 16rem;
-  max-height: min(62vh, 38rem);
+  min-height: 18rem;
+  max-height: min(72vh, 46rem);
   overflow: hidden;
 }
 

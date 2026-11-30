@@ -2332,8 +2332,16 @@ export default function App() {
           </div>
         </div>
 
-        {/* picks | WAIT+bid/ask | ops — rate box folded into WAIT flanks. */}
+        {/* fill-log | picks | WAIT+bid/ask | 本日の成績 + 自立トレーダー */}
         <div className="desk-strip" aria-label="デスク上段">
+          <div className="desk-strip-fill" aria-label="約定ログ">
+            <FillLogPanel
+              closed={stats.closed}
+              boardSource={boardSource}
+              boardSpreadPips={liveSpread ?? brokerSpreadPips(pairId)}
+              refreshKey={fillLogTick}
+            />
+          </div>
           <div className="desk-strip-picks">
             <DeskPicksPanel
               rows={deskPicks}
@@ -2375,62 +2383,100 @@ export default function App() {
               }
             />
           </div>
-          <div className="desk-strip-aux" aria-label="運用デスク">
-            <DayReportPanel
-              variant="hero"
-              refreshKey={fillLogTick}
-              heroNetPips={dayNet}
-              heroTrades={todayTradeCount(stats)}
-            />
-            <div className="desk-aux-scroll">
-              <DayReportPanel variant="detail" refreshKey={fillLogTick}>
-                <SessionStatsPanel
-                  embedded
-                  stats={stats}
-                  rangeDays={statsRange}
-                  onRange={setStatsRange}
-                  onToggleSession={(s) =>
-                    setStats((st) => toggleSessionDisabled(st, s))
-                  }
-                  onDisableWeak={() => {
-                    const since = statsRange
-                      ? Date.now() - statsRange * 86400_000
-                      : undefined
-                    setStats((st) => disableWeakSessions(st, since))
-                  }}
-                  onEnableAll={() => setStats((st) => enableAllSessions(st))}
-                  onClear={() => {
-                    if (window.confirm('成績記録をすべて消しますか？')) {
-                      setStats(clearSessionStats())
+          <div className="desk-strip-score-row" aria-label="成績と学習">
+            <div className="desk-strip-aux" aria-label="本日の成績">
+              <DayReportPanel
+                variant="hero"
+                refreshKey={fillLogTick}
+                heroNetPips={dayNet}
+                heroTrades={todayTradeCount(stats)}
+              />
+              <div className="desk-aux-scroll">
+                <DayReportPanel variant="detail" refreshKey={fillLogTick}>
+                  <SessionStatsPanel
+                    embedded
+                    stats={stats}
+                    rangeDays={statsRange}
+                    onRange={setStatsRange}
+                    onToggleSession={(s) =>
+                      setStats((st) => toggleSessionDisabled(st, s))
                     }
-                  }}
-                  onExportCsv={() => {
-                    const blob = new Blob([exportStatsCsv(stats)], {
-                      type: 'text/csv',
-                    })
-                    const url = URL.createObjectURL(blob)
-                    const a = document.createElement('a')
-                    a.href = url
-                    a.download = `kehai-session-stats-${new Date().toISOString().slice(0, 10)}.csv`
-                    a.click()
-                    URL.revokeObjectURL(url)
-                  }}
-                  slipInput={slipInput}
-                  onSlipInput={setSlipInput}
-                  actualEntry={actualEntryInput}
-                  onActualEntry={setActualEntryInput}
-                  actualExit={actualExitInput}
-                  onActualExit={setActualExitInput}
-                  onClose={handleClose}
-                  otherPnl={otherPnl}
-                  onOtherPnl={setOtherPnl}
+                    onDisableWeak={() => {
+                      const since = statsRange
+                        ? Date.now() - statsRange * 86400_000
+                        : undefined
+                      setStats((st) => disableWeakSessions(st, since))
+                    }}
+                    onEnableAll={() => setStats((st) => enableAllSessions(st))}
+                    onClear={() => {
+                      if (window.confirm('成績記録をすべて消しますか？')) {
+                        setStats(clearSessionStats())
+                      }
+                    }}
+                    onExportCsv={() => {
+                      const blob = new Blob([exportStatsCsv(stats)], {
+                        type: 'text/csv',
+                      })
+                      const url = URL.createObjectURL(blob)
+                      const a = document.createElement('a')
+                      a.href = url
+                      a.download = `kehai-session-stats-${new Date().toISOString().slice(0, 10)}.csv`
+                      a.click()
+                      URL.revokeObjectURL(url)
+                    }}
+                    slipInput={slipInput}
+                    onSlipInput={setSlipInput}
+                    actualEntry={actualEntryInput}
+                    onActualEntry={setActualEntryInput}
+                    actualExit={actualExitInput}
+                    onActualExit={setActualExitInput}
+                    onClose={handleClose}
+                    otherPnl={otherPnl}
+                    onOtherPnl={setOtherPnl}
+                  />
+                </DayReportPanel>
+                <DeskOpsPanel
+                  entryBlock={entryBlockReason}
+                  spreadPips={liveSpread}
+                  freshness={freshness}
+                  slip={slipStatus}
                 />
-              </DayReportPanel>
-              <DeskOpsPanel
-                entryBlock={entryBlockReason}
-                spreadPips={liveSpread}
-                freshness={freshness}
-                slip={slipStatus}
+              </div>
+            </div>
+            <div className="desk-strip-learn" aria-label="自立トレーダー">
+              <LearnPanel
+                brain={brain}
+                atrPips={atrPipsLive}
+                journal={journal}
+                week={weekRoll}
+                onAddNote={(text) => {
+                  setJournal(
+                    appendJournal({
+                      at: Date.now(),
+                      kind: 'note',
+                      text,
+                    }),
+                  )
+                }}
+                onReset={() => {
+                  if (
+                    window.confirm(
+                      '自立トレーダーの学習状態をリセットしますか？（成績記録は残ります）',
+                    )
+                  ) {
+                    const fresh = defaultBrain()
+                    saveBrain(fresh)
+                    setBrain(fresh)
+                    lastJournaledBrainVer.current = 0
+                  }
+                }}
+                onClearJournal={() => {
+                  if (window.confirm('学習ジャーナルをすべて消しますか？')) {
+                    clearJournal()
+                    setJournal([])
+                    lastJournaledTradeId.current = null
+                  }
+                }}
               />
             </div>
           </div>
@@ -2498,46 +2544,6 @@ export default function App() {
               series={contextSeries}
               quotes={contextQuotes}
               loading={contextLoading}
-            />
-            <FillLogPanel
-              closed={stats.closed}
-              boardSource={boardSource}
-              boardSpreadPips={liveSpread ?? brokerSpreadPips(pairId)}
-              refreshKey={fillLogTick}
-            />
-            <LearnPanel
-              brain={brain}
-              atrPips={atrPipsLive}
-              journal={journal}
-              week={weekRoll}
-              onAddNote={(text) => {
-                setJournal(
-                  appendJournal({
-                    at: Date.now(),
-                    kind: 'note',
-                    text,
-                  }),
-                )
-              }}
-              onReset={() => {
-                if (
-                  window.confirm(
-                    '自立トレーダーの学習状態をリセットしますか？（成績記録は残ります）',
-                  )
-                ) {
-                  const fresh = defaultBrain()
-                  saveBrain(fresh)
-                  setBrain(fresh)
-                  lastJournaledBrainVer.current = 0
-                }
-              }}
-              onClearJournal={() => {
-                if (window.confirm('学習ジャーナルをすべて消しますか？')) {
-                  clearJournal()
-                  setJournal([])
-                  lastJournaledTradeId.current = null
-                }
-              }}
             />
             <NewsPanel
               events={events}
