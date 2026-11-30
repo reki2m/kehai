@@ -351,27 +351,31 @@ export async function fetchYahooQuote(
  * 優先: biquote（無料・CORS・bid/ask）→ Twelve → Yahoo → CI Swissquote tick。
  */
 export async function fetchLiveQuote(pairId: PairId): Promise<LiveQuote | null> {
-  const equityIndex =
-    pairId === 'NASDAQ' || pairId === 'SOX' || pairId === 'BTC'
-  const tasks: Promise<LiveQuote | null>[] = equityIndex
-    ? [
-        fetchYahooQuote(pairId).catch(() => null),
-        fetchSnapshotTick(pairId).catch(() => null),
-        fetchTwelvePrice(pairId).catch(() => null),
-      ]
-    : [
-        fetchBiquoteQuote(pairId).catch(() => null),
-        fetchTwelvePrice(pairId).catch(() => null),
-        fetchTwelveQuote(pairId).catch(() => null),
-        fetchYahooQuote(pairId).catch(() => null),
-        fetchSnapshotTick(pairId).catch(() => null),
-      ]
+  /** Prefer Yahoo cash tip when present; free biquote fills NASDAQ/BTC gaps. */
+  const preferYahooCash = pairId === 'NASDAQ' || pairId === 'SOX'
+  const tasks: Promise<LiveQuote | null>[] =
+    pairId === 'SOX'
+      ? [
+          fetchYahooQuote(pairId).catch(() => null),
+          fetchSnapshotTick(pairId).catch(() => null),
+          fetchTwelvePrice(pairId).catch(() => null),
+        ]
+      : [
+          fetchBiquoteQuote(pairId).catch(() => null),
+          fetchTwelvePrice(pairId).catch(() => null),
+          fetchTwelveQuote(pairId).catch(() => null),
+          fetchYahooQuote(pairId).catch(() => null),
+          fetchSnapshotTick(pairId).catch(() => null),
+        ]
   const results = (await Promise.all(tasks)).filter((q): q is LiveQuote => !!q)
   if (!results.length) return null
   results.sort((a, b) => {
-    if (equityIndex) {
-      const aY = a.source.startsWith('Yahoo') ? 1 : 0
-      const bY = b.source.startsWith('Yahoo') ? 1 : 0
+    if (preferYahooCash) {
+      const now = Math.floor(Date.now() / 1000)
+      const aY =
+        a.source.startsWith('Yahoo') && now - a.at <= 45 ? 2 : 0
+      const bY =
+        b.source.startsWith('Yahoo') && now - b.at <= 45 ? 2 : 0
       if (bY !== aY) return bY - aY
       return b.at - a.at
     }

@@ -1,6 +1,7 @@
 /**
- * Related-watch live quotes: biquote WS for CFD indices/oil/gold,
- * Yahoo equity/index poll for NASDAQ (^NDX) / SOX (^SOX) / VIX / DXY / US10Y.
+ * Related-watch live quotes:
+ * - biquote WS (free) for oil/nikkei/dow/gold + USTEC(Nasdaq) + BTCUSD
+ * - Yahoo / live-data poll for SOX / VIX / DXY / US10Y (and cash ^NDX overlay)
  */
 
 import { useEffect, useRef, useState } from 'react'
@@ -17,8 +18,10 @@ import {
 } from '../lib/liveRates'
 import type { PairId } from '../lib/pairs'
 
-/** World equity / crypto — Yahoo cash symbols (or CI live-data), never CFD. */
-const YAHOO_EQUITY_IDS: PairId[] = ['NASDAQ', 'SOX', 'BTC']
+/** Cash-index overlay — keep Yahoo tip when fresh; biquote fills the gaps. */
+const YAHOO_CASH_IDS: PairId[] = ['NASDAQ', 'SOX']
+/** No free WS — REST / live-data only. */
+const REST_ONLY_IDS: PairId[] = ['SOX', 'VIX', 'DXY', 'US10Y']
 
 export interface ContextQuote extends LiveQuote {
   /** True while recent biquote WS ticks are flowing. */
@@ -27,9 +30,11 @@ export interface ContextQuote extends LiveQuote {
 
 const WS_FRESH_MS = 3_000
 const POLL_WS_MS = 1_500
-/** Yahoo / live-data equity — refresh often so related rail stays current. */
+/** Yahoo / live-data — refresh often so related rail stays current. */
 const POLL_REST_MS = 4_000
 const REST_STALE_SEC = 8
+/** Prefer cash Yahoo for Nasdaq while not older than this. */
+const YAHOO_CASH_PREFER_SEC = 45
 
 function mergeQuote(
   prev: ContextQuote | undefined,
@@ -49,6 +54,25 @@ function mergeQuote(
   }
 }
 
+function preferCashYahoo(
+  id: PairId,
+  prev: ContextQuote | undefined,
+  next: ContextQuote,
+): ContextQuote {
+  if (!YAHOO_CASH_IDS.includes(id)) return mergeQuote(prev, next)
+  if (!prev) return next
+  const now = Date.now() / 1000
+  const prevYahoo = prev.source.startsWith('Yahoo')
+  const nextYahoo = next.source.startsWith('Yahoo')
+  if (prevYahoo && !nextYahoo && now - prev.at <= YAHOO_CASH_PREFER_SEC) {
+    return {
+      ...prev,
+      streaming: next.streaming ?? prev.streaming,
+    }
+  }
+  return mergeQuote(prev, next)
+}
+
 export function useContextQuotes(): Partial<Record<PairId, ContextQuote>> {
   const [quotes, setQuotes] = useState<Partial<Record<PairId, ContextQuote>>>(
     {},
@@ -58,18 +82,19 @@ export function useContextQuotes(): Partial<Record<PairId, ContextQuote>> {
 
   useEffect(() => {
     let cancelled = false
-    const equitySet = new Set<PairId>(YAHOO_EQUITY_IDS)
+    const restOnly = new Set<PairId>(REST_ONLY_IDS)
+    const cashSet = new Set<PairId>(YAHOO_CASH_IDS)
     const streamIds = CONTEXT_WATCH_IDS.filter(
-      (id) => BIQUOTE_SYMBOLS[id] && !equitySet.has(id),
+      (id) => BIQUOTE_SYMBOLS[id] && !restOnly.has(id),
     )
     const restIds = CONTEXT_WATCH_IDS.filter(
-      (id) => !BIQUOTE_SYMBOLS[id] || equitySet.has(id),
+      (id) => restOnly.has(id) || cashSet.has(id) || !BIQUOTE_SYMBOLS[id],
     )
 
     function put(id: PairId, q: ContextQuote) {
       if (cancelled) return
       setQuotes((prev) => {
-        const merged = mergeQuote(prev[id], q)
+        const merged = preferCashYahoo(id, prev[id], q)
         if (
           prev[id]?.price === merged.price &&
           prev[id]?.at === merged.at &&
@@ -84,7 +109,13 @@ export function useContextQuotes(): Partial<Record<PairId, ContextQuote>> {
 
     const stop = subscribeBiquoteTicksMany(streamIds, (id, q) => {
       streamAtRef.current[id] = Date.now()
-      put(id, { ...q, streaming: true })
+      const source =
+        id === 'NASDAQ'
+          ? 'biquote USTEC'
+          : id === 'BTC'
+            ? 'biquote BTC'
+            : q.source
+      put(id, { ...q, source, streaming: true })
     })
 
     let wsInFlight = false
@@ -101,11 +132,15 @@ export function useContextQuotes(): Partial<Record<PairId, ContextQuote>> {
             try {
               const q = await fetchBiquoteQuote(id, { allowStale: true })
               if (!q || cancelled) return
-              put(id, {
-                ...q,
-                streaming: false,
-                source: q.source === 'biquote' ? 'biquote' : q.source,
-              })
+              const source =
+                id === 'NASDAQ'
+                  ? 'biquote USTEC'
+                  : id === 'BTC'
+                    ? 'biquote BTC'
+                    : q.source === 'biquote'
+                      ? 'biquote'
+                      : q.source
+              put(id, { ...q, streaming: false, source })
             } catch {
               /* keep last */
             }
@@ -126,8 +161,7 @@ export function useContextQuotes(): Partial<Record<PairId, ContextQuote>> {
           const lastOk = restAtRef.current[id] ?? 0
           if (lastOk && now - lastOk < REST_STALE_SEC * 1000) continue
           try {
-            // Nasdaq / SOX: Yahoo cash index first (世界の株価).
-            const q = equitySet.has(id)
+            const q = cashSet.has(id)
               ? (await fetchYahooQuote(id).catch(() => null)) ??
                 (await fetchLiveQuote(id).catch(() => null))
               : await fetchLiveQuote(id)
@@ -136,7 +170,7 @@ export function useContextQuotes(): Partial<Record<PairId, ContextQuote>> {
             put(id, {
               ...q,
               streaming: false,
-              source: equitySet.has(id)
+              source: cashSet.has(id)
                 ? q.source.startsWith('Yahoo')
                   ? q.source
                   : `Yahoo株価 · ${q.source}`

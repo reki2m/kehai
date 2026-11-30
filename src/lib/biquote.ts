@@ -38,7 +38,11 @@ export const BIQUOTE_SYMBOLS: Partial<Record<PairId, string>> = {
   USOIL: 'USOIL',
   NIKKEI: 'JP225',
   DOW: 'US30',
-  // NASDAQ / SOX → Yahoo equity indices (^NDX / ^SOX), not CFD.
+  /** Nasdaq-100 CFD — free live tip when Yahoo cash (^NDX) is blocked/stale. */
+  NASDAQ: 'USTEC',
+  /** Free BTC tip (CORS OK). Cash Yahoo BTC-USD remains a poll fallback. */
+  BTC: 'BTCUSD',
+  // SOX → Yahoo (^SOX) / live-data only — no free biquote symbol.
   XAU: 'XAUUSD',
 }
 
