@@ -86,7 +86,7 @@ export function ContextCharts({
         </p>
       </div>
       <ul className="context-ticker" aria-label="監視銘柄">
-        {rows.map((link) => {
+        {(related.length > 0 ? related : rows.slice(0, 4)).map((link) => {
           const pair = getPair(link.id)
           const last = lastPrice(link.id, series, quotes)
           const q = quotes?.[link.id]
@@ -102,9 +102,6 @@ export function ContextCharts({
             >
               <span className="context-ticker-name">{pair.label}</span>
               {link.active && <span className="context-badge">関連</span>}
-              {q?.streaming && (
-                <span className="context-badge context-badge-live">TK</span>
-              )}
               {last != null ? (
                 <span className="context-last">
                   {last.toFixed(pair.digits)}
@@ -112,18 +109,13 @@ export function ContextCharts({
               ) : (
                 <span className="context-last muted">—</span>
               )}
-              {link.sample > 0 && (
-                <span
-                  className={`context-corr ${link.corr >= 0 ? 'up' : 'down'}`}
-                >
-                  {link.corr >= 0 ? '+' : ''}
-                  {link.corr.toFixed(2)}
-                </span>
-              )}
             </li>
           )
         })}
       </ul>
+      {related.length === 0 && rows.length > 4 && (
+        <p className="context-charts-empty">他 {rows.length - 4}銘柄は関連時に表示</p>
+      )}
     </section>
   )
 }

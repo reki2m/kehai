@@ -51,10 +51,9 @@ export function SimpleBoard({
 
   return (
     <aside className="simple-board" aria-label="売買サイン">
+      {/* Status pin: WAIT/BUY/SELL must stay visible — never clipped by the rail. */}
       <div className={`simple-hero tone-${tone}`}>
-        <p className="simple-kicker">
-          {SIMPLE.name} · 自立学習
-        </p>
+        <p className="simple-kicker">{SIMPLE.name} · 自立学習</p>
         <p className={`simple-action ${actionClass}`}>
           {inPosition ? 'IN TRADE' : signal.label}
         </p>
@@ -101,9 +100,7 @@ export function SimpleBoard({
           </div>
         )}
         {inPosition && openPips != null && (
-          <p
-            className={`simple-open-pips ${openPips >= 0 ? 'up' : 'down'}`}
-          >
+          <p className={`simple-open-pips ${openPips >= 0 ? 'up' : 'down'}`}>
             建玉 {openPips >= 0 ? '+' : ''}
             {openPips.toFixed(1)}p
           </p>
@@ -181,7 +178,9 @@ export function SimpleBoard({
             </div>
           )}
         <p className="simple-reason">{signal.reason}</p>
+      </div>
 
+      <div className="simple-board-body">
         {signal.layers.length > 0 && (
           <ul className="ind-layers" aria-label="インジケータ状態">
             {signal.layers.map((layer) => (
@@ -212,26 +211,26 @@ export function SimpleBoard({
             ? ` · UTまで ${signal.trailDistancePips.toFixed(1)}p`
             : ''}
         </p>
-      </div>
 
-      <ol className="simple-howto">
-        <li>
-          Heavy {SIMPLE.lots}枚固定 · 本数制限なし · 日次約+
-          {SIMPLE.verified.dailyPips}p · EV +{SIMPLE.verified.evPips}p
-        </li>
-        <li>
-          HTFオフ · WT+DI+RSI · ADX≥{SIMPLE.adxMin} · cool
-          {SIMPLE.entryCooldownBars} · SL{SIMPLE.slPips}/TP
-          {SIMPLE.tpPips} · hold{SIMPLE.maxHoldBars} · BE+
-          {SIMPLE.beTriggerPips}/+{SIMPLE.beLockPips} · 日次−
-          {SIMPLE.dailyLossCapPips}p（約
-          {(SIMPLE.dailyLossCapPips * SIMPLE.yenPerPip) / 10000}万円）停止
-        </li>
-        <li>買い値・売り値はチャート上余白に表示</li>
-        <li>建玉中は上部に±pips · 切ったらリセット</li>
-        <li>4銘柄推奨板からチャート切替（同一Peakフィルター）</li>
-        <li>関連銘柄はPeak下のティックのみ（ミニチャートなし）</li>
-      </ol>
+        <ol className="simple-howto">
+          <li>
+            Heavy {SIMPLE.lots}枚固定 · 本数制限なし · 日次約+
+            {SIMPLE.verified.dailyPips}p · EV +{SIMPLE.verified.evPips}p
+          </li>
+          <li>
+            HTFオフ · WT+DI+RSI · ADX≥{SIMPLE.adxMin} · cool
+            {SIMPLE.entryCooldownBars} · SL{SIMPLE.slPips}/TP
+            {SIMPLE.tpPips} · hold{SIMPLE.maxHoldBars} · BE+
+            {SIMPLE.beTriggerPips}/+{SIMPLE.beLockPips} · 日次−
+            {SIMPLE.dailyLossCapPips}p（約
+            {(SIMPLE.dailyLossCapPips * SIMPLE.yenPerPip) / 10000}万円）停止
+          </li>
+          <li>買い値・売り値はチャート上余白に表示</li>
+          <li>建玉中は上部に±pips · 切ったらリセット</li>
+          <li>4銘柄推奨板からチャート切替（同一Peakフィルター）</li>
+          <li>関連銘柄はPeak下のティックのみ（ミニチャートなし）</li>
+        </ol>
+      </div>
     </aside>
   )
 }

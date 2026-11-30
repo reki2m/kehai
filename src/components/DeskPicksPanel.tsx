@@ -34,7 +34,7 @@ export function DeskPicksPanel({
         <p className="desk-picks-lead">
           {loading && rows.length === 0
             ? 'スキャン中…'
-            : `ATR≥${SIMPLE.minAtrPips} · 同一フィルター · タップでチャート切替`}
+            : `ATR≥${SIMPLE.minAtrPips} · タップで切替`}
         </p>
       </div>
       <ol className="desk-picks-list">
