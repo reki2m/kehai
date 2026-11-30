@@ -2087,14 +2087,22 @@ export default function App() {
               }
             />
           </div>
-          <div className="desk-strip-aux">
-            <DayReportPanel refreshKey={fillLogTick} />
-            <DeskOpsPanel
-              entryBlock={entryBlockReason}
-              spreadPips={liveSpread}
-              freshness={freshness}
-              slip={slipStatus}
+          <div className="desk-strip-aux" aria-label="運用デスク">
+            <DayReportPanel
+              variant="hero"
+              refreshKey={fillLogTick}
+              heroNetPips={dayNet}
+              heroTrades={todayTradeCount(stats)}
             />
+            <div className="desk-aux-scroll">
+              <DayReportPanel variant="detail" refreshKey={fillLogTick} />
+              <DeskOpsPanel
+                entryBlock={entryBlockReason}
+                spreadPips={liveSpread}
+                freshness={freshness}
+                slip={slipStatus}
+              />
+            </div>
           </div>
         </div>
       </header>

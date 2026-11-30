@@ -129,6 +129,13 @@
   background: #0a1a20;
 }
 
+.day-report-hero {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 0.05rem;
+}
+
 .day-report h2 {
   margin: 0;
   font-size: 0.72rem;
@@ -136,11 +143,47 @@
   color: var(--gold);
 }
 
+.desk-strip-aux .day-report h2 {
+  font-size: 0.78rem;
+  letter-spacing: 0.12em;
+}
+
+.day-report-net-hero {
+  margin: 0.05rem 0 0;
+  font-family: var(--font-mono, 'IBM Plex Mono', monospace);
+  font-size: clamp(1.85rem, 2.8vw, 2.55rem);
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: 0.01em;
+  line-height: 1;
+}
+
+.day-report-net-hero span {
+  font-size: 0.55em;
+  margin-left: 0.12em;
+  font-weight: 600;
+  color: var(--muted);
+}
+
+.day-report-net-hero.up {
+  color: #5eead4;
+}
+
+.day-report-net-hero.down {
+  color: #f0a8a8;
+}
+
 .day-report-lead,
 .day-report-empty {
   margin: 0.3rem 0 0;
   font-size: 0.68rem;
   color: var(--muted);
+}
+
+.desk-strip-aux .day-report-lead {
+  margin: 0.12rem 0 0;
+  font-size: 0.58rem;
+  line-height: 1.25;
 }
 
 .day-report-grid {
@@ -314,11 +357,60 @@
 }
 
 .desk-strip-aux {
-  display: block;
+  display: flex;
+  flex-direction: column;
+  gap: 0.2rem;
+  overflow: hidden; /* pin score; scroll only .desk-aux-scroll */
 }
 
-.desk-strip-aux > * + * {
-  margin-top: 0.35rem;
+.desk-strip-aux .day-report {
+  flex: 0 0 auto;
+  border: none;
+  background: transparent;
+  padding: 0.08rem 0.1rem 0.12rem;
+}
+
+.desk-aux-scroll {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-x: hidden;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  -webkit-overflow-scrolling: touch;
+}
+
+.desk-strip-aux .desk-ops {
+  border: none;
+  background: transparent;
+  backdrop-filter: none;
+  padding: 0.1rem 0.1rem 0.2rem;
+}
+
+.desk-strip-aux .day-report-follow {
+  border: none;
+  background: transparent;
+  padding: 0.05rem 0.1rem 0.25rem;
+}
+
+.desk-strip-aux .day-report-detail-title {
+  margin: 0 0 0.2rem;
+  font-size: 0.62rem;
+  letter-spacing: 0.08em;
+  color: var(--muted);
+  font-weight: 600;
+}
+
+.desk-strip-aux .desk-ops h2 {
+  margin: 0.35rem 0 0;
+  font-size: 0.62rem;
+  letter-spacing: 0.08em;
+  color: var(--muted);
+  font-weight: 600;
+}
+
+.desk-strip-aux .desk-ops-lead {
+  margin-top: 0.15rem;
+  font-size: 0.58rem;
 }
 
 .desk-strip-pair {

@@ -37,9 +37,9 @@ export function DeskOpsPanel({
 }: Props) {
   return (
     <section className="desk-ops" aria-label="運用チェック">
-      <h2>運用デスク</h2>
+      <h2>運用チェック</h2>
       <p className="desk-ops-lead">
-        Peak はサイン · あなたは執行 · ここは抜け漏れ防止
+        Peak はサイン · あなたは執行 · 抜け漏れ防止
       </p>
       {entryBlock && (
         <p className="desk-ops-block" role="status">
