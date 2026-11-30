@@ -1288,6 +1288,58 @@
   color: var(--muted);
 }
 
+.fill-log {
+  padding: 0.9rem 1rem 1rem;
+  border: 1px solid var(--line);
+  background: var(--panel);
+}
+
+.fill-log h2 {
+  margin: 0;
+  font-size: 0.72rem;
+  letter-spacing: 0.1em;
+  color: var(--gold);
+}
+
+.fill-log-lead,
+.fill-log-day {
+  margin: 0.35rem 0 0;
+  font-size: 0.72rem;
+  color: var(--muted);
+  line-height: 1.4;
+}
+
+.fill-log-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+  margin-top: 0.45rem;
+}
+
+.fill-log-actions button {
+  font: inherit;
+  font-size: 0.72rem;
+  padding: 0.3rem 0.5rem;
+  border: 1px solid var(--line);
+  background: transparent;
+  color: var(--text);
+  cursor: pointer;
+}
+
+.fill-log-list {
+  list-style: none;
+  margin: 0.5rem 0 0;
+  padding: 0;
+  font-size: 0.7rem;
+  font-family: var(--font-mono);
+  color: var(--muted);
+}
+
+.fill-log-list li {
+  padding: 0.2rem 0;
+  border-top: 1px solid color-mix(in srgb, var(--line) 70%, transparent);
+}
+
 .desk-ops-fresh.fresh-ok {
   color: #5eead4;
 }

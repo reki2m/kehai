@@ -8,6 +8,7 @@ import { HistPerformancePanel } from './components/HistPerformancePanel'
 import { FusionPanel } from './components/FusionPanel'
 import { LearnPanel } from './components/LearnPanel'
 import { DeskOpsPanel } from './components/DeskOpsPanel'
+import { FillLogPanel } from './components/FillLogPanel'
 import { RulesPanel } from './components/RulesPanel'
 import { SessionStatsPanel } from './components/SessionStatsPanel'
 import { SimpleBoard } from './components/SimpleBoard'
@@ -85,7 +86,17 @@ import {
   type ContextWatchState,
 } from './lib/contextWatch'
 import { formatJstNow, toJstParts } from './lib/jstTime'
-import { displayBidAsk, entryNewsBlock } from './lib/deskGuards'
+import {
+  fetchBrokerBoardProxy,
+  resolveBrokerBoard,
+  type BrokerTick,
+} from './lib/brokerBoard'
+import {
+  displayBidAsk,
+  entryNewsBlock,
+  parsePriceInput,
+} from './lib/deskGuards'
+import { appendFill } from './lib/fillLog'
 import { atr } from './lib/indicators'
 import { evaluateSimple, SIMPLE } from './lib/simpleSignal'
 import {
@@ -192,6 +203,8 @@ export default function App() {
   const [otherPnl, setOtherPnl] = useState('')
   const [liveBid, setLiveBid] = useState<number | null>(null)
   const [liveAsk, setLiveAsk] = useState<number | null>(null)
+  const [brokerTick, setBrokerTick] = useState<BrokerTick | null>(null)
+  const [fillLogTick, setFillLogTick] = useState(0)
   const [lastQuoteAtMs, setLastQuoteAtMs] = useState<number | null>(null)
   const [metaFetchedAtSec, setMetaFetchedAtSec] = useState<number | null>(null)
   const [liveMeta, setLiveMeta] = useState<LiveMeta | null>(null)
@@ -787,16 +800,48 @@ export default function App() {
       : last
         ? last.close
         : NaN
-  const bbo = Number.isFinite(mid)
-    ? displayBidAsk(mid, pair.pip, liveBid, liveAsk)
+  const board = Number.isFinite(mid)
+    ? resolveBrokerBoard({
+        mid,
+        pip: pair.pip,
+        broker: brokerTick,
+        pairId,
+      })
     : null
+  // Keep displayBidAsk path covered for tests / legacy; board is authoritative.
+  const bbo = board
+    ? {
+        bid: board.bid,
+        ask: board.ask,
+        spreadPips: board.spreadPips,
+        fromLive: board.source === 'broker',
+      }
+    : Number.isFinite(mid)
+      ? displayBidAsk(mid, pair.pip, liveBid, liveAsk)
+      : null
   const bidNum = bbo?.bid ?? NaN
   const askNum = bbo?.ask ?? NaN
   const liveSpread = bbo?.spreadPips ?? null
+  const boardSource = board?.source ?? 'synthetic'
   const spreadWide = false
   const bid = Number.isFinite(bidNum) ? bidNum.toFixed(pair.digits) : '—'
   const ask = Number.isFinite(askNum) ? askNum.toFixed(pair.digits) : '—'
   const midText = Number.isFinite(mid) ? mid.toFixed(pair.digits) : '—'
+
+  // Optional real broker board via local proxy (never embed API secrets).
+  useEffect(() => {
+    let cancelled = false
+    async function pull() {
+      const tick = await fetchBrokerBoardProxy(pairId)
+      if (!cancelled) setBrokerTick(tick)
+    }
+    void pull()
+    const id = window.setInterval(() => void pull(), 5_000)
+    return () => {
+      cancelled = true
+      window.clearInterval(id)
+    }
+  }, [pairId])
 
   const extraBlock =
     freshness.blocksEntry
@@ -853,16 +898,32 @@ export default function App() {
       raw.action === side ? raw.slPips : (stickyOffer?.slPips ?? SIMPLE.slPips)
     const tp =
       raw.action === side ? raw.tpPips : (stickyOffer?.tpPips ?? SIMPLE.tpPips)
-    setStats((s) =>
-      openTrade(s, {
+    setStats((s) => {
+      const next = openTrade(s, {
         session,
         side,
         expectedEntry: expected,
         pairId,
         slPips: sl,
         tpPips: tp,
-      }),
-    )
+      })
+      if (next.open && next.open.id !== s.open?.id) {
+        appendFill({
+          tradeId: next.open.id,
+          kind: 'ENTRY',
+          pairId,
+          side,
+          session,
+          expectedPrice: expected,
+          fillPrice: parsePriceInput(actualEntryInput) ?? undefined,
+          source: 'manual',
+          boardSource,
+          boardSpreadPips: liveSpread ?? undefined,
+        })
+        setFillLogTick((n) => n + 1)
+      }
+      return next
+    })
     setActualEntryInput('')
     setActualExitInput('')
     stickyOfferRef.current = null
@@ -883,15 +944,32 @@ export default function App() {
     })
     if (!resolved.ok) return
     if (resolved.slipInputNext != null) setSlipInput(resolved.slipInputNext)
-    setStats((s) =>
-      closeTradeWithSlip(s, {
+    setStats((s) => {
+      const next = closeTradeWithSlip(s, {
         exit: resolved.exit,
         pnlPips: resolved.pnlPips,
         slipPips: resolved.slipPips,
         actualEntry: resolved.actualEntry,
         actualExit: resolved.actualExit,
-      }),
-    )
+      })
+      appendFill({
+        tradeId: o.id,
+        kind: 'EXIT',
+        pairId: o.pairId,
+        side: o.side,
+        session: o.session,
+        expectedPrice: o.expectedEntry,
+        fillPrice: resolved.actualExit,
+        slipPips: resolved.slipPips,
+        pnlPips: resolved.pnlPips,
+        exit: resolved.exit,
+        source: 'manual',
+        boardSource,
+        boardSpreadPips: liveSpread ?? undefined,
+      })
+      setFillLogTick((n) => n + 1)
+      return next
+    })
     setOtherPnl('')
     setActualEntryInput('')
     setActualExitInput('')
@@ -956,13 +1034,30 @@ export default function App() {
       autoExitKey.current = key
       const pnl = Math.round(beLock * 10) / 10
       if (voiceOn) speak(`建値ロック決済 プラス${pnl}ピップス`, { priority: 0 })
-      setStats((s) =>
-        closeTradeWithSlip(s, {
+      setStats((s) => {
+        const next = closeTradeWithSlip(s, {
           exit: 'OTHER',
           pnlPips: pnl,
           slipPips: Math.max(0, Number(slipInput) || 0),
-        }),
-      )
+        })
+        appendFill({
+          tradeId: o.id,
+          kind: 'EXIT',
+          pairId: o.pairId,
+          side: o.side,
+          session: o.session,
+          expectedPrice: o.expectedEntry,
+          slipPips: Math.max(0, Number(slipInput) || 0),
+          pnlPips: pnl,
+          exit: 'OTHER',
+          source: 'auto',
+          boardSource,
+          boardSpreadPips: liveSpread ?? undefined,
+          note: 'BE lock',
+        })
+        setFillLogTick((n) => n + 1)
+        return next
+      })
       setOtherPnl('')
       return
     }
@@ -995,13 +1090,30 @@ export default function App() {
         Math.min(tp, Math.round(openPips * 10) / 10),
       )
       if (voiceOn) speak(`時間切れ決済 ${pnl}ピップス`, { priority: 0 })
-      setStats((s) =>
-        closeTradeWithSlip(s, {
+      setStats((s) => {
+        const next = closeTradeWithSlip(s, {
           exit: 'OTHER',
           pnlPips: pnl,
           slipPips: Math.max(0, Number(slipInput) || 0),
-        }),
-      )
+        })
+        appendFill({
+          tradeId: o.id,
+          kind: 'EXIT',
+          pairId: o.pairId,
+          side: o.side,
+          session: o.session,
+          expectedPrice: o.expectedEntry,
+          slipPips: Math.max(0, Number(slipInput) || 0),
+          pnlPips: pnl,
+          exit: 'OTHER',
+          source: 'auto',
+          boardSource,
+          boardSpreadPips: liveSpread ?? undefined,
+          note: 'max hold',
+        })
+        setFillLogTick((n) => n + 1)
+        return next
+      })
       setOtherPnl('')
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -1583,8 +1695,8 @@ export default function App() {
             </span>
             <span className="rate-hero-src">
               仲値 {midText} · スプレッド{' '}
-              {liveSpread != null ? liveSpread.toFixed(1) : '0.2'}p固定 ·{' '}
-              {sourceLabel}
+              {liveSpread != null ? liveSpread.toFixed(1) : '0.2'}p
+              {boardSource === 'broker' ? '（実板）' : '固定'} · {sourceLabel}
               {signal.sessionLabel ? ` · ${signal.sessionLabel}` : ''}
             </span>
           </div>
@@ -1655,6 +1767,12 @@ export default function App() {
             spreadPips={liveSpread}
             freshness={freshness}
             slip={slipStatus}
+          />
+          <FillLogPanel
+            closed={stats.closed}
+            boardSource={boardSource}
+            boardSpreadPips={liveSpread ?? 0.2}
+            refreshKey={fillLogTick}
           />
           <LearnPanel
             brain={brain}

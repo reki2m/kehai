@@ -11,7 +11,8 @@
     "test": "vitest run",
     "test:watch": "vitest",
     "fetch:live": "node scripts/fetch_live.mjs",
-    "fetch:news": "node scripts/fetch_news.mjs"
+    "fetch:news": "node scripts/fetch_news.mjs",
+    "report:daily": "npx --yes tsx scripts/daily_cost_report.ts"
   },
   "dependencies": {
     "@microsoft/signalr": "^8.0.29",

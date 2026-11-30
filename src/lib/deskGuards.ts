@@ -3,7 +3,8 @@
  */
 
 import type { CalendarEvent } from './newsFeed'
-import { newsBlackout, BROKER_SPREAD_PIPS } from './filters'
+import { newsBlackout } from './filters'
+import { resolveBrokerBoard } from './brokerBoard'
 
 /** Minutes around high-importance calendar events to block new entries. */
 const CAL_PAD_MIN = 30
@@ -69,8 +70,8 @@ export function spreadBlocksEntry(_spreadPips: number | null): boolean {
 }
 
 /**
- * Bid/ask for display + cost: always GMO想定 0.2p around mid.
- * Free BBO (biquote) is not the broker board — ignore for desk spread.
+ * Desk bid/ask. Free BBO args ignored — use resolveBrokerBoard + broker tick
+ * when a real board feed is available.
  */
 export function displayBidAsk(
   mid: number,
@@ -78,12 +79,12 @@ export function displayBidAsk(
   _liveBid?: number | null,
   _liveAsk?: number | null,
 ): { bid: number; ask: number; spreadPips: number; fromLive: boolean } {
-  const half = (BROKER_SPREAD_PIPS * pip) / 2
+  const q = resolveBrokerBoard({ mid, pip })
   return {
-    bid: mid - half,
-    ask: mid + half,
-    spreadPips: BROKER_SPREAD_PIPS,
-    fromLive: false,
+    bid: q.bid,
+    ask: q.ask,
+    spreadPips: q.spreadPips,
+    fromLive: q.source === 'broker',
   }
 }
 
