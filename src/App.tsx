@@ -671,30 +671,46 @@ export default function App() {
 
   useEffect(() => {
     let cancelled = false
-    async function loadNews() {
-      setNewsLoading(true)
-      setNewsError(null)
+    async function loadCalendar(initial = false) {
+      if (initial) {
+        setNewsLoading(true)
+        setNewsError(null)
+      }
       try {
-        const [cal, head] = await Promise.all([
-          fetchCalendarEvents(),
-          fetchHeadlines().catch(() => [] as Headline[]),
-        ])
+        const cal = await fetchCalendarEvents()
         if (cancelled) return
         setEvents(cal)
-        setHeadlines(head)
       } catch (e) {
         if (cancelled) return
         setNewsError(e instanceof Error ? e.message : 'ニュース取得失敗')
       } finally {
-        if (!cancelled) setNewsLoading(false)
+        if (!cancelled && initial) setNewsLoading(false)
       }
     }
-    void loadNews()
+    async function loadHeadlines() {
+      try {
+        const head = await fetchHeadlines()
+        if (cancelled) return
+        setHeadlines(head)
+        setNewsError(null)
+      } catch (e) {
+        if (cancelled) return
+        // Keep last headlines; surface error only when empty.
+        setNewsError((prev) =>
+          prev ?? (e instanceof Error ? e.message : 'ヘッドライン取得失敗'),
+        )
+      }
+    }
+    void loadCalendar(true)
+    void loadHeadlines()
+    // Latest news rail: refresh every 5s.
+    const headId = window.setInterval(() => void loadHeadlines(), 5_000)
     // Calendar actuals / speeches: poll ~45s (CI live-data is ~1m).
-    const id = window.setInterval(() => void loadNews(), 45_000)
+    const calId = window.setInterval(() => void loadCalendar(false), 45_000)
     return () => {
       cancelled = true
-      window.clearInterval(id)
+      window.clearInterval(headId)
+      window.clearInterval(calId)
     }
   }, [])
 
