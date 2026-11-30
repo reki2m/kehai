@@ -72,8 +72,8 @@ export function RulesPanel() {
         <li>
           <strong>関連チャート</strong>
           <span>
-            原油・日経・ダウ・VIX・DXY・米10年・金はティッカー常時監視·
-            チャートは関連時のみ（Peak待機ボードを覆わない）
+            レート右に常時ミニチャート（関連銘柄を強調）·
+            Peak下はティック一覧のみ（ボードを覆わない）
           </span>
         </li>
         <li>
