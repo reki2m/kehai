@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-/** Fetch FF calendar + Investing JP RSS into public/live for GitHub Pages. */
+/** Fetch FF calendar + Reuters(Google News) + Investing JP RSS into public/live. */
 import { mkdirSync, writeFileSync } from 'node:fs'
 import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
@@ -15,6 +15,9 @@ const TIER5_RE =
   /Non-Farm|NFP|Nonfarm|Interest Rate Decision|FOMC|Fed Rate|BoJ|BOJ Policy|Core PCE|CPI|GDP|Employment Change|Unemployment Rate|Powell|黒田|植田/i
 const TIER4_RE =
   /Retail Sales|PPI|PMI|ISM|Durable Goods|Industrial Production|Consumer Confidence|JOLTS|Average Hourly|Building Permits|Housing Starts|Trade Balance|Flash GDP|Prelim GDP/i
+
+const REUTERS_GNEWS_URL =
+  'https://news.google.com/rss/search?q=when:24h+site:reuters.com&ceid=US:en&hl=en-US&gl=US'
 
 function impactToImportance(impact, title, kind) {
   const speech = kind === 'speech' || SPEECH_RE.test(title)
@@ -48,6 +51,53 @@ function decode(s) {
     .replace(/&gt;/g, '>')
     .replace(/&quot;/g, '"')
     .replace(/&#39;/g, "'")
+}
+
+function cleanTitle(title, source) {
+  let t = title.trim()
+  if (source === 'Reuters') {
+    t = t.replace(/\s*[-–—]\s*Reuters\s*$/i, '').trim()
+  }
+  return t
+}
+
+function parseRss(xml, source, limit) {
+  const items = [...xml.matchAll(/<item>([\s\S]*?)<\/item>/g)].slice(0, limit)
+  const out = []
+  for (const m of items) {
+    const block = m[1]
+    const raw = decode(pick(block, 'title'))
+    const title = cleanTitle(raw, source)
+    const link = pick(block, 'link')
+    const pub = pick(block, 'pubDate')
+    const t = Date.parse(pub)
+    if (!title) continue
+    const time = Number.isFinite(t) ? Math.floor(t / 1000) : fetchedAt
+    out.push({
+      id: `${source}-${time}-${title.slice(0, 40)}`,
+      time,
+      title: source === 'Reuters' ? `Reuters · ${title}` : title,
+      link: link || undefined,
+      kind: 'headline',
+      source,
+    })
+  }
+  return out
+}
+
+function mergeHeadlines(groups) {
+  const seen = new Set()
+  const out = []
+  for (const group of groups) {
+    for (const h of group) {
+      const key = h.title.replace(/^Reuters · /, '').toLowerCase()
+      if (seen.has(key)) continue
+      seen.add(key)
+      out.push(h)
+    }
+  }
+  out.sort((a, b) => b.time - a.time)
+  return out.slice(0, 28)
 }
 
 const fetchedAt = Math.floor(Date.now() / 1000)
@@ -87,33 +137,33 @@ for (const r of rows) {
 }
 events.sort((a, b) => a.time - b.time || b.importance - a.importance)
 
-let headlines = []
+let reuters = []
+try {
+  const rssRes = await fetch(REUTERS_GNEWS_URL, {
+    headers: { 'User-Agent': 'Mozilla/5.0 KEHAI-news' },
+  })
+  if (rssRes.ok) {
+    reuters = parseRss(await rssRes.text(), 'Reuters', 16)
+  } else {
+    console.error('reuters gnews status', rssRes.status)
+  }
+} catch (e) {
+  console.error('reuters gnews fail', e.message || e)
+}
+
+let investing = []
 try {
   const rssRes = await fetch('https://jp.investing.com/rss/news_1.rss', {
     headers: { 'User-Agent': 'Mozilla/5.0 KEHAI-news' },
   })
   if (rssRes.ok) {
-    const xml = await rssRes.text()
-    const items = [...xml.matchAll(/<item>([\s\S]*?)<\/item>/g)].slice(0, 20)
-    for (const m of items) {
-      const block = m[1]
-      const title = decode(pick(block, 'title'))
-      const link = pick(block, 'link')
-      const pub = pick(block, 'pubDate')
-      const t = Date.parse(pub)
-      if (!title) continue
-      headlines.push({
-        id: `${Number.isFinite(t) ? Math.floor(t / 1000) : fetchedAt}-${title.slice(0, 40)}`,
-        time: Number.isFinite(t) ? Math.floor(t / 1000) : fetchedAt,
-        title,
-        link: link || undefined,
-        kind: 'headline',
-      })
-    }
+    investing = parseRss(await rssRes.text(), 'Investing', 16)
   }
 } catch (e) {
-  console.error('headlines fail', e.message || e)
+  console.error('investing fail', e.message || e)
 }
+
+const headlines = mergeHeadlines([reuters, investing])
 
 writeFileSync(
   join(OUT, 'calendar.json'),
@@ -126,5 +176,7 @@ writeFileSync(
 console.log('news ok', {
   events: events.length,
   headlines: headlines.length,
+  reuters: reuters.length,
+  investing: investing.length,
   fetchedAt,
 })

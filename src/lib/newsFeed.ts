@@ -25,6 +25,8 @@ export interface Headline {
   title: string
   link?: string
   kind: 'headline'
+  /** Optional origin label, e.g. Reuters / Investing. */
+  source?: string
 }
 
 const SPEECH_RE =
@@ -132,7 +134,62 @@ export function eventsDueSoon(
   )
 }
 
-/** Investing.com 日本語・外為ニュース (RSS) / CI snapshot. */
+/** Google News RSS of Reuters (free proxy for retired reuters.com feeds). */
+const REUTERS_GNEWS =
+  'when:24h+site:reuters.com&ceid=US:en&hl=en-US&gl=US'
+
+function cleanHeadlineTitle(title: string, source?: string): string {
+  let t = title.trim()
+  if (source === 'Reuters') {
+    t = t.replace(/\s*[-–—]\s*Reuters\s*$/i, '').trim()
+  }
+  return t
+}
+
+function parseRssItems(
+  xml: string,
+  source: string,
+  limit: number,
+): Headline[] {
+  const items = [...xml.matchAll(/<item>([\s\S]*?)<\/item>/g)].slice(0, limit)
+  const out: Headline[] = []
+  for (const m of items) {
+    const block = m[1]!
+    const rawTitle = decode(pick(block, 'title'))
+    const title = cleanHeadlineTitle(rawTitle, source)
+    const link = pick(block, 'link')
+    const pub = pick(block, 'pubDate')
+    const t = Date.parse(pub)
+    if (!title) continue
+    const time = Number.isFinite(t) ? Math.floor(t / 1000) : Date.now() / 1000
+    out.push({
+      id: `${source}-${time}-${title.slice(0, 40)}`,
+      time,
+      title: source === 'Reuters' ? `Reuters · ${title}` : title,
+      link: link || undefined,
+      kind: 'headline',
+      source,
+    })
+  }
+  return out
+}
+
+function mergeHeadlines(groups: Headline[][]): Headline[] {
+  const seen = new Set<string>()
+  const out: Headline[] = []
+  for (const group of groups) {
+    for (const h of group) {
+      const key = h.title.replace(/^Reuters · /, '').toLowerCase()
+      if (seen.has(key)) continue
+      seen.add(key)
+      out.push(h)
+    }
+  }
+  out.sort((a, b) => b.time - a.time)
+  return out.slice(0, 28)
+}
+
+/** Reuters (via Google News) + Investing JP RSS / CI snapshot. */
 export async function fetchHeadlines(): Promise<Headline[]> {
   if (!import.meta.env.DEV) {
     const res = await fetch(liveNewsUrl('headlines'))
@@ -140,27 +197,23 @@ export async function fetchHeadlines(): Promise<Headline[]> {
     const data = (await res.json()) as { headlines?: Headline[] }
     return data.headlines ?? []
   }
-  const res = await fetch(apiUrl('/api/investing-jp/rss/news_1.rss'))
-  if (!res.ok) throw new Error(`rss ${res.status}`)
-  const xml = await res.text()
-  const items = [...xml.matchAll(/<item>([\s\S]*?)<\/item>/g)].slice(0, 20)
-  const out: Headline[] = []
-  for (const m of items) {
-    const block = m[1]
-    const title = decode(pick(block, 'title'))
-    const link = pick(block, 'link')
-    const pub = pick(block, 'pubDate')
-    const t = Date.parse(pub)
-    if (!title) continue
-    out.push({
-      id: `${t}-${title.slice(0, 40)}`,
-      time: Number.isFinite(t) ? Math.floor(t / 1000) : Date.now() / 1000,
-      title,
-      link: link || undefined,
-      kind: 'headline',
-    })
-  }
-  return out
+  const [reuters, investing] = await Promise.all([
+    fetch(apiUrl(`/api/gnews/rss/search?q=${REUTERS_GNEWS}`))
+      .then(async (res) => {
+        if (!res.ok) return [] as Headline[]
+        return parseRssItems(await res.text(), 'Reuters', 16)
+      })
+      .catch(() => [] as Headline[]),
+    fetch(apiUrl('/api/investing-jp/rss/news_1.rss'))
+      .then(async (res) => {
+        if (!res.ok) return [] as Headline[]
+        return parseRssItems(await res.text(), 'Investing', 16)
+      })
+      .catch(() => [] as Headline[]),
+  ])
+  const merged = mergeHeadlines([reuters, investing])
+  if (!merged.length) throw new Error('rss empty')
+  return merged
 }
 
 function pick(block: string, tag: string): string {

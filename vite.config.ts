@@ -37,6 +37,12 @@ export default defineConfig({
         changeOrigin: true,
         rewrite: (path) => path.replace(/^\/api\/investing-jp/, ''),
       },
+      // Google News RSS (Reuters via site:reuters.com)
+      '/api/gnews': {
+        target: 'https://news.google.com',
+        changeOrigin: true,
+        rewrite: (path) => path.replace(/^\/api\/gnews/, ''),
+      },
     },
   },
 })

@@ -42,14 +42,16 @@ export function SpeechMarquee({ events, headlines, nowMs }: Props) {
 
     if (speeches.length) return speeches
 
-    return headlines
-      .filter((h) => h.time * 1000 >= nowMs - 3 * 3600_000)
-      .slice(0, 3)
-      .map((h) => ({
-        id: h.id,
-        text: h.title,
-        importance: 2 as const,
-      }))
+    const fresh = headlines.filter(
+      (h) => h.time * 1000 >= nowMs - 6 * 3600_000,
+    )
+    const reuters = fresh.filter((h) => h.source === 'Reuters').slice(0, 4)
+    const pick = (reuters.length ? reuters : fresh).slice(0, 4)
+    return pick.map((h) => ({
+      id: h.id,
+      text: h.title,
+      importance: (h.source === 'Reuters' ? 4 : 2) as 2 | 4,
+    }))
   }, [events, headlines, nowMs])
 
   if (!items.length) {
