@@ -237,11 +237,14 @@
     minmax(12rem, 15.5rem)
     minmax(16rem, 1.15fr)
     minmax(12rem, 0.85fr);
+  grid-template-rows: minmax(0, 1fr);
   align-items: stretch;
   gap: 0.4rem;
   padding: 0.14rem 0.75rem 0.2rem;
   width: 100%;
   max-width: 100%;
+  /* Fixed band so peak/aux get a real height budget and can scroll. */
+  height: 11.5rem;
   max-height: 11.5rem;
   overflow: hidden;
   box-sizing: border-box;
@@ -252,7 +255,9 @@
   flex-direction: column;
   gap: 0.1rem;
   min-width: 0;
-  overflow: hidden;
+  min-height: 0;
+  overflow: auto;
+  overscroll-behavior: contain;
 }
 
 .desk-strip-picks {
@@ -260,23 +265,30 @@
   flex-direction: column;
   min-width: 0;
   min-height: 0;
-  overflow: hidden;
+  overflow: auto;
+  overscroll-behavior: contain;
 }
 
 .desk-strip-peak,
 .desk-strip-aux {
   min-width: 0;
   min-height: 0;
-  overflow: auto;
+  height: 100%;
+  max-height: 100%;
+  overflow-x: hidden;
+  overflow-y: auto;
   overscroll-behavior: contain;
+  -webkit-overflow-scrolling: touch;
   border: 1px solid var(--line);
   background: rgba(6, 16, 20, 0.72);
   padding: 0.2rem 0.3rem 0.25rem;
+  box-sizing: border-box;
 }
 
 .desk-strip-peak .simple-board {
   height: auto;
   max-height: none;
+  overflow: visible;
   gap: 0.35rem;
 }
 
@@ -296,13 +308,17 @@
 }
 
 .desk-strip-peak .simple-board-body {
-  max-height: 4.8rem;
+  max-height: none;
+  overflow: visible;
+  flex: 0 0 auto;
 }
 
 .desk-strip-aux {
-  display: flex;
-  flex-direction: column;
-  gap: 0.35rem;
+  display: block;
+}
+
+.desk-strip-aux > * + * {
+  margin-top: 0.35rem;
 }
 
 .desk-strip-pair {
@@ -619,13 +635,16 @@
 @media (max-width: 1100px) {
   .desk-strip {
     grid-template-columns: minmax(7.5rem, 8.5rem) minmax(0, 1fr);
+    height: auto;
     max-height: none;
     overflow: visible;
+    grid-template-rows: none;
   }
 
   .desk-strip-peak,
   .desk-strip-aux {
     grid-column: 1 / -1;
+    height: 10rem;
     max-height: 10rem;
   }
 }
