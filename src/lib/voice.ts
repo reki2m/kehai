@@ -589,10 +589,8 @@ export function speakRate(
   void _action
   const mid =
     (quote ? midTextFromBidAsk(quote.bid, quote.ask, price) : null) ?? price
-  // Speak mid only — not raw 売値/買値.
-  const rates = `中央値 ${mid}`
-  // One short line per clause so Chrome finishes each piece (was cutting at「分前から」).
-  const lines = [`${pairLabel}。${rates}。`]
+  // Mid only, plain number — no「中央値」prefix.
+  const lines = [`${pairLabel}。${mid}円。`]
   if (change?.pips1m != null && Number.isFinite(change.pips1m)) {
     lines.push(`${formatPipsChange(change.pips1m, '直近1分')}。`)
   }
