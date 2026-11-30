@@ -5,7 +5,15 @@ import { getPair, type PairId } from './pairs'
  * Context drivers for USD/JPY pressure (watch-only — not trade targets).
  * Charts for these appear only while short-horizon related to USDJPY.
  */
-export const IMPACT_DRIVERS: PairId[] = ['USOIL', 'NIKKEI', 'DOW', 'VIX']
+export const IMPACT_DRIVERS: PairId[] = [
+  'USOIL',
+  'NIKKEI',
+  'DOW',
+  'VIX',
+  'DXY',
+  'US10Y',
+  'XAU',
+]
 
 /**
  * Sign convention: positive beta = driver ↑ → USDJPY ↑.
@@ -48,6 +56,21 @@ export const USDJPY_BETA: Record<
     beta: -1,
     weight: 1,
     why: 'VIX上昇＝リスクオフ → 円買い・ドル円↓',
+  },
+  DXY: {
+    beta: 1,
+    weight: 1,
+    why: 'DXY上昇＝ドル全面高 → ドル円↑',
+  },
+  US10Y: {
+    beta: 0.85,
+    weight: 0.9,
+    why: '米10年利回り上昇＝金利差ドル優位 → ドル円↑',
+  },
+  XAU: {
+    beta: -0.55,
+    weight: 0.65,
+    why: '金高＝ドル安／リスク回避寄り → ドル円↓圧力',
   },
 }
 
@@ -101,6 +124,9 @@ const SCALE: Partial<Record<PairId, number>> = {
   NIKKEI: 0.6,
   DOW: 0.5,
   VIX: 4,
+  DXY: 0.25,
+  US10Y: 1.2,
+  XAU: 0.6,
 }
 
 /**

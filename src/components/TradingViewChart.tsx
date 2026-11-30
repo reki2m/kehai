@@ -17,6 +17,9 @@ export const TV_SYMBOLS: Record<PairId, string> = {
   NIKKEI: 'OANDA:JP225USD',
   DOW: 'TVC:DJI',
   VIX: 'TVC:VIX',
+  DXY: 'TVC:DXY',
+  US10Y: 'TVC:US10Y',
+  XAU: 'TVC:GOLD',
 }
 
 const TV_INTERVAL: Record<Timeframe, string> = {
