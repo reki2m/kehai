@@ -32,7 +32,9 @@ export const YAHOO_SYMBOLS: Record<PairId, string> = {
   USOIL: 'CL=F',
   NIKKEI: 'NIY=F',
   DOW: 'YM=F',
-  NASDAQ: 'NQ=F',
+  /** Cash Nasdaq-100 — world equity index, not CFD/futures. */
+  NASDAQ: '^NDX',
+  /** Philadelphia Semiconductor Index. */
   SOX: '^SOX',
   VIX: '^VIX',
   DXY: 'DX-Y.NYB',
@@ -307,16 +309,28 @@ export async function fetchYahooQuote(
  * 優先: biquote（無料・CORS・bid/ask）→ Twelve → Yahoo → CI Swissquote tick。
  */
 export async function fetchLiveQuote(pairId: PairId): Promise<LiveQuote | null> {
-  const tasks: Promise<LiveQuote | null>[] = [
-    fetchBiquoteQuote(pairId).catch(() => null),
-    fetchTwelvePrice(pairId).catch(() => null),
-    fetchTwelveQuote(pairId).catch(() => null),
-    fetchYahooQuote(pairId).catch(() => null),
-    fetchSnapshotTick(pairId).catch(() => null),
-  ]
+  const equityIndex = pairId === 'NASDAQ' || pairId === 'SOX'
+  const tasks: Promise<LiveQuote | null>[] = equityIndex
+    ? [
+        fetchYahooQuote(pairId).catch(() => null),
+        fetchSnapshotTick(pairId).catch(() => null),
+      ]
+    : [
+        fetchBiquoteQuote(pairId).catch(() => null),
+        fetchTwelvePrice(pairId).catch(() => null),
+        fetchTwelveQuote(pairId).catch(() => null),
+        fetchYahooQuote(pairId).catch(() => null),
+        fetchSnapshotTick(pairId).catch(() => null),
+      ]
   const results = (await Promise.all(tasks)).filter((q): q is LiveQuote => !!q)
   if (!results.length) return null
   results.sort((a, b) => {
+    if (equityIndex) {
+      const aY = a.source.startsWith('Yahoo') ? 1 : 0
+      const bY = b.source.startsWith('Yahoo') ? 1 : 0
+      if (bY !== aY) return bY - aY
+      return b.at - a.at
+    }
     // Prefer biquote when within 3s of the freshest quote
     const freshest = Math.max(...results.map((r) => r.at))
     const aFresh = a.at >= freshest - 3 ? 1 : 0

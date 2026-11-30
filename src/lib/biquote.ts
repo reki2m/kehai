@@ -38,7 +38,7 @@ export const BIQUOTE_SYMBOLS: Partial<Record<PairId, string>> = {
   USOIL: 'USOIL',
   NIKKEI: 'JP225',
   DOW: 'US30',
-  NASDAQ: 'US100',
+  // NASDAQ / SOX → Yahoo equity indices (^NDX / ^SOX), not CFD.
   XAU: 'XAUUSD',
 }
 

@@ -1,6 +1,6 @@
 /**
  * Related-watch live quotes: biquote WS for CFD indices/oil/gold,
- * Yahoo/REST poll for VIX / DXY / US10Y (and as WS fallback).
+ * Yahoo equity/index poll for NASDAQ (^NDX) / SOX (^SOX) / VIX / DXY / US10Y.
  */
 
 import { useEffect, useRef, useState } from 'react'
@@ -10,8 +10,15 @@ import {
   subscribeBiquoteTicksMany,
 } from '../lib/biquote'
 import { CONTEXT_WATCH_IDS } from '../lib/contextWatch'
-import { fetchLiveQuote, type LiveQuote } from '../lib/liveRates'
+import {
+  fetchLiveQuote,
+  fetchYahooQuote,
+  type LiveQuote,
+} from '../lib/liveRates'
 import type { PairId } from '../lib/pairs'
+
+/** World equity indices — always Yahoo cash symbols, never CFD. */
+const YAHOO_EQUITY_IDS: PairId[] = ['NASDAQ', 'SOX']
 
 export interface ContextQuote extends LiveQuote {
   /** True while recent biquote WS ticks are flowing. */
@@ -51,8 +58,13 @@ export function useContextQuotes(): Partial<Record<PairId, ContextQuote>> {
 
   useEffect(() => {
     let cancelled = false
-    const streamIds = CONTEXT_WATCH_IDS.filter((id) => BIQUOTE_SYMBOLS[id])
-    const restIds = CONTEXT_WATCH_IDS.filter((id) => !BIQUOTE_SYMBOLS[id])
+    const equitySet = new Set<PairId>(YAHOO_EQUITY_IDS)
+    const streamIds = CONTEXT_WATCH_IDS.filter(
+      (id) => BIQUOTE_SYMBOLS[id] && !equitySet.has(id),
+    )
+    const restIds = CONTEXT_WATCH_IDS.filter(
+      (id) => !BIQUOTE_SYMBOLS[id] || equitySet.has(id),
+    )
 
     function put(id: PairId, q: ContextQuote) {
       if (cancelled) return
@@ -114,10 +126,22 @@ export function useContextQuotes(): Partial<Record<PairId, ContextQuote>> {
           const lastOk = restAtRef.current[id] ?? 0
           if (lastOk && now - lastOk < REST_STALE_SEC * 1000) continue
           try {
-            const q = await fetchLiveQuote(id)
+            // Nasdaq / SOX: Yahoo cash index first (世界の株価).
+            const q = equitySet.has(id)
+              ? (await fetchYahooQuote(id).catch(() => null)) ??
+                (await fetchLiveQuote(id).catch(() => null))
+              : await fetchLiveQuote(id)
             if (!q || cancelled) continue
             restAtRef.current[id] = Date.now()
-            put(id, { ...q, streaming: false })
+            put(id, {
+              ...q,
+              streaming: false,
+              source: equitySet.has(id)
+                ? q.source.startsWith('Yahoo')
+                  ? q.source
+                  : `Yahoo株価 · ${q.source}`
+                : q.source,
+            })
           } catch {
             /* keep last */
           }
