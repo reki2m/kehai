@@ -14,6 +14,7 @@ export interface ClosedTrade {
   side: TradeSide
   expectedEntry: number
   actualEntry?: number
+  actualExit?: number
   /** Adverse slip in pips (actual worse than expected). */
   slipPips: number
   pnlPips: number
@@ -121,6 +122,7 @@ export function closeTradeWithSlip(
     pnlPips: number
     slipPips: number
     actualEntry?: number
+    actualExit?: number
   },
 ): SessionStatsState {
   if (!state.open) return state
@@ -133,6 +135,7 @@ export function closeTradeWithSlip(
     side: o.side,
     expectedEntry: o.expectedEntry,
     actualEntry: input.actualEntry,
+    actualExit: input.actualExit,
     slipPips: Math.max(0, input.slipPips),
     pnlPips: input.pnlPips,
     exit: input.exit,
@@ -253,4 +256,70 @@ export function isDailyLossHalted(
   capPips: number,
 ): boolean {
   return todayNetPips(state) <= -Math.abs(capPips)
+}
+
+export interface WeekRollup {
+  trades: number
+  wins: number
+  winRate: number
+  netPips: number
+  avgSlip: number
+}
+
+function rollupTrades(list: ClosedTrade[]): WeekRollup {
+  const trades = list.length
+  const wins = list.filter((t) => t.pnlPips > 0).length
+  const netPips =
+    Math.round(list.reduce((s, t) => s + t.pnlPips, 0) * 10) / 10
+  const avgSlip = trades
+    ? Math.round(
+        (list.reduce((s, t) => s + t.slipPips, 0) / trades) * 100,
+      ) / 100
+    : 0
+  return {
+    trades,
+    wins,
+    winRate: trades ? Math.round((wins / trades) * 1000) / 10 : 0,
+    netPips,
+    avgSlip,
+  }
+}
+
+/** This calendar week vs prior week (rolling 7d windows, JST wall clock). */
+export function weekCompare(
+  state: SessionStatsState,
+  asOfMs = Date.now(),
+): { thisWeek: WeekRollup; prevWeek: WeekRollup } {
+  const week = 7 * 86_400_000
+  const thisWeek = rollupTrades(
+    state.closed.filter((t) => t.closedAt >= asOfMs - week),
+  )
+  const prevWeek = rollupTrades(
+    state.closed.filter(
+      (t) => t.closedAt >= asOfMs - 2 * week && t.closedAt < asOfMs - week,
+    ),
+  )
+  return { thisWeek, prevWeek }
+}
+
+export function exportStatsCsv(state: SessionStatsState): string {
+  const header =
+    'id,openedAt,closedAt,session,side,expectedEntry,actualEntry,actualExit,slipPips,pnlPips,exit,pairId'
+  const rows = state.closed.map((t) =>
+    [
+      t.id,
+      new Date(t.openedAt).toISOString(),
+      new Date(t.closedAt).toISOString(),
+      t.session,
+      t.side,
+      t.expectedEntry,
+      t.actualEntry ?? '',
+      t.actualExit ?? '',
+      t.slipPips,
+      t.pnlPips,
+      t.exit,
+      t.pairId,
+    ].join(','),
+  )
+  return [header, ...rows].join('\n')
 }

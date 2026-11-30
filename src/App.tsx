@@ -7,6 +7,7 @@ import { ContextCharts } from './components/ContextCharts'
 import { HistPerformancePanel } from './components/HistPerformancePanel'
 import { FusionPanel } from './components/FusionPanel'
 import { LearnPanel } from './components/LearnPanel'
+import { DeskOpsPanel } from './components/DeskOpsPanel'
 import { RulesPanel } from './components/RulesPanel'
 import { SessionStatsPanel } from './components/SessionStatsPanel'
 import { SimpleBoard } from './components/SimpleBoard'
@@ -58,11 +59,13 @@ import {
   cancelOpen,
   clearSessionStats,
   closeTradeWithSlip,
+  exportStatsCsv,
   isDailyLossHalted,
   loadSessionStats,
   openTrade,
   todayNetPips,
   toggleSessionDisabled,
+  weekCompare,
   type SessionStatsState,
 } from './lib/sessionStats'
 import {
@@ -73,7 +76,14 @@ import {
   type ContextWatchState,
 } from './lib/contextWatch'
 import { formatJstNow, toJstParts } from './lib/jstTime'
-import { BROKER_SPREAD_PIPS } from './lib/filters'
+import { MAX_ENTRY_SPREAD_PIPS } from './lib/filters'
+import {
+  displayBidAsk,
+  entryNewsBlock,
+  entrySlipPips,
+  fillPnlPips,
+  spreadBlocksEntry,
+} from './lib/deskGuards'
 import { atr } from './lib/indicators'
 import { evaluateSimple, SIMPLE } from './lib/simpleSignal'
 import {
@@ -168,9 +178,19 @@ export default function App() {
   } | null>(null)
   const [alertIds, setAlertIds] = useState<Set<string>>(() => new Set())
   const [stats, setStats] = useState<SessionStatsState>(() => loadSessionStats())
-  const [statsRange, setStatsRange] = useState<14 | 0>(14)
-  const [slipInput, setSlipInput] = useState('0.2')
+  const [statsRange, setStatsRange] = useState<7 | 14 | 0>(7)
+  const [slipInput, setSlipInput] = useState(() => {
+    try {
+      return localStorage.getItem('kehai-default-slip') ?? '0.2'
+    } catch {
+      return '0.2'
+    }
+  })
+  const [actualEntryInput, setActualEntryInput] = useState('')
+  const [actualExitInput, setActualExitInput] = useState('')
   const [otherPnl, setOtherPnl] = useState('')
+  const [liveBid, setLiveBid] = useState<number | null>(null)
+  const [liveAsk, setLiveAsk] = useState<number | null>(null)
   const [book, setBook] = useState<BookScanResult | null>(null)
   const [bookLoading, setBookLoading] = useState(false)
   const lastSpokenBar = useRef<number | null>(null)
@@ -395,13 +415,15 @@ export default function App() {
       if (cancelled) return
       const px = q.price
       setLivePrice(px)
+      if (q.bid != null && Number.isFinite(q.bid)) setLiveBid(q.bid)
+      if (q.ask != null && Number.isFinite(q.ask)) setLiveAsk(q.ask)
       // Hidden tab: keep mid for board, but don't mutate candle geometry.
       if (document.visibilityState === 'hidden') {
         pendingTickRef.current = px
         setLiveError(null)
         return
       }
-      // Chart: coalesce WS spam. Board bid/ask = mid ± fixed 0.2p.
+      // Chart: coalesce WS spam. Board uses live BBO when present.
       pendingTickRef.current = px
       if (tickFlushTimer.current == null) {
         tickFlushTimer.current = window.setTimeout(flushTickToChart, 500)
@@ -608,16 +630,21 @@ export default function App() {
     brain.policy.dailyLossCapPips,
   )
   const dayNet = todayNetPips(stats)
-  const canMarkEntry =
-    !inPosition &&
-    !dailyHalted &&
-    !brain.policy.paused &&
-    !!entryAction &&
-    !!entrySession
+  const weekRoll = useMemo(() => weekCompare(stats), [stats.closed.length])
+  const newsBlockLabel = entryNewsBlock(events)
+  const shockFrozen = shockReport != null
   const beTrigger = brain.policy.beTriggerPips
   const beLock = brain.policy.beLockPips
   const autoExitKey = useRef<string | null>(null)
   const beArmedRef = useRef(false)
+
+  useEffect(() => {
+    try {
+      localStorage.setItem('kehai-default-slip', slipInput)
+    } catch {
+      /* ignore */
+    }
+  }, [slipInput])
 
   // Tip ticks must not rebuild markers — only when a new bar opens
   const lastCandleTime = candles[candles.length - 1]?.time ?? 0
@@ -805,8 +832,59 @@ export default function App() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [lastCandleTime])
 
+  const first = candles[0]
+  const last = candles[candles.length - 1]
+  const change = last && first ? last.close - first.close : 0
+  const changePct = last && first ? (change / first.close) * 100 : 0
+  const mid =
+    livePrice != null && Number.isFinite(livePrice)
+      ? livePrice
+      : last
+        ? last.close
+        : NaN
+  const bbo = Number.isFinite(mid)
+    ? displayBidAsk(mid, pair.pip, liveBid, liveAsk)
+    : null
+  const bidNum = bbo?.bid ?? NaN
+  const askNum = bbo?.ask ?? NaN
+  const liveSpread = bbo?.spreadPips ?? null
+  const spreadWide = spreadBlocksEntry(liveSpread)
+  const bid = Number.isFinite(bidNum) ? bidNum.toFixed(pair.digits) : '—'
+  const ask = Number.isFinite(askNum) ? askNum.toFixed(pair.digits) : '—'
+  const midText = Number.isFinite(mid) ? mid.toFixed(pair.digits) : '—'
+
+  const entryBlockReason = (() => {
+    if (inPosition) return '建玉中'
+    if (dailyHalted) return `日次ロス上限（本日${dayNet}p）`
+    if (brain.policy.paused)
+      return brain.policy.pauseReason ?? '学習休場中'
+    if (shockFrozen) return '急変凍結中'
+    if (newsBlockLabel) return `ニュース回避（${newsBlockLabel}）`
+    if (spreadWide)
+      return `スプレッド拡大 ${liveSpread?.toFixed(2)}p > ${MAX_ENTRY_SPREAD_PIPS}`
+    if (!entryAction || !entrySession) return null
+    return null
+  })()
+  const canMarkEntry =
+    !inPosition &&
+    !dailyHalted &&
+    !brain.policy.paused &&
+    !shockFrozen &&
+    !newsBlockLabel &&
+    !spreadWide &&
+    !!entryAction &&
+    !!entrySession
+
   const signal = useMemo(() => {
-    if (brain.policy.paused && !inPosition) {
+    if (inPosition) {
+      return {
+        ...raw,
+        action: 'WAIT' as const,
+        label: 'WAIT',
+        reason: '建玉中 · 新規サイン無視',
+      }
+    }
+    if (brain.policy.paused) {
       return {
         ...raw,
         action: 'WAIT' as const,
@@ -814,7 +892,7 @@ export default function App() {
         reason: brain.policy.pauseReason ?? '自立トレーダー休場中',
       }
     }
-    if (dailyHalted && !inPosition) {
+    if (dailyHalted) {
       return {
         ...raw,
         action: 'WAIT' as const,
@@ -822,20 +900,48 @@ export default function App() {
         reason: `日次ロス上限 · 本日${dayNet}p · 新規停止`,
       }
     }
-    if (!inPosition) return raw
-    return {
-      ...raw,
-      action: 'WAIT' as const,
-      label: 'WAIT',
-      reason: '建玉中 · 新規サイン無視',
+    if (shockFrozen) {
+      return {
+        ...raw,
+        action: 'WAIT' as const,
+        label: 'WAIT',
+        reason: '急変凍結 · 新規見送り',
+      }
     }
-  }, [raw, inPosition, dailyHalted, dayNet, brain.policy])
+    if (newsBlockLabel) {
+      return {
+        ...raw,
+        action: 'WAIT' as const,
+        label: 'WAIT',
+        reason: `ニュース回避（${newsBlockLabel}）`,
+      }
+    }
+    if (spreadWide) {
+      return {
+        ...raw,
+        action: 'WAIT' as const,
+        label: 'WAIT',
+        reason: `スプレッド拡大 ${liveSpread?.toFixed(2) ?? '?'}p`,
+      }
+    }
+    return raw
+  }, [
+    raw,
+    inPosition,
+    dailyHalted,
+    dayNet,
+    brain.policy,
+    shockFrozen,
+    newsBlockLabel,
+    spreadWide,
+    liveSpread,
+  ])
 
   function handleEntry() {
     const side = entryAction
     const session = entrySession
     if (!side || !session) return
-    if (dailyHalted || brain.policy.paused) return
+    if (!canMarkEntry) return
     // BUY pays ask, SELL hits bid
     const expected = side === 'BUY' ? askNum : bidNum
     if (!Number.isFinite(expected)) return
@@ -853,21 +959,38 @@ export default function App() {
         tpPips: tp,
       }),
     )
+    setActualEntryInput('')
+    setActualExitInput('')
     stickyOfferRef.current = null
     bumpSticky((n) => n + 1)
   }
 
   function handleClose(kind: 'TP' | 'SL' | 'OTHER') {
-    const slip = Math.max(0, Number(slipInput) || 0)
-    const openSl = Math.min(
-      stats.open?.slPips ?? SIMPLE.slPips,
-      SIMPLE.maxLossPips,
-    )
-    const openTp = stats.open?.tpPips ?? SIMPLE.tpPips
+    const o = stats.open
+    if (!o) return
+    const openSl = Math.min(o.slPips ?? SIMPLE.slPips, SIMPLE.maxLossPips)
+    const openTp = o.tpPips ?? SIMPLE.tpPips
+    const actualEntry = Number(actualEntryInput)
+    const actualExit = Number(actualExitInput)
+    const hasEntry = Number.isFinite(actualEntry)
+    const hasExit = Number.isFinite(actualExit)
+
+    let slip = Math.max(0, Number(slipInput) || 0)
+    if (hasEntry) {
+      slip = entrySlipPips(o.side, o.expectedEntry, actualEntry, pair.pip)
+      setSlipInput(String(slip))
+    }
+
     let exit: 'TP' | 'SL' | 'OTHER' = kind
     let pnl =
       kind === 'TP' ? openTp : kind === 'SL' ? -openSl : Number(otherPnl)
-    if (kind === 'OTHER' && !Number.isFinite(pnl)) return
+
+    if (kind === 'OTHER' && hasEntry && hasExit) {
+      pnl = fillPnlPips(o.side, actualEntry, actualExit, pair.pip)
+    } else if (kind === 'OTHER' && !Number.isFinite(pnl)) {
+      return
+    }
+
     // Hard floor: never book worse than −maxLoss (blocks −96p "その他")
     if (kind === 'OTHER' && pnl <= -openSl) {
       exit = 'SL'
@@ -877,40 +1000,30 @@ export default function App() {
       pnl = openTp
     }
     // Adverse slip reduces net for winners / worsens losers slightly on entry
-    if (exit === 'TP') pnl = Math.max(0, pnl - slip)
-    if (exit === 'SL') pnl = Math.max(-SIMPLE.maxLossPips - slip, pnl - slip)
+    if (!(hasEntry && hasExit && kind === 'OTHER')) {
+      if (exit === 'TP') pnl = Math.max(0, pnl - slip)
+      if (exit === 'SL') pnl = Math.max(-SIMPLE.maxLossPips - slip, pnl - slip)
+    }
     setStats((s) =>
       closeTradeWithSlip(s, {
         exit,
         pnlPips: Math.round(pnl * 10) / 10,
         slipPips: slip,
+        actualEntry: hasEntry ? actualEntry : undefined,
+        actualExit: hasExit ? actualExit : undefined,
       }),
     )
     setOtherPnl('')
+    setActualEntryInput('')
+    setActualExitInput('')
   }
 
   function handleResetOpen() {
     setStats((s) => cancelOpen(s))
     setOtherPnl('')
+    setActualEntryInput('')
+    setActualExitInput('')
   }
-
-  const first = candles[0]
-  const last = candles[candles.length - 1]
-  const change = last && first ? last.close - first.close : 0
-  const changePct = last && first ? (change / first.close) * 100 : 0
-  const mid =
-    livePrice != null && Number.isFinite(livePrice)
-      ? livePrice
-      : last
-        ? last.close
-        : NaN
-  // Display bid/ask always at fixed broker spread (0.2p) — ignore live BBO width
-  const halfSpread = (BROKER_SPREAD_PIPS * pair.pip) / 2
-  const bidNum = Number.isFinite(mid) ? mid - halfSpread : NaN
-  const askNum = Number.isFinite(mid) ? mid + halfSpread : NaN
-  const bid = Number.isFinite(bidNum) ? bidNum.toFixed(pair.digits) : '—'
-  const ask = Number.isFinite(askNum) ? askNum.toFixed(pair.digits) : '—'
-  const midText = Number.isFinite(mid) ? mid.toFixed(pair.digits) : '—'
 
   /** Live open ±pips vs mark (BUY→bid exit, SELL→ask exit). */
   const openPips = (() => {
@@ -1006,9 +1119,32 @@ export default function App() {
       autoExitKey.current = key
       if (voiceOn) speak(`自動利確 ${tp}ピップス`, { priority: 0 })
       handleClose('TP')
+      return
+    }
+
+    // Max hold (1m bars → ms): force flat like hist sim
+    const maxHold = brain.policy.maxHoldBars || SIMPLE.maxHoldBars
+    const heldMs = Date.now() - o.openedAt
+    if (heldMs >= maxHold * 60_000) {
+      const key = `${o.id}-HOLD`
+      if (autoExitKey.current === key) return
+      autoExitKey.current = key
+      const pnl = Math.max(
+        -sl,
+        Math.min(tp, Math.round(openPips * 10) / 10),
+      )
+      if (voiceOn) speak(`時間切れ決済 ${pnl}ピップス`, { priority: 0 })
+      setStats((s) =>
+        closeTradeWithSlip(s, {
+          exit: 'OTHER',
+          pnlPips: pnl,
+          slipPips: Math.max(0, Number(slipInput) || 0),
+        }),
+      )
+      setOtherPnl('')
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [openPips, stats.open?.id, voiceOn, slipInput])
+  }, [openPips, stats.open?.id, voiceOn, slipInput, lastCandleTime])
 
   // Entry / READY alerts on signal change
   useEffect(() => {
@@ -1635,10 +1771,25 @@ export default function App() {
                 : null
             }
           />
+          <DeskOpsPanel
+            entryBlock={entryBlockReason}
+            spreadPips={liveSpread}
+            fromLiveSpread={!!bbo?.fromLive}
+          />
           <LearnPanel
             brain={brain}
             atrPips={atrPipsLive}
             journal={journal}
+            week={weekRoll}
+            onAddNote={(text) => {
+              setJournal(
+                appendJournal({
+                  at: Date.now(),
+                  kind: 'note',
+                  text,
+                }),
+              )
+            }}
             onReset={() => {
               if (
                 window.confirm(
@@ -1677,8 +1828,23 @@ export default function App() {
                 setStats(clearSessionStats())
               }
             }}
+            onExportCsv={() => {
+              const blob = new Blob([exportStatsCsv(stats)], {
+                type: 'text/csv',
+              })
+              const url = URL.createObjectURL(blob)
+              const a = document.createElement('a')
+              a.href = url
+              a.download = `kehai-session-stats-${new Date().toISOString().slice(0, 10)}.csv`
+              a.click()
+              URL.revokeObjectURL(url)
+            }}
             slipInput={slipInput}
             onSlipInput={setSlipInput}
+            actualEntry={actualEntryInput}
+            onActualEntry={setActualEntryInput}
+            actualExit={actualExitInput}
+            onActualExit={setActualExitInput}
             onClose={handleClose}
             otherPnl={otherPnl}
             onOtherPnl={setOtherPnl}

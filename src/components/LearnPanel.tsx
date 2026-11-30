@@ -4,10 +4,12 @@ import {
   type TraderMode,
 } from '../lib/traderBrain'
 import {
+  exportJournalCsv,
   exportJournalJson,
   type JournalEntry,
 } from '../lib/tradeJournal'
 import { toJstParts } from '../lib/jstTime'
+import type { WeekRollup } from '../lib/sessionStats'
 
 function jstShort(ms: number): string {
   const p = toJstParts(Math.floor(ms / 1000))
@@ -18,27 +20,32 @@ interface Props {
   brain: BrainState
   atrPips: number
   journal?: JournalEntry[]
+  week?: { thisWeek: WeekRollup; prevWeek: WeekRollup }
   onReset?: () => void
   onClearJournal?: () => void
+  onAddNote?: (text: string) => void
 }
 
 const MODE_HINT: Record<TraderMode, string> = {
-  attack: '好調時のみクール短縮 · SLは緩めない',
+  attack: '好調時のみ BE 早め · SLは緩めない',
   normal: 'Peak Drive 基準で学習中',
-  defend: '連敗・低ボラ時は厳選して生存優先',
+  defend: '連敗・低ボラ時は日次キャップ厳格',
   pause: '負けが込んだら休場し、条件を立て直す',
 }
 
-function downloadJournal(entries: JournalEntry[]) {
-  const blob = new Blob([exportJournalJson(entries)], {
-    type: 'application/json',
-  })
+function downloadBlob(content: string, name: string, type: string) {
+  const blob = new Blob([content], { type })
   const url = URL.createObjectURL(blob)
   const a = document.createElement('a')
   a.href = url
-  a.download = `kehai-learn-journal-${new Date().toISOString().slice(0, 10)}.json`
+  a.download = name
   a.click()
   URL.revokeObjectURL(url)
+}
+
+function fmtWeek(w: WeekRollup): string {
+  const sign = w.netPips >= 0 ? '+' : ''
+  return `${sign}${w.netPips}p · ${w.trades}本 · 勝率${w.winRate}% · ズレ${w.avgSlip}p`
 }
 
 /** Self-learning trader status — honest: edge-seeking, not guaranteed wins. */
@@ -46,11 +53,13 @@ export function LearnPanel({
   brain,
   atrPips,
   journal = [],
+  week,
   onReset,
   onClearJournal,
+  onAddNote,
 }: Props) {
   const p = brain.policy
-  const recent = [...journal].reverse().slice(0, 12)
+  const recent = [...journal].reverse().slice(0, 16)
 
   return (
     <section className="learn-panel" aria-label="自立学習トレーダー">
@@ -62,6 +71,22 @@ export function LearnPanel({
         Peak シグナルは固定 · 学習は休場・日次上限・BE のリスク制御のみ（常勝ではない）
       </p>
       <p className="learn-lesson">{p.lesson}</p>
+      {week && (
+        <ul className="learn-week" aria-label="週次レビュー">
+          <li>
+            <span>今週</span>
+            <strong className={week.thisWeek.netPips >= 0 ? 'up' : 'down'}>
+              {fmtWeek(week.thisWeek)}
+            </strong>
+          </li>
+          <li>
+            <span>先週</span>
+            <strong className={week.prevWeek.netPips >= 0 ? 'up' : 'down'}>
+              {fmtWeek(week.prevWeek)}
+            </strong>
+          </li>
+        </ul>
+      )}
       <ul className="learn-stats">
         <li>
           <span>直近ネット</span>
@@ -100,7 +125,7 @@ export function LearnPanel({
           自動停止帯:{' '}
           {p.autoDisabledSessions.length
             ? p.autoDisabledSessions.join(' · ')
-            : 'なし'}
+            : 'なし（弱い帯は提案のみ）'}
         </li>
       </ul>
       <p className="learn-hint">{MODE_HINT[p.mode]}</p>
@@ -116,14 +141,52 @@ export function LearnPanel({
           ))}
         </ol>
       )}
+      {onAddNote && (
+        <form
+          className="learn-note"
+          onSubmit={(ev) => {
+            ev.preventDefault()
+            const fd = new FormData(ev.currentTarget)
+            const text = String(fd.get('note') ?? '').trim()
+            if (!text) return
+            onAddNote(text)
+            ev.currentTarget.reset()
+          }}
+        >
+          <input name="note" type="text" placeholder="運用メモを残す" maxLength={200} />
+          <button type="submit" className="learn-reset">
+            メモ
+          </button>
+        </form>
+      )}
       <div className="learn-actions">
         <button
           type="button"
           className="learn-reset"
           disabled={journal.length === 0}
-          onClick={() => downloadJournal(journal)}
+          onClick={() =>
+            downloadBlob(
+              exportJournalJson(journal),
+              `kehai-learn-journal-${new Date().toISOString().slice(0, 10)}.json`,
+              'application/json',
+            )
+          }
         >
-          ジャーナル書き出し
+          JSON書き出し
+        </button>
+        <button
+          type="button"
+          className="learn-reset"
+          disabled={journal.length === 0}
+          onClick={() =>
+            downloadBlob(
+              exportJournalCsv(journal),
+              `kehai-learn-journal-${new Date().toISOString().slice(0, 10)}.csv`,
+              'text/csv',
+            )
+          }
+        >
+          CSV書き出し
         </button>
         {onClearJournal && (
           <button type="button" className="learn-reset" onClick={onClearJournal}>

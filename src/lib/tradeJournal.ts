@@ -78,7 +78,35 @@ export function exportJournalJson(entries: JournalEntry[] = loadJournal()): stri
   )
 }
 
+export function exportJournalCsv(entries: JournalEntry[] = loadJournal()): string {
+  const header = 'id,at,kind,text,mode,rollingNet,atrPips,side,exit,pnlPips,session,pairId'
+  const rows = entries.map((e) => {
+    const t = e.trade
+    return [
+      e.id,
+      new Date(e.at).toISOString(),
+      e.kind,
+      JSON.stringify(e.text),
+      e.mode ?? '',
+      e.rollingNet ?? '',
+      e.atrPips ?? '',
+      t?.side ?? '',
+      t?.exit ?? '',
+      t?.pnlPips ?? '',
+      t?.session ?? '',
+      t?.pairId ?? '',
+    ].join(',')
+  })
+  return [header, ...rows].join('\n')
+}
+
 export function journalTradeLine(t: ClosedTrade): string {
   const sign = t.pnlPips >= 0 ? '+' : ''
-  return `${t.side} ${t.exit} ${sign}${t.pnlPips}p · ${t.session} · ${t.pairId}`
+  const slip =
+    t.slipPips > 0 ? ` · ズレ${t.slipPips}p` : ''
+  const fill =
+    t.actualEntry != null
+      ? ` · 約定${t.actualEntry}${t.actualExit != null ? `→${t.actualExit}` : ''}`
+      : ''
+  return `${t.side} ${t.exit} ${sign}${t.pnlPips}p · ${t.session} · ${t.pairId}${slip}${fill}`
 }
