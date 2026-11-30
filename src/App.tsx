@@ -85,6 +85,13 @@ import {
   saveBrain,
   type BrainState,
 } from './lib/traderBrain'
+import {
+  appendJournal,
+  clearJournal,
+  journalTradeLine,
+  loadJournal,
+  type JournalEntry,
+} from './lib/tradeJournal'
 import { investigateShockCause, type ShockCauseReport } from './lib/shockCause'
 import { ShockDetector } from './lib/shockDetect'
 import {
@@ -517,6 +524,17 @@ export default function App() {
   }, [])
 
   const [brain, setBrain] = useState<BrainState>(() => loadBrain())
+  const [journal, setJournal] = useState<JournalEntry[]>(() => loadJournal())
+  const lastJournaledTradeId = useRef<string | null>(
+    [...loadJournal()]
+      .reverse()
+      .find((e) => e.kind === 'trade' && e.trade)?.trade?.id ?? null,
+  )
+  const lastJournaledBrainVer = useRef<number>(
+    [...loadJournal()].reverse().find((e) => e.kind === 'learn')
+      ? loadBrain().policy.version
+      : 0,
+  )
 
   const atrPipsLive = useMemo(() => {
     if (candles.length < 30) return 0
@@ -631,6 +649,22 @@ export default function App() {
     return simulateHistTrades(candles, histSignals, pair)
   }, [candles, histSignals, pair])
 
+  // Persist each real close into the learning journal (once per trade id).
+  useEffect(() => {
+    const last = stats.closed[stats.closed.length - 1]
+    if (!last || last.id === lastJournaledTradeId.current) return
+    lastJournaledTradeId.current = last.id
+    setJournal(
+      appendJournal({
+        at: last.closedAt,
+        kind: 'trade',
+        text: journalTradeLine(last),
+        trade: last,
+        atrPips: atrPipsLive,
+      }),
+    )
+  }, [stats.closed.length, atrPipsLive])
+
   // Self-learning: retrain Peak policy from outcomes + regime.
   useEffect(() => {
     const daily =
@@ -642,6 +676,35 @@ export default function App() {
       histDailyPips: daily,
     })
     setBrain(next)
+    if (
+      next.policy.version !== lastJournaledBrainVer.current &&
+      next.policy.lesson
+    ) {
+      lastJournaledBrainVer.current = next.policy.version
+      const p = next.policy
+      setJournal(
+        appendJournal({
+          at: p.updatedAt || Date.now(),
+          kind: 'learn',
+          text: `[${modeLabel(p.mode)}] ${p.lesson}`,
+          mode: p.mode,
+          lesson: p.lesson,
+          rollingNet: p.rollingNet,
+          atrPips: atrPipsLive,
+          policy: {
+            adxMin: p.adxMin,
+            adxPrime: p.adxPrime,
+            entryCooldownBars: p.entryCooldownBars,
+            maxHoldBars: p.maxHoldBars,
+            beTriggerPips: p.beTriggerPips,
+            beLockPips: p.beLockPips,
+            dailyLossCapPips: p.dailyLossCapPips,
+            paused: p.paused,
+            autoDisabledSessions: p.autoDisabledSessions,
+          },
+        }),
+      )
+    }
   }, [
     stats.closed.length,
     stats.disabledSessions.join(','),
@@ -1575,6 +1638,7 @@ export default function App() {
           <LearnPanel
             brain={brain}
             atrPips={atrPipsLive}
+            journal={journal}
             onReset={() => {
               if (
                 window.confirm(
@@ -1584,6 +1648,14 @@ export default function App() {
                 const fresh = defaultBrain()
                 saveBrain(fresh)
                 setBrain(fresh)
+                lastJournaledBrainVer.current = 0
+              }
+            }}
+            onClearJournal={() => {
+              if (window.confirm('学習ジャーナルをすべて消しますか？')) {
+                clearJournal()
+                setJournal([])
+                lastJournaledTradeId.current = null
               }
             }}
           />
