@@ -17,6 +17,7 @@ interface Props {
   entryBlock?: string | null
   spreadPips?: number | null
   fromLiveSpread?: boolean
+  spreadWarn?: boolean
 }
 
 /** Operator checklist — completes the desk loop beyond signals. */
@@ -24,6 +25,7 @@ export function DeskOpsPanel({
   entryBlock,
   spreadPips,
   fromLiveSpread,
+  spreadWarn,
 }: Props) {
   return (
     <section className="desk-ops" aria-label="運用チェック">
@@ -36,10 +38,11 @@ export function DeskOpsPanel({
           新規ブロック: {entryBlock}
         </p>
       )}
-      <p className="desk-ops-spread">
+      <p className={`desk-ops-spread${spreadWarn ? ' warn' : ''}`}>
         スプレッド{' '}
         {spreadPips != null ? `${spreadPips.toFixed(2)}p` : '—'}
         {fromLiveSpread ? '（ライブBBO）' : '（想定0.2p）'}
+        {spreadWarn && !entryBlock ? ' · GMO想定より広い · 確認してから入る' : ''}
       </p>
       <ul className="desk-ops-list">
         {CHECKS.map((c) => (

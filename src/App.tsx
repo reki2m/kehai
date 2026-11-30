@@ -76,13 +76,15 @@ import {
   type ContextWatchState,
 } from './lib/contextWatch'
 import { formatJstNow, toJstParts } from './lib/jstTime'
-import { MAX_ENTRY_SPREAD_PIPS } from './lib/filters'
 import {
   displayBidAsk,
   entryNewsBlock,
   entrySlipPips,
   fillPnlPips,
+  LIVE_SPREAD_HARD_BLOCK_PIPS,
+  parsePriceInput,
   spreadBlocksEntry,
+  spreadWarnsEntry,
 } from './lib/deskGuards'
 import { atr } from './lib/indicators'
 import { evaluateSimple, SIMPLE } from './lib/simpleSignal'
@@ -376,6 +378,8 @@ export default function App() {
     priceHistRef.current = []
     lastFiveSpoken.current = null
     setShockReport(null)
+    setLiveBid(null)
+    setLiveAsk(null)
     if (shockClearTimer.current) {
       window.clearTimeout(shockClearTimer.current)
       shockClearTimer.current = null
@@ -848,7 +852,8 @@ export default function App() {
   const bidNum = bbo?.bid ?? NaN
   const askNum = bbo?.ask ?? NaN
   const liveSpread = bbo?.spreadPips ?? null
-  const spreadWide = spreadBlocksEntry(liveSpread)
+  const spreadWide = bbo?.fromLive ? spreadBlocksEntry(liveSpread) : false
+  const spreadWarn = bbo?.fromLive ? spreadWarnsEntry(liveSpread) : false
   const bid = Number.isFinite(bidNum) ? bidNum.toFixed(pair.digits) : '—'
   const ask = Number.isFinite(askNum) ? askNum.toFixed(pair.digits) : '—'
   const midText = Number.isFinite(mid) ? mid.toFixed(pair.digits) : '—'
@@ -861,7 +866,7 @@ export default function App() {
     if (shockFrozen) return '急変凍結中'
     if (newsBlockLabel) return `ニュース回避（${newsBlockLabel}）`
     if (spreadWide)
-      return `スプレッド拡大 ${liveSpread?.toFixed(2)}p > ${MAX_ENTRY_SPREAD_PIPS}`
+      return `スプレッド拡大 ${liveSpread?.toFixed(2)}p > ${LIVE_SPREAD_HARD_BLOCK_PIPS}p`
     if (!entryAction || !entrySession) return null
     return null
   })()
@@ -970,10 +975,10 @@ export default function App() {
     if (!o) return
     const openSl = Math.min(o.slPips ?? SIMPLE.slPips, SIMPLE.maxLossPips)
     const openTp = o.tpPips ?? SIMPLE.tpPips
-    const actualEntry = Number(actualEntryInput)
-    const actualExit = Number(actualExitInput)
-    const hasEntry = Number.isFinite(actualEntry)
-    const hasExit = Number.isFinite(actualExit)
+    const actualEntry = parsePriceInput(actualEntryInput)
+    const actualExit = parsePriceInput(actualExitInput)
+    const hasEntry = actualEntry != null
+    const hasExit = actualExit != null
 
     let slip = Math.max(0, Number(slipInput) || 0)
     if (hasEntry) {
@@ -982,8 +987,15 @@ export default function App() {
     }
 
     let exit: 'TP' | 'SL' | 'OTHER' = kind
+    const otherRaw = otherPnl.trim()
     let pnl =
-      kind === 'TP' ? openTp : kind === 'SL' ? -openSl : Number(otherPnl)
+      kind === 'TP'
+        ? openTp
+        : kind === 'SL'
+          ? -openSl
+          : otherRaw === ''
+            ? NaN
+            : Number(otherRaw)
 
     if (kind === 'OTHER' && hasEntry && hasExit) {
       pnl = fillPnlPips(o.side, actualEntry, actualExit, pair.pip)
@@ -1775,6 +1787,7 @@ export default function App() {
             entryBlock={entryBlockReason}
             spreadPips={liveSpread}
             fromLiveSpread={!!bbo?.fromLive}
+            spreadWarn={spreadWarn}
           />
           <LearnPanel
             brain={brain}

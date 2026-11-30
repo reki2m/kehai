@@ -54,12 +54,26 @@ export function liveSpreadPips(
   return Math.round(((ask - bid) / pip) * 100) / 100
 }
 
-export function spreadBlocksEntry(
+/**
+ * Free BBO (biquote) is often wider than GMO 0.2p.
+ * Soft warn at MAX_ENTRY_SPREAD_PIPS; hard-block only at news-like width.
+ */
+export const LIVE_SPREAD_HARD_BLOCK_PIPS = 1.5
+
+export function spreadWarnsEntry(
   spreadPips: number | null,
   max = MAX_ENTRY_SPREAD_PIPS,
 ): boolean {
   if (spreadPips == null) return false
   return spreadPips > max
+}
+
+export function spreadBlocksEntry(
+  spreadPips: number | null,
+  hard = LIVE_SPREAD_HARD_BLOCK_PIPS,
+): boolean {
+  if (spreadPips == null) return false
+  return spreadPips > hard
 }
 
 export function displayBidAsk(
@@ -71,8 +85,10 @@ export function displayBidAsk(
   const live = liveSpreadPips(liveBid, liveAsk, pip)
   if (
     live != null &&
+    live > 0 &&
     liveBid != null &&
     liveAsk != null &&
+    liveAsk > liveBid &&
     Number.isFinite(liveBid) &&
     Number.isFinite(liveAsk)
   ) {
@@ -85,6 +101,14 @@ export function displayBidAsk(
     spreadPips: BROKER_SPREAD_PIPS,
     fromLive: false,
   }
+}
+
+/** Parse broker price fields — empty string must NOT become 0. */
+export function parsePriceInput(raw: string): number | null {
+  const t = raw.trim()
+  if (!t) return null
+  const n = Number(t)
+  return Number.isFinite(n) && n > 0 ? n : null
 }
 
 /** Adverse entry slip in pips (positive = worse fill). */
