@@ -249,10 +249,10 @@
 .head-strip-speech {
   flex-wrap: nowrap;
   align-items: center;
-  gap: 0.35rem 0.5rem;
+  gap: 0.45rem 0.65rem;
   /* Flush to the viewport top — keep controls on the second strip. */
   margin: 0;
-  padding: 0 0.55rem;
+  padding: 0.12rem 0.65rem 0.16rem;
   min-height: 0;
   border-bottom: 0;
 }
@@ -263,7 +263,7 @@
   padding: 0;
   /* Sora has far less top bearing than Fraunces — kills empty air above FX Plus. */
   font-family: var(--font-ui);
-  font-size: clamp(1.15rem, 1.9vw, 1.4rem);
+  font-size: clamp(1.55rem, 2.6vw, 2rem);
   font-weight: 700;
   letter-spacing: 0.03em;
   line-height: 1;
@@ -272,9 +272,9 @@
 }
 
 .head-strip-speech .speech-marquee {
-  font-size: clamp(1.35rem, 2.5vw, 1.85rem);
-  line-height: 1.1;
-  padding-block: 0.05rem;
+  font-size: clamp(1.55rem, 2.8vw, 2.05rem);
+  line-height: 1.12;
+  padding-block: 0.06rem;
   text-box-trim: trim-both;
   text-box-edge: cap alphabetic;
 }
@@ -283,6 +283,14 @@
   margin-left: 0;
   flex: 0 0 auto;
   line-height: 1;
+}
+
+.head-strip-speech .head-clock span {
+  font-size: 0.72rem;
+}
+
+.head-strip-speech .head-clock strong {
+  font-size: clamp(1.15rem, 1.9vw, 1.45rem);
 }
 
 .head-strip-controls {
@@ -333,7 +341,7 @@
     #000 97%,
     transparent 100%
   );
-  font-size: clamp(1.35rem, 2.5vw, 1.85rem);
+  font-size: clamp(1.55rem, 2.8vw, 2.05rem);
   font-weight: 600;
   letter-spacing: 0.01em;
   line-height: 1.15;
@@ -5008,12 +5016,16 @@
 @media (max-width: 640px) {
   .brand,
   .head-strip-speech .brand {
-    font-size: 1.2rem;
+    font-size: 1.35rem;
   }
 
   .speech-marquee,
   .head-strip-speech .speech-marquee {
-    font-size: 1.2rem;
+    font-size: 1.35rem;
+  }
+
+  .head-strip-speech .head-clock strong {
+    font-size: 1.1rem;
   }
 
   .segmented.overlays {

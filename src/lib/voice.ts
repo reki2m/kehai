@@ -47,6 +47,12 @@ let utterWatchdog: number | null = null
 let activeUtterance: SpeechSynthesisUtterance | null = null
 const utterKeepAlive: SpeechSynthesisUtterance[] = []
 let resumeKeepAliveId: number | null = null
+/**
+ * Bumped on every hard cancel so a cancelled utterance's onend/onerror
+ * cannot start a second parallel voice (Chrome double-speak).
+ */
+let utterGen = 0
+let drainTimer: number | null = null
 
 export function isVoiceUnlocked() {
   return unlocked
@@ -103,16 +109,8 @@ export function setVoiceVolume(v: number) {
     (speaking || queue.length > 0) &&
     !(speaking && speakingPriority != null && speakingPriority <= 1)
   ) {
-    try {
-      window.speechSynthesis.cancel()
-    } catch {
-      /* ignore */
-    }
-    speaking = false
-    speakingPriority = null
-    activeUtterance = null
-    clearUtterWatchdog()
-    window.setTimeout(drainQueue, 40)
+    hardCancelSpeech()
+    scheduleDrain(40)
   }
 }
 
@@ -141,14 +139,15 @@ function clearResumeKeepAlive(): void {
 function armResumeKeepAlive(): void {
   if (typeof window === 'undefined' || !('speechSynthesis' in window)) return
   clearResumeKeepAlive()
-  // Chrome pauses/stops soft speech silently; poke resume while busy.
+  // Chrome pauses soft speech silently; only resume when actually paused.
+  // Resuming while speaking causes a second overlapping voice on Chromium.
   resumeKeepAliveId = window.setInterval(() => {
     if (!speaking && queue.length === 0) {
       clearResumeKeepAlive()
       return
     }
     try {
-      if (window.speechSynthesis.paused || window.speechSynthesis.speaking) {
+      if (window.speechSynthesis.paused) {
         window.speechSynthesis.resume()
       }
     } catch {
@@ -157,15 +156,34 @@ function armResumeKeepAlive(): void {
   }, 4_000)
 }
 
-/** Hard stop — clears queue and cancels browser TTS. */
-export function stopSpeech(): void {
-  queue.length = 0
+function clearDrainTimer(): void {
+  if (drainTimer != null && typeof window !== 'undefined') {
+    window.clearTimeout(drainTimer)
+    drainTimer = null
+  } else {
+    drainTimer = null
+  }
+}
+
+function scheduleDrain(delay: number): void {
+  if (typeof window === 'undefined') return
+  clearDrainTimer()
+  const gen = utterGen
+  drainTimer = window.setTimeout(() => {
+    drainTimer = null
+    if (gen !== utterGen) return
+    drainQueue()
+  }, delay)
+}
+
+/** Cancel browser TTS and invalidate in-flight utterance callbacks. */
+function hardCancelSpeech(): void {
+  utterGen += 1
   speaking = false
   speakingPriority = null
-  briefActive = false
   activeUtterance = null
-  utterKeepAlive.length = 0
   clearUtterWatchdog()
+  clearDrainTimer()
   clearResumeKeepAlive()
   if (typeof window !== 'undefined' && 'speechSynthesis' in window) {
     try {
@@ -174,6 +192,14 @@ export function stopSpeech(): void {
       /* ignore */
     }
   }
+}
+
+/** Hard stop — clears queue and cancels browser TTS. */
+export function stopSpeech(): void {
+  queue.length = 0
+  briefActive = false
+  utterKeepAlive.length = 0
+  hardCancelSpeech()
 }
 
 function beepGain(peak: number): number {
@@ -191,6 +217,9 @@ function refreshVoices(): void {
   const voices = window.speechSynthesis.getVoices()
   if (!voices.length) return
   voicesReady = true
+  // Pin the first good Japanese voice for the session — swapping mid-run
+  // makes overlapping lines sound like two different people.
+  if (cachedJaVoice) return
   const preferred = [
     /google.*(日本語|japanese)/i,
     /microsoft.*(nanami|haruka|ayumi|ichiro)/i,
@@ -337,6 +366,16 @@ function drainQueue(): void {
     }
   }
 
+  // Orphan browser speech (after cancel race) — clear before starting another.
+  try {
+    if (window.speechSynthesis.speaking || window.speechSynthesis.pending) {
+      utterGen += 1
+      window.speechSynthesis.cancel()
+    }
+  } catch {
+    /* ignore */
+  }
+
   // 優先度の高いものから
   queue.sort((a, b) => a.priority - b.priority)
   const next = queue.shift()!
@@ -347,10 +386,11 @@ function drainQueue(): void {
 
   speaking = true
   speakingPriority = next.priority
+  const gen = utterGen
   try {
-    // Chrome can freeze speechSynthesis in "paused" — poke it.
+    // Only unstick a paused engine — never resume while already speaking.
     try {
-      window.speechSynthesis.resume()
+      if (window.speechSynthesis.paused) window.speechSynthesis.resume()
     } catch {
       /* ignore */
     }
@@ -368,11 +408,12 @@ function drainQueue(): void {
     utterKeepAlive.push(u)
     if (utterKeepAlive.length > 12) utterKeepAlive.shift()
     const finish = (delay: number) => {
+      if (gen !== utterGen) return
       clearUtterWatchdog()
       if (activeUtterance === u) activeUtterance = null
       speaking = false
       speakingPriority = null
-      window.setTimeout(drainQueue, delay)
+      scheduleDrain(delay)
     }
     u.onend = () => finish(220)
     u.onerror = () => finish(100)
@@ -384,7 +425,7 @@ function drainQueue(): void {
     )
     const armWatchdog = (ms: number) => {
       utterWatchdog = window.setTimeout(() => {
-        if (!speaking) return
+        if (gen !== utterGen || !speaking) return
         try {
           if (
             window.speechSynthesis.speaking ||
@@ -404,10 +445,12 @@ function drainQueue(): void {
     armResumeKeepAlive()
     window.speechSynthesis.speak(u)
   } catch {
-    speaking = false
-    speakingPriority = null
-    activeUtterance = null
-    clearUtterWatchdog()
+    if (gen === utterGen) {
+      speaking = false
+      speakingPriority = null
+      activeUtterance = null
+      clearUtterWatchdog()
+    }
   }
 }
 
@@ -436,15 +479,7 @@ export function speak(
       if (queue[i]!.priority >= 2) queue.splice(i, 1)
     }
     if (speaking && speakingPriority === 2) {
-      try {
-        window.speechSynthesis.cancel()
-      } catch {
-        /* ignore */
-      }
-      speaking = false
-      speakingPriority = null
-      activeUtterance = null
-      clearUtterWatchdog()
+      hardCancelSpeech()
       briefActive = false
     }
   }
@@ -453,15 +488,7 @@ export function speak(
   const yank =
     interrupt && !(speaking && speakingPriority != null && speakingPriority >= 3)
   if (yank) {
-    try {
-      window.speechSynthesis.cancel()
-    } catch {
-      /* ignore */
-    }
-    speaking = false
-    speakingPriority = null
-    activeUtterance = null
-    clearUtterWatchdog()
+    hardCancelSpeech()
     // critical 以外の待ちは残す / critical 時は低優先を落とす
     for (let i = queue.length - 1; i >= 0; i--) {
       if (queue[i]!.priority >= 2) queue.splice(i, 1)
@@ -565,17 +592,9 @@ function enqueueRateLines(lines: string[]): void {
   for (let i = queue.length - 1; i >= 0; i--) {
     if (queue[i]!.priority >= 2) queue.splice(i, 1)
   }
-  // Replace a waiting/old rate; never cancel the clause currently spoken.
+  // Replace a waiting/old soft line; never yank an in-flight rate clause.
   if (speaking && speakingPriority === 2) {
-    try {
-      window.speechSynthesis.cancel()
-    } catch {
-      /* ignore */
-    }
-    speaking = false
-    speakingPriority = null
-    activeUtterance = null
-    clearUtterWatchdog()
+    hardCancelSpeech()
     briefActive = false
   }
 
