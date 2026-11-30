@@ -41,8 +41,6 @@ function stubSig(
     requireHtf: false,
   })
   return {
-    action: partial.action,
-    label: partial.action,
     session: 'london',
     sessionLabel: 'test',
     reason: 't',
@@ -53,7 +51,7 @@ function stubSig(
     tpPips: 24,
     utFlip: false,
     sslSide: 'flat',
-    filtersOk: partial.filtersOk ?? true,
+    filtersOk: true,
     trailDistancePips: null,
     trailPrice: null,
     entryPrice: null,
@@ -61,7 +59,7 @@ function stubSig(
     takeProfitPrice: null,
     readySide: null,
     grade: 'A',
-    quality: partial.quality ?? 60,
+    quality: 60,
     prime: true,
     track: null,
     sizeHint: 1,
@@ -71,6 +69,7 @@ function stubSig(
     utAtr: 7,
     sslLen: 10,
     ...partial,
+    label: partial.label ?? partial.action,
   }
 }
 

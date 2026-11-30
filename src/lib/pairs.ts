@@ -13,6 +13,8 @@ export type PairId =
   | 'USOIL'
   | 'NIKKEI'
   | 'DOW'
+  | 'NASDAQ'
+  | 'SOX'
   | 'VIX'
   | 'DXY'
   | 'US10Y'
@@ -258,6 +260,38 @@ export const PAIRS: PairMeta[] = [
     seed: 5566,
     open: 42500,
     volFrac: 0.001,
+    tradeable: false,
+  },
+  {
+    id: 'NASDAQ',
+    label: 'ナスダック先物',
+    base: 'NQ',
+    quote: 'USD',
+    kind: 'index',
+    pip: 0.25,
+    digits: 2,
+    sl: 40,
+    tp: 80,
+    unit: 'pts',
+    seed: 5577,
+    open: 21000,
+    volFrac: 0.0012,
+    tradeable: false,
+  },
+  {
+    id: 'SOX',
+    label: '半導体 SOX',
+    base: 'SOX',
+    quote: 'IDX',
+    kind: 'index',
+    pip: 0.01,
+    digits: 2,
+    sl: 30,
+    tp: 60,
+    unit: 'pts',
+    seed: 5588,
+    open: 5200,
+    volFrac: 0.0015,
     tradeable: false,
   },
   {

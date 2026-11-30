@@ -73,7 +73,7 @@ export function RulesPanel() {
         <li>
           <strong>関連チャート</strong>
           <span>
-            レート右に常時ミニチャート（関連銘柄を強調）·
+            レート右に常時ミニチャート（ナス／SOX含む・関連強調）·
             Peak下はティック一覧のみ（ボードを覆わない）
           </span>
         </li>

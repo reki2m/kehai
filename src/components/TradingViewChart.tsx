@@ -17,6 +17,8 @@ export const TV_SYMBOLS: Record<PairId, string> = {
   USOIL: 'TVC:USOIL',
   NIKKEI: 'OANDA:JP225USD',
   DOW: 'TVC:DJI',
+  NASDAQ: 'CME_MINI:NQ1!',
+  SOX: 'TVC:SOX',
   VIX: 'TVC:VIX',
   DXY: 'TVC:DXY',
   US10Y: 'TVC:US10Y',

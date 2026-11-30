@@ -204,7 +204,13 @@ export function isInstrumentWindow(unixSec: number, pair?: PairMeta): boolean {
   if (pair.id === 'NIKKEI') {
     return hm < 8 * 60 || hm >= 23 * 60 || (hm >= 0 && hm < 7 * 60)
   }
-  if (pair.id === 'DOW' || pair.id === 'VIX' || pair.id === 'DXY') {
+  if (
+    pair.id === 'DOW' ||
+    pair.id === 'NASDAQ' ||
+    pair.id === 'SOX' ||
+    pair.id === 'VIX' ||
+    pair.id === 'DXY'
+  ) {
     return hm >= 13 * 60 && hm < 21 * 60
   }
   if (pair.id === 'USOIL' || pair.id === 'XAU') {

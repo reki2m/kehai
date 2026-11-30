@@ -32,6 +32,8 @@ export const YAHOO_SYMBOLS: Record<PairId, string> = {
   USOIL: 'CL=F',
   NIKKEI: 'NIY=F',
   DOW: 'YM=F',
+  NASDAQ: 'NQ=F',
+  SOX: '^SOX',
   VIX: '^VIX',
   DXY: 'DX-Y.NYB',
   US10Y: '^TNX',

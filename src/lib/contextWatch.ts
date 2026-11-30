@@ -4,13 +4,15 @@
  */
 import type { Candle } from './marketData'
 import { isDeskCorePair } from './deskCore'
-import type { PairId } from './pairs'
+import { getPair, type PairId } from './pairs'
 
 /** Watch-only context drivers. Not trade targets. */
 export const CONTEXT_WATCH_IDS: PairId[] = [
   'USOIL',
   'NIKKEI',
   'DOW',
+  'NASDAQ',
+  'SOX',
   'VIX',
   'DXY',
   'US10Y',
