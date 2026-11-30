@@ -1,4 +1,5 @@
 import type { CalendarEvent, Headline } from '../lib/newsFeed'
+import { translateEventTitle } from '../lib/jaNews'
 
 interface Props {
   events: CalendarEvent[]
@@ -62,7 +63,9 @@ export function NewsPanel({ events, headlines, loading, error, alertIds }: Props
                 <ImpBadge n={e.importance} />
                 <span className="news-time">{fmt(e.time)}</span>
                 <span className="news-ccy">{e.country}</span>
-                <span className="news-title">{e.title}</span>
+                <span className="news-title">
+                  {translateEventTitle(e.title)}
+                </span>
                 <span className="news-meta">
                   {e.previous ? `前 ${e.previous}` : ''}
                   {e.forecast ? ` · 予 ${e.forecast}` : ''}
@@ -89,7 +92,7 @@ export function NewsPanel({ events, headlines, loading, error, alertIds }: Props
                 <span className="news-ccy">{e.country}</span>
                 <span className="news-title">
                   {e.kind === 'speech' ? '発言 · ' : ''}
-                  {e.title}
+                  {translateEventTitle(e.title)}
                 </span>
               </li>
             ))}
@@ -107,7 +110,9 @@ export function NewsPanel({ events, headlines, loading, error, alertIds }: Props
               <ImpBadge n={e.importance} />
               <span className="news-time">{fmt(e.time)}</span>
               <span className="news-ccy">{e.country}</span>
-              <span className="news-title">{e.title}</span>
+              <span className="news-title">
+                {translateEventTitle(e.title)}
+              </span>
               {(e.forecast || e.previous || e.actual) && (
                 <span className="news-meta">
                   {e.previous ? `前 ${e.previous}` : ''}
@@ -123,18 +128,24 @@ export function NewsPanel({ events, headlines, loading, error, alertIds }: Props
       <section className="news-section">
         <h3>為替ヘッドライン</h3>
         <ul className="news-list">
-          {headlines.slice(0, 8).map((h) => (
+          {headlines.slice(0, 8).map((h) => {
+            const title = h.title
+              .replace(/^Reuters ·\s*/i, '')
+              .replace(/\s*[-–—]\s*Reuters\s*$/i, '')
+              .trim()
+            return (
             <li key={h.id} className="news-item">
               <span className="news-time">{fmt(h.time)}</span>
               {h.link ? (
                 <a className="news-title link" href={h.link} target="_blank" rel="noreferrer">
-                  {h.title}
+                  {title}
                 </a>
               ) : (
-                <span className="news-title">{h.title}</span>
+                <span className="news-title">{title}</span>
               )}
             </li>
-          ))}
+            )
+          })}
           {!loading && headlines.length === 0 && (
             <li className="news-item muted">ヘッドライン未取得</li>
           )}

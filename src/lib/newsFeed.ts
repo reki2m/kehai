@@ -134,9 +134,12 @@ export function eventsDueSoon(
   )
 }
 
-/** Google News RSS of Reuters (free proxy for retired reuters.com feeds). */
+/** Google News RSS of Reuters — Japanese locale for desk display. */
 const REUTERS_GNEWS =
-  'when:24h+site:reuters.com&ceid=US:en&hl=en-US&gl=US'
+  'when:24h+site:reuters.com&hl=ja&gl=JP&ceid=JP:ja'
+/** VIP / central-bank content (fills bare calendar “Speaks” rows). */
+const VIP_GNEWS =
+  '(%E3%83%A9%E3%82%AC%E3%83%AB%E3%83%89%20OR%20Lagarde%20OR%20%E6%A4%8D%E7%94%B0%20OR%20Ueda%20OR%20%E3%83%91%E3%82%A6%E3%82%A8%E3%83%AB%20OR%20Powell%20OR%20ECB%20OR%20%E6%97%A5%E9%8A%80)%20when:7d&hl=ja&gl=JP&ceid=JP:ja'
 
 function cleanHeadlineTitle(title: string, source?: string): string {
   let t = title.trim()
@@ -197,21 +200,27 @@ export async function fetchHeadlines(): Promise<Headline[]> {
     const data = (await res.json()) as { headlines?: Headline[] }
     return data.headlines ?? []
   }
-  const [reuters, investing] = await Promise.all([
+  const [reuters, vip, investing] = await Promise.all([
     fetch(apiUrl(`/api/gnews/rss/search?q=${REUTERS_GNEWS}`))
       .then(async (res) => {
         if (!res.ok) return [] as Headline[]
-        return parseRssItems(await res.text(), 'Reuters', 16)
+        return parseRssItems(await res.text(), 'Reuters', 14)
+      })
+      .catch(() => [] as Headline[]),
+    fetch(apiUrl(`/api/gnews/rss/search?q=${VIP_GNEWS}`))
+      .then(async (res) => {
+        if (!res.ok) return [] as Headline[]
+        return parseRssItems(await res.text(), 'Reuters', 10)
       })
       .catch(() => [] as Headline[]),
     fetch(apiUrl('/api/investing-jp/rss/news_1.rss'))
       .then(async (res) => {
         if (!res.ok) return [] as Headline[]
-        return parseRssItems(await res.text(), 'Investing', 16)
+        return parseRssItems(await res.text(), 'Investing', 12)
       })
       .catch(() => [] as Headline[]),
   ])
-  const merged = mergeHeadlines([reuters, investing])
+  const merged = mergeHeadlines([vip, reuters, investing])
   if (!merged.length) throw new Error('rss empty')
   return merged
 }

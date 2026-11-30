@@ -17,7 +17,9 @@ const TIER4_RE =
   /Retail Sales|PPI|PMI|ISM|Durable Goods|Industrial Production|Consumer Confidence|JOLTS|Average Hourly|Building Permits|Housing Starts|Trade Balance|Flash GDP|Prelim GDP/i
 
 const REUTERS_GNEWS_URL =
-  'https://news.google.com/rss/search?q=when:24h+site:reuters.com&ceid=US:en&hl=en-US&gl=US'
+  'https://news.google.com/rss/search?q=when:24h+site:reuters.com&hl=ja&gl=JP&ceid=JP:ja'
+const VIP_GNEWS_URL =
+  'https://news.google.com/rss/search?q=(%E3%83%A9%E3%82%AC%E3%83%AB%E3%83%89%20OR%20Lagarde%20OR%20%E6%A4%8D%E7%94%B0%20OR%20Ueda%20OR%20%E3%83%91%E3%82%A6%E3%82%A8%E3%83%AB%20OR%20Powell%20OR%20ECB%20OR%20%E6%97%A5%E9%8A%80)%20when:7d&hl=ja&gl=JP&ceid=JP:ja'
 
 function impactToImportance(impact, title, kind) {
   const speech = kind === 'speech' || SPEECH_RE.test(title)
@@ -143,12 +145,26 @@ try {
     headers: { 'User-Agent': 'Mozilla/5.0 KEHAI-news' },
   })
   if (rssRes.ok) {
-    reuters = parseRss(await rssRes.text(), 'Reuters', 16)
+    reuters = parseRss(await rssRes.text(), 'Reuters', 14)
   } else {
     console.error('reuters gnews status', rssRes.status)
   }
 } catch (e) {
   console.error('reuters gnews fail', e.message || e)
+}
+
+let vip = []
+try {
+  const rssRes = await fetch(VIP_GNEWS_URL, {
+    headers: { 'User-Agent': 'Mozilla/5.0 KEHAI-news' },
+  })
+  if (rssRes.ok) {
+    vip = parseRss(await rssRes.text(), 'Reuters', 10)
+  } else {
+    console.error('vip gnews status', rssRes.status)
+  }
+} catch (e) {
+  console.error('vip gnews fail', e.message || e)
 }
 
 let investing = []
@@ -157,13 +173,13 @@ try {
     headers: { 'User-Agent': 'Mozilla/5.0 KEHAI-news' },
   })
   if (rssRes.ok) {
-    investing = parseRss(await rssRes.text(), 'Investing', 16)
+    investing = parseRss(await rssRes.text(), 'Investing', 12)
   }
 } catch (e) {
   console.error('investing fail', e.message || e)
 }
 
-const headlines = mergeHeadlines([reuters, investing])
+const headlines = mergeHeadlines([vip, reuters, investing])
 
 writeFileSync(
   join(OUT, 'calendar.json'),
@@ -177,6 +193,7 @@ console.log('news ok', {
   events: events.length,
   headlines: headlines.length,
   reuters: reuters.length,
+  vip: vip.length,
   investing: investing.length,
   fetchedAt,
 })

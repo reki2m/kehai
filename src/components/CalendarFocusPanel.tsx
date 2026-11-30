@@ -1,5 +1,6 @@
 import { useMemo } from 'react'
 import type { CalendarEvent } from '../lib/newsFeed'
+import { translateEventTitle } from '../lib/jaNews'
 
 interface Props {
   events: CalendarEvent[]
@@ -114,7 +115,9 @@ export function CalendarFocusPanel({ events, nowMs, loading }: Props) {
           <div className="cal-spotlight-top">
             <span className="cal-spotlight-time">{fmtHm(spotlight.time)}</span>
             <span className="cal-spotlight-ccy">{spotlight.country}</span>
-            <span className="cal-spotlight-title">{spotlight.title}</span>
+            <span className="cal-spotlight-title">
+              {translateEventTitle(spotlight.title)}
+            </span>
           </div>
           <div className="cal-spotlight-figures">
             <div className="cal-fig">
@@ -149,7 +152,9 @@ export function CalendarFocusPanel({ events, nowMs, loading }: Props) {
             >
               <span className="cal-focus-time">{fmtHm(e.time)}</span>
               <span className="cal-focus-ccy">{e.country}</span>
-              <span className="cal-focus-title">{e.title}</span>
+              <span className="cal-focus-title">
+                {translateEventTitle(e.title)}
+              </span>
               {(e.previous || e.forecast || e.actual) && (
                 <span className="cal-focus-meta">
                   {e.previous ? `前 ${e.previous}` : ''}

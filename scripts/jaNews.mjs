@@ -150,6 +150,9 @@ const NAME_JA = {
   Kuroda: '黒田',
   Himino: '日野',
   Uchida: '内田',
+  Breeden: 'ブリーデン',
+  Mann: 'マン',
+  Guindos: 'デギンドス',
 }
 
 const PREFIX_JA = [
@@ -223,11 +226,14 @@ export function translateEventTitle(title) {
     return `${localizePersonName(m[1])}FRB議長 ${act}`
   }
 
-  m = raw.match(/^BOJ Governor\s+(.+?)\s+Speaks$/i)
+  m = raw.match(/^BOJ\s+(?:Governor|Gov\.?)\s+(.+?)\s+Speaks$/i)
   if (m) return `日銀総裁 ${localizePersonName(m[1])} 発言`
 
   m = raw.match(/^ECB President\s+(.+?)\s+Speaks$/i)
   if (m) return `ECB総裁 ${localizePersonName(m[1])} 発言`
+
+  m = raw.match(/^ECB\s+President\s+Lagarde\s+Speaks$/i)
+  if (m) return 'ECB総裁 ラガルド 発言'
 
   m = raw.match(/^(.+?)\s+President\s+(.+?)\s+Speaks$/i)
   if (m) return `${m[1]} ${localizePersonName(m[2])}総裁 発言`
