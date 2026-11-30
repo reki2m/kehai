@@ -2270,6 +2270,9 @@ export default function App() {
                   candles={candles}
                   pair={pair}
                   overlays={overlays}
+                  barSeconds={
+                    TIMEFRAMES.find((t) => t.id === timeframe)?.seconds ?? 60
+                  }
                   signalParams={{
                     utKey: raw.utKey,
                     utAtr: raw.utAtr,

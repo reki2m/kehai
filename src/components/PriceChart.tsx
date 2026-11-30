@@ -55,6 +55,8 @@ interface Props {
   histSignals?: HistSignal[]
   /** Live position TP/SL/entry lines. */
   openLevels?: OpenLevels | null
+  /** Candle length in seconds (60 for 1m). Drives the right-axis bar timer. */
+  barSeconds?: number
 }
 
 const UP = '#26A69A'
@@ -183,9 +185,15 @@ export function PriceChart({
   signalParams,
   histSignals = [],
   openLevels = null,
+  barSeconds = 60,
 }: Props) {
   const hostRef = useRef<HTMLDivElement>(null)
   const [resyncEpoch, setResyncEpoch] = useState(0)
+  const [barClock, setBarClock] = useState<{
+    elapsed: number
+    remain: number
+    top: number | null
+  }>({ elapsed: 0, remain: barSeconds, top: null })
   const chartRef = useRef<IChartApi | null>(null)
   const candleSeries = useRef<ISeriesApi<'Candlestick'> | null>(null)
   const entryLine = useRef<ReturnType<
@@ -853,12 +861,57 @@ export function PriceChart({
     return () => clear()
   }, [openLevels, resyncEpoch, pair.digits])
 
+  // Live bar second counter parked just under the right-axis last-price tag.
+  useEffect(() => {
+    const step = Math.max(1, barSeconds)
+    const sync = () => {
+      const now = Math.floor(Date.now() / 1000)
+      const elapsed = now % step
+      const remain = step - elapsed
+      let top: number | null = null
+      const series = candleSeries.current
+      const last = candles[candles.length - 1]
+      if (series && last && Number.isFinite(last.close)) {
+        try {
+          const y = series.priceToCoordinate(last.close)
+          if (y != null && Number.isFinite(y)) {
+            // LWC last-value chip is ~18–22px; sit immediately below it.
+            top = y + 20
+          }
+        } catch {
+          top = null
+        }
+      }
+      setBarClock({ elapsed, remain, top })
+    }
+    sync()
+    const id = window.setInterval(sync, 1000)
+    const chart = chartRef.current
+    const onRange = () => sync()
+    chart?.timeScale().subscribeVisibleLogicalRangeChange(onRange)
+    return () => {
+      window.clearInterval(id)
+      chart?.timeScale().unsubscribeVisibleLogicalRangeChange(onRange)
+    }
+  }, [barSeconds, candles, resyncEpoch])
+
   return (
     <div className="chart-shell">
       <span className="chart-vol-tag" aria-hidden>
         出来高
       </span>
       <div className="chart-host" ref={hostRef} aria-label="価格チャート" />
+      {barClock.top != null && (
+        <div
+          className="chart-bar-sec"
+          style={{ top: barClock.top }}
+          title={`いまの足 ${barClock.elapsed}/${barSeconds}秒 · 残${barClock.remain}秒`}
+          aria-label={`足カウント ${barClock.elapsed}秒 / ${barSeconds}秒`}
+        >
+          <strong>{barClock.elapsed}</strong>
+          <span>/{barSeconds}秒</span>
+        </div>
+      )}
     </div>
   )
 }
