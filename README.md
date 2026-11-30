@@ -26,6 +26,8 @@ USDJPY 1分スキャルの**手動執行デスク**。サインは Peak Drive、
 ```bash
 npm install
 npm run dev
+npm test          # ゲート / 決済 / Peakロック回帰
+npm run build
 ```
 
 運用手順は [docs/OPERATOR.md](docs/OPERATOR.md)。

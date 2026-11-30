@@ -16,18 +16,18 @@ import {
   type FusionConfluence,
 } from './lib/fusionConfluence'
 import type { FxSession } from './lib/apex'
-import { BIQUOTE_SYMBOLS, subscribeBiquoteTicks } from './lib/biquote'
 import { histCandlesUrl, histSignalsUrl } from './lib/http'
 import {
-  applyLiveTick,
   fetchLiveCandles,
-  fetchLiveQuote,
   mergeArchiveCandles,
   mergeRemoteCandles,
   preserveLiveTip,
   sanitizeCandles,
-  type LiveQuote,
 } from './lib/liveRates'
+import { useLiveQuotes } from './hooks/useLiveQuotes'
+import { computeEntryGate, deriveBoardSignal } from './lib/entryGate'
+import { resolveManualClose } from './lib/tradeClose'
+import { computeOpenLevels, floatingOpenPips } from './lib/openMark'
 import { simulateHistTrades } from './lib/histTrades'
 import {
   scanPeakBook,
@@ -79,10 +79,6 @@ import { formatJstNow, toJstParts } from './lib/jstTime'
 import {
   displayBidAsk,
   entryNewsBlock,
-  entrySlipPips,
-  fillPnlPips,
-  LIVE_SPREAD_HARD_BLOCK_PIPS,
-  parsePriceInput,
   spreadBlocksEntry,
   spreadWarnsEntry,
 } from './lib/deskGuards'
@@ -104,7 +100,7 @@ import {
   loadJournal,
   type JournalEntry,
 } from './lib/tradeJournal'
-import { investigateShockCause, type ShockCauseReport } from './lib/shockCause'
+import type { ShockCauseReport } from './lib/shockCause'
 import { ShockDetector } from './lib/shockDetect'
 import {
   announceBriefNow,
@@ -113,7 +109,6 @@ import {
   announceEventWarning,
   announceHeadline,
   announceReady,
-  announceShock,
   announceSpeech,
   announceUpcomingBrief,
   getVoicePrefs,
@@ -207,15 +202,10 @@ export default function App() {
   const shockRef = useRef<ShockDetector | null>(null)
   const eventsRef = useRef<CalendarEvent[]>([])
   const headlinesRef = useRef<Headline[]>([])
-  const shockClearTimer = useRef<number | null>(null)
   /** 変動読み上げ用の価格履歴 {t:ms, price} */
   const priceHistRef = useRef<{ t: number; price: number }[]>([])
   const lastFiveSpoken = useRef<number | null>(null)
   const livePriceRef = useRef<number | null>(null)
-  /** Throttle chart candle writes — board price still updates every tick. */
-  const pendingTickRef = useRef<number | null>(null)
-  const tickFlushTimer = useRef<number | null>(null)
-
   // Context assets are watch-only — never stay selected as the trade pair.
   useEffect(() => {
     if (isContextOnly(pairId) || !isTradeablePair(pairId)) {
@@ -380,10 +370,6 @@ export default function App() {
     setShockReport(null)
     setLiveBid(null)
     setLiveAsk(null)
-    if (shockClearTimer.current) {
-      window.clearTimeout(shockClearTimer.current)
-      shockClearTimer.current = null
-    }
   }, [pairId, pair.pip])
 
   // ライブ価格を履歴に積む（変動読み上げ用・最大12分）
@@ -397,129 +383,23 @@ export default function App() {
     while (hist.length && hist[0].t < cut) hist.shift()
   }, [livePrice])
 
-  // Live ticks: biquote SignalR push + multi-source REST fallback
-  useEffect(() => {
-    let cancelled = false
-    let inFlight = false
-    let streaming = false
-    let lastStreamAt = 0
-
-    function flushTickToChart() {
-      tickFlushTimer.current = null
-      if (document.visibilityState === 'hidden') return
-      const px = pendingTickRef.current
-      if (px == null || !Number.isFinite(px)) return
-      setCandles((prev) => {
-        if (prev.length < 30) return prev
-        return applyLiveTick(prev, px, timeframe)
-      })
-    }
-
-    function applyQuote(q: LiveQuote) {
-      if (cancelled) return
-      const px = q.price
-      setLivePrice(px)
-      if (q.bid != null && Number.isFinite(q.bid)) setLiveBid(q.bid)
-      if (q.ask != null && Number.isFinite(q.ask)) setLiveAsk(q.ask)
-      // Hidden tab: keep mid for board, but don't mutate candle geometry.
-      if (document.visibilityState === 'hidden') {
-        pendingTickRef.current = px
-        setLiveError(null)
-        return
-      }
-      // Chart: coalesce WS spam. Board uses live BBO when present.
-      pendingTickRef.current = px
-      if (tickFlushTimer.current == null) {
-        tickFlushTimer.current = window.setTimeout(flushTickToChart, 500)
-      }
-      const tag =
-        q.source === 'biquote' && streaming
-          ? 'biquote WS'
-          : q.source
-      // Stable label only — age/sec text used to reflow chart-meta every tick
-      setLiveSource((prev) => (prev === tag ? prev : tag))
-      setLiveError(null)
-
-      if (shockAlert && shockRef.current) {
-        const hit = shockRef.current.push(px)
-        if (hit) {
-          const cause = investigateShockCause({
-            hit,
-            events: eventsRef.current,
-            headlines: headlinesRef.current,
-          })
-          announceShock({
-            direction: hit.direction,
-            pips: hit.pips,
-            windowSec: hit.windowSec,
-            label: hit.label,
-            pairLabel: pair.label,
-            causeSummary: cause.summary,
-          })
-          const until = Date.now() + 5 * 60_000
-          setShockReport({
-            dir: hit.direction,
-            pips: hit.pips,
-            label: hit.label,
-            cause,
-            until,
-          })
-          if (shockClearTimer.current) window.clearTimeout(shockClearTimer.current)
-          shockClearTimer.current = window.setTimeout(() => {
-            setShockReport(null)
-            shockClearTimer.current = null
-          }, 5 * 60_000)
-        }
-      }
-    }
-
-    const stopStream =
-      BIQUOTE_SYMBOLS[pairId] != null
-        ? subscribeBiquoteTicks(pairId, (q) => {
-            streaming = true
-            lastStreamAt = Date.now()
-            applyQuote(q)
-          })
-        : () => {}
-
-    async function poll() {
-      if (inFlight) return
-      // While WS is healthy, poll slower as a safety net only
-      if (streaming && Date.now() - lastStreamAt < 4000) return
-      inFlight = true
-      try {
-        const q = await fetchLiveQuote(pairId)
-        if (cancelled || !q) return
-        // Don't overwrite a fresher WS tick with a staler REST quote
-        if (streaming && Date.now() - lastStreamAt < 1500 && q.source !== 'biquote') {
-          return
-        }
-        applyQuote(q)
-      } catch {
-        /* keep chart; history still shown */
-      } finally {
-        inFlight = false
-      }
-    }
-
-    void poll()
-    // Poll is a safety net; early-return while biquote WS is healthy
-    const id = window.setInterval(() => void poll(), 1000)
-    const watch = window.setInterval(() => {
-      if (streaming && Date.now() - lastStreamAt > 8000) streaming = false
-    }, 2000)
-
-    return () => {
-      cancelled = true
-      stopStream()
-      window.clearInterval(id)
-      window.clearInterval(watch)
-      if (tickFlushTimer.current != null) {
-        window.clearTimeout(tickFlushTimer.current)
-        tickFlushTimer.current = null
-      }
-    }
-  }, [pairId, timeframe, pair.label, shockAlert])
+  useLiveQuotes({
+    pairId,
+    timeframe,
+    pairLabel: pair.label,
+    shockAlert,
+    shockRef,
+    eventsRef,
+    headlinesRef,
+    setLivePrice,
+    setLiveBid,
+    setLiveAsk,
+    setLiveSource,
+    setLiveError,
+    setCandles,
+    onShock: setShockReport,
+    onShockClear: () => setShockReport(null),
+  })
 
   useEffect(() => {
     let cancelled = false
@@ -858,89 +738,40 @@ export default function App() {
   const ask = Number.isFinite(askNum) ? askNum.toFixed(pair.digits) : '—'
   const midText = Number.isFinite(mid) ? mid.toFixed(pair.digits) : '—'
 
-  const entryBlockReason = (() => {
-    if (inPosition) return '建玉中'
-    if (dailyHalted) return `日次ロス上限（本日${dayNet}p）`
-    if (brain.policy.paused)
-      return brain.policy.pauseReason ?? '学習休場中'
-    if (shockFrozen) return '急変凍結中'
-    if (newsBlockLabel) return `ニュース回避（${newsBlockLabel}）`
-    if (spreadWide)
-      return `スプレッド拡大 ${liveSpread?.toFixed(2)}p > ${LIVE_SPREAD_HARD_BLOCK_PIPS}p`
-    if (!entryAction || !entrySession) return null
-    return null
-  })()
-  const canMarkEntry =
-    !inPosition &&
-    !dailyHalted &&
-    !brain.policy.paused &&
-    !shockFrozen &&
-    !newsBlockLabel &&
-    !spreadWide &&
-    !!entryAction &&
-    !!entrySession
-
-  const signal = useMemo(() => {
-    if (inPosition) {
-      return {
-        ...raw,
-        action: 'WAIT' as const,
-        label: 'WAIT',
-        reason: '建玉中 · 新規サイン無視',
-      }
-    }
-    if (brain.policy.paused) {
-      return {
-        ...raw,
-        action: 'WAIT' as const,
-        label: 'WAIT',
-        reason: brain.policy.pauseReason ?? '自立トレーダー休場中',
-      }
-    }
-    if (dailyHalted) {
-      return {
-        ...raw,
-        action: 'WAIT' as const,
-        label: 'WAIT',
-        reason: `日次ロス上限 · 本日${dayNet}p · 新規停止`,
-      }
-    }
-    if (shockFrozen) {
-      return {
-        ...raw,
-        action: 'WAIT' as const,
-        label: 'WAIT',
-        reason: '急変凍結 · 新規見送り',
-      }
-    }
-    if (newsBlockLabel) {
-      return {
-        ...raw,
-        action: 'WAIT' as const,
-        label: 'WAIT',
-        reason: `ニュース回避（${newsBlockLabel}）`,
-      }
-    }
-    if (spreadWide) {
-      return {
-        ...raw,
-        action: 'WAIT' as const,
-        label: 'WAIT',
-        reason: `スプレッド拡大 ${liveSpread?.toFixed(2) ?? '?'}p`,
-      }
-    }
-    return raw
-  }, [
-    raw,
+  const gateInput = {
     inPosition,
     dailyHalted,
     dayNet,
-    brain.policy,
+    paused: brain.policy.paused,
+    pauseReason: brain.policy.pauseReason,
     shockFrozen,
     newsBlockLabel,
     spreadWide,
     liveSpread,
-  ])
+    hasEntryOffer: !!entryAction && !!entrySession,
+  }
+  const { blockReason: entryBlockReason, canMarkEntry } =
+    computeEntryGate(gateInput)
+
+  const signal = useMemo(
+    () => deriveBoardSignal(raw, gateInput),
+    // gate fields listed explicitly for stable memo
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [
+      raw,
+      inPosition,
+      dailyHalted,
+      dayNet,
+      brain.policy.paused,
+      brain.policy.pauseReason,
+      shockFrozen,
+      newsBlockLabel,
+      spreadWide,
+      liveSpread,
+      entryAction,
+      entrySession,
+    ],
+  )
 
   function handleEntry() {
     const side = entryAction
@@ -973,56 +804,24 @@ export default function App() {
   function handleClose(kind: 'TP' | 'SL' | 'OTHER') {
     const o = stats.open
     if (!o) return
-    const openSl = Math.min(o.slPips ?? SIMPLE.slPips, SIMPLE.maxLossPips)
-    const openTp = o.tpPips ?? SIMPLE.tpPips
-    const actualEntry = parsePriceInput(actualEntryInput)
-    const actualExit = parsePriceInput(actualExitInput)
-    const hasEntry = actualEntry != null
-    const hasExit = actualExit != null
-
-    let slip = Math.max(0, Number(slipInput) || 0)
-    if (hasEntry) {
-      slip = entrySlipPips(o.side, o.expectedEntry, actualEntry, pair.pip)
-      setSlipInput(String(slip))
-    }
-
-    let exit: 'TP' | 'SL' | 'OTHER' = kind
-    const otherRaw = otherPnl.trim()
-    let pnl =
-      kind === 'TP'
-        ? openTp
-        : kind === 'SL'
-          ? -openSl
-          : otherRaw === ''
-            ? NaN
-            : Number(otherRaw)
-
-    if (kind === 'OTHER' && hasEntry && hasExit) {
-      pnl = fillPnlPips(o.side, actualEntry, actualExit, pair.pip)
-    } else if (kind === 'OTHER' && !Number.isFinite(pnl)) {
-      return
-    }
-
-    // Hard floor: never book worse than −maxLoss (blocks −96p "その他")
-    if (kind === 'OTHER' && pnl <= -openSl) {
-      exit = 'SL'
-      pnl = -openSl
-    } else if (kind === 'OTHER' && pnl >= openTp) {
-      exit = 'TP'
-      pnl = openTp
-    }
-    // Adverse slip reduces net for winners / worsens losers slightly on entry
-    if (!(hasEntry && hasExit && kind === 'OTHER')) {
-      if (exit === 'TP') pnl = Math.max(0, pnl - slip)
-      if (exit === 'SL') pnl = Math.max(-SIMPLE.maxLossPips - slip, pnl - slip)
-    }
+    const resolved = resolveManualClose({
+      open: o,
+      kind,
+      slipInput,
+      actualEntryInput,
+      actualExitInput,
+      otherPnl,
+      pip: pair.pip,
+    })
+    if (!resolved.ok) return
+    if (resolved.slipInputNext != null) setSlipInput(resolved.slipInputNext)
     setStats((s) =>
       closeTradeWithSlip(s, {
-        exit,
-        pnlPips: Math.round(pnl * 10) / 10,
-        slipPips: slip,
-        actualEntry: hasEntry ? actualEntry : undefined,
-        actualExit: hasExit ? actualExit : undefined,
+        exit: resolved.exit,
+        pnlPips: resolved.pnlPips,
+        slipPips: resolved.slipPips,
+        actualEntry: resolved.actualEntry,
+        actualExit: resolved.actualExit,
       }),
     )
     setOtherPnl('')
@@ -1037,18 +836,15 @@ export default function App() {
     setActualExitInput('')
   }
 
-  /** Live open ±pips vs mark (BUY→bid exit, SELL→ask exit). */
-  const openPips = (() => {
-    const o = stats.open
-    if (!o || !Number.isFinite(mid)) return null
-    const mark = o.side === 'BUY' ? bidNum : askNum
-    if (!Number.isFinite(mark)) return null
-    const rawP =
-      o.side === 'BUY'
-        ? (mark - o.expectedEntry) / pair.pip
-        : (o.expectedEntry - mark) / pair.pip
-    return Math.round(rawP * 10) / 10
-  })()
+  const openPips = stats.open
+    ? floatingOpenPips({
+        side: stats.open.side,
+        expectedEntry: stats.open.expectedEntry,
+        bid: bidNum,
+        ask: askNum,
+        pip: pair.pip,
+      })
+    : null
 
   // Arm breakeven once floating favor hits trigger (stays armed for this trade).
   useEffect(() => {
@@ -1061,34 +857,19 @@ export default function App() {
     }
   }, [openPips, stats.open?.id, beTrigger])
 
-  /** Absolute entry / SL / TP for board + chart (SL moves after BE). */
-  const openLevels = (() => {
-    const o = stats.open
-    if (!o) return null
-    const entry = o.expectedEntry
-    const slPips = Math.min(
-      o.slPips ?? brain.policy.slPips,
-      SIMPLE.maxLossPips,
-    )
-    const tpPips = o.tpPips ?? brain.policy.tpPips
-    const long = o.side === 'BUY'
-    const tp = long ? entry + tpPips * pair.pip : entry - tpPips * pair.pip
-    let sl = long ? entry - slPips * pair.pip : entry + slPips * pair.pip
-    if (beArmedRef.current || (openPips != null && openPips >= beTrigger)) {
-      const lock = entry + (long ? 1 : -1) * beLock * pair.pip
-      sl = long ? Math.max(sl, lock) : Math.min(sl, lock)
-    }
-    return {
-      entry,
-      sl,
-      tp,
-      side: o.side,
-      beArmed:
-        beArmedRef.current || (openPips != null && openPips >= beTrigger),
-      slPips,
-      tpPips,
-    }
-  })()
+  const openLevels = stats.open
+    ? computeOpenLevels({
+        side: stats.open.side,
+        entry: stats.open.expectedEntry,
+        slPips: stats.open.slPips ?? brain.policy.slPips,
+        tpPips: stats.open.tpPips ?? brain.policy.tpPips,
+        pip: pair.pip,
+        beTriggerPips: beTrigger,
+        beLockPips: beLock,
+        openPips,
+        beArmed: beArmedRef.current,
+      })
+    : null
 
   // Hard SL/TP (+ BE lock): never let floating PnL drift past risk.
   useEffect(() => {
@@ -1394,13 +1175,7 @@ export default function App() {
               type="button"
               className="shock-dismiss"
               aria-label="閉じる"
-              onClick={() => {
-                setShockReport(null)
-                if (shockClearTimer.current) {
-                  window.clearTimeout(shockClearTimer.current)
-                  shockClearTimer.current = null
-                }
-              }}
+              onClick={() => setShockReport(null)}
             >
               ×
             </button>
