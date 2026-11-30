@@ -29,7 +29,7 @@ voiceVolume = typeof localStorage !== 'undefined' ? loadStoredVolume() : 0.85
 
 type Priority = 0 | 1 | 2 | 3 // 0=critical(entry) 1=alert 2=news 3=rate
 /** One cadence for every line — matches レート読み上げ. Priority only orders the queue. */
-const UTTER_RATE = 1.28
+const UTTER_RATE = 1.15
 const UTTER_PITCH = 1
 
 interface QueueItem {
