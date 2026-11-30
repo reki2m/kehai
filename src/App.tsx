@@ -1649,125 +1649,131 @@ export default function App() {
             <strong>{jstClock}</strong>
           </div>
         </div>
-
-        <div className="rate-hero" aria-label="買い値と売り値">
-          <div className="rate-hero-pair">
-            <span className="rate-hero-pair-name">{pair.label}</span>
-            <span className="rate-hero-pair-meta">
-              {timeframe} · JST
-              {last
-                ? ` · ${(() => {
-                    const p = toJstParts(last.time)
-                    return `${p.h}:${p.min}`
-                  })()}`
-                : ''}
-            </span>
-          </div>
-          <div className="rate-hero-board">
-            {/* 国内慣例: 売値(Bid) → 買値(Ask)。数値対応はそのまま。 */}
-            <div className="rate-hero-cell bid">
-              <span className="rate-hero-label">売値</span>
-              <p className="rate-hero-price">
-                <span className="rate-hero-main">{bid}</span>
-              </p>
-            </div>
-            <div className="rate-hero-cell ask">
-              <span className="rate-hero-label">買値</span>
-              <p className="rate-hero-price">
-                <span className="rate-hero-main">{ask}</span>
-              </p>
-            </div>
-            {inPosition && openPips != null && (
-              <div
-                className={`rate-hero-cell open ${openPips >= 0 ? 'up' : 'down'}`}
-              >
-                <span className="rate-hero-label">建玉 {stats.open?.side}</span>
-                <p className="rate-hero-price open-pips">
-                  <span className="rate-hero-main">
-                    {openPips >= 0 ? '+' : ''}
-                    {openPips.toFixed(1)}p
-                  </span>
-                </p>
-              </div>
-            )}
-          </div>
-          {openLevels && (
-            <div className="rate-levels" aria-label="利確とロスカット">
-              <div className="rate-level entry">
-                <span className="rate-level-label">建値</span>
-                <strong>{openLevels.entry.toFixed(pair.digits)}</strong>
-              </div>
-              <div className="rate-level tp">
-                <span className="rate-level-label">
-                  利確 TP +{openLevels.tpPips}p
-                </span>
-                <strong>{openLevels.tp.toFixed(pair.digits)}</strong>
-              </div>
-              <div className={`rate-level sl${openLevels.beArmed ? ' be' : ''}`}>
-                <span className="rate-level-label">
-                  {openLevels.beArmed
-                    ? `ロスカット 建値+${beLock}pロック`
-                    : `ロスカット SL −${openLevels.slPips}p`}
-                </span>
-                <strong>{openLevels.sl.toFixed(pair.digits)}</strong>
-              </div>
-              {!openLevels.beArmed && (
-                <p className="rate-level-hint">
-                  +{beTrigger}pで建値+{beLock}pにSL引上げ
-                </p>
-              )}
-            </div>
-          )}
-          <div className="rate-hero-sub">
-            <span className={`quote-chg ${change >= 0 ? 'up' : 'down'}`}>
-              {change >= 0 ? '+' : ''}
-              {change.toFixed(pair.digits)} ({changePct >= 0 ? '+' : ''}
-              {changePct.toFixed(3)}%)
-            </span>
-            <span className="rate-hero-src">
-              仲値 {midText} · スプレッド{' '}
-              {liveSpread != null ? liveSpread.toFixed(1) : '0.2'}p
-              {boardSource === 'broker' ? '（実板）' : '固定'} · {sourceLabel}
-              {signal.sessionLabel ? ` · ${signal.sessionLabel}` : ''}
-            </span>
-          </div>
-        </div>
       </header>
 
       <main className="workspace">
-        <section className="hero-chart">
-          <div className="main-chart-slot">
-            {candles.length >= 30 ? (
-              <ErrorBoundary>
-                <PriceChart
-                  candles={candles}
-                  pair={pair}
-                  overlays={overlays}
-                  signalParams={{
-                    utKey: raw.utKey,
-                    utAtr: raw.utAtr,
-                    sslLen: raw.sslLen,
-                  }}
-                  histSignals={histSignals}
-                  openLevels={
-                    openLevels
-                      ? {
-                          entry: openLevels.entry,
-                          sl: openLevels.sl,
-                          tp: openLevels.tp,
-                          side: openLevels.side,
-                        }
-                      : null
-                  }
-                />
-              </ErrorBoundary>
-            ) : (
-              <p className="sample-note" style={{ padding: '1.2rem' }}>
-                {liveLoading ? 'チャート読み込み中…' : '足データ待ち…'}
-              </p>
+        <div className="desk-main">
+          <div className="rate-hero" aria-label="買い値と売り値">
+            <div className="rate-hero-pair">
+              <span className="rate-hero-pair-name">{pair.label}</span>
+              <span className="rate-hero-pair-meta">
+                {timeframe} · JST
+                {last
+                  ? ` · ${(() => {
+                      const p = toJstParts(last.time)
+                      return `${p.h}:${p.min}`
+                    })()}`
+                  : ''}
+              </span>
+            </div>
+            <div className="rate-hero-board">
+              {/* 国内慣例: 売値(Bid) → 買値(Ask)。数値対応はそのまま。 */}
+              <div className="rate-hero-cell bid">
+                <span className="rate-hero-label">売値</span>
+                <p className="rate-hero-price">
+                  <span className="rate-hero-main">{bid}</span>
+                </p>
+              </div>
+              <div className="rate-hero-cell ask">
+                <span className="rate-hero-label">買値</span>
+                <p className="rate-hero-price">
+                  <span className="rate-hero-main">{ask}</span>
+                </p>
+              </div>
+              {inPosition && openPips != null && (
+                <div
+                  className={`rate-hero-cell open ${openPips >= 0 ? 'up' : 'down'}`}
+                >
+                  <span className="rate-hero-label">
+                    建玉 {stats.open?.side}
+                  </span>
+                  <p className="rate-hero-price open-pips">
+                    <span className="rate-hero-main">
+                      {openPips >= 0 ? '+' : ''}
+                      {openPips.toFixed(1)}p
+                    </span>
+                  </p>
+                </div>
+              )}
+            </div>
+            {openLevels && (
+              <div className="rate-levels" aria-label="利確とロスカット">
+                <div className="rate-level entry">
+                  <span className="rate-level-label">建値</span>
+                  <strong>{openLevels.entry.toFixed(pair.digits)}</strong>
+                </div>
+                <div className="rate-level tp">
+                  <span className="rate-level-label">
+                    利確 TP +{openLevels.tpPips}p
+                  </span>
+                  <strong>{openLevels.tp.toFixed(pair.digits)}</strong>
+                </div>
+                <div
+                  className={`rate-level sl${openLevels.beArmed ? ' be' : ''}`}
+                >
+                  <span className="rate-level-label">
+                    {openLevels.beArmed
+                      ? `ロスカット 建値+${beLock}pロック`
+                      : `ロスカット SL −${openLevels.slPips}p`}
+                  </span>
+                  <strong>{openLevels.sl.toFixed(pair.digits)}</strong>
+                </div>
+                {!openLevels.beArmed && (
+                  <p className="rate-level-hint">
+                    +{beTrigger}pで建値+{beLock}pにSL引上げ
+                  </p>
+                )}
+              </div>
             )}
+            <div className="rate-hero-sub">
+              <span className={`quote-chg ${change >= 0 ? 'up' : 'down'}`}>
+                {change >= 0 ? '+' : ''}
+                {change.toFixed(pair.digits)} ({changePct >= 0 ? '+' : ''}
+                {changePct.toFixed(3)}%)
+              </span>
+              <span className="rate-hero-src">
+                仲値 {midText} · スプレッド{' '}
+                {liveSpread != null ? liveSpread.toFixed(1) : '0.2'}p
+                {boardSource === 'broker' ? '（実板）' : '固定'} · {sourceLabel}
+                {signal.sessionLabel ? ` · ${signal.sessionLabel}` : ''}
+              </span>
+            </div>
           </div>
-        </section>
+
+          <section className="hero-chart">
+            <div className="main-chart-slot">
+              {candles.length >= 30 ? (
+                <ErrorBoundary>
+                  <PriceChart
+                    candles={candles}
+                    pair={pair}
+                    overlays={overlays}
+                    signalParams={{
+                      utKey: raw.utKey,
+                      utAtr: raw.utAtr,
+                      sslLen: raw.sslLen,
+                    }}
+                    histSignals={histSignals}
+                    openLevels={
+                      openLevels
+                        ? {
+                            entry: openLevels.entry,
+                            sl: openLevels.sl,
+                            tp: openLevels.tp,
+                            side: openLevels.side,
+                          }
+                        : null
+                    }
+                  />
+                </ErrorBoundary>
+              ) : (
+                <p className="sample-note" style={{ padding: '1.2rem' }}>
+                  {liveLoading ? 'チャート読み込み中…' : '足データ待ち…'}
+                </p>
+              )}
+            </div>
+          </section>
+        </div>
 
         <aside className="side-rail" aria-label="デスク右レール">
           <div className="side-scroll side-scroll-board">

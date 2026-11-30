@@ -228,40 +228,42 @@
  * Hero rate board — 参考速報UIのように買値/売値を画面の主役にする
  */
 .rate-hero {
-  display: grid;
-  grid-template-columns: auto 1fr;
-  grid-template-rows: auto auto;
-  column-gap: 1.5rem;
-  row-gap: 0.25rem;
-  align-items: end;
-  padding: 0.55rem 1.25rem 0.65rem;
+  flex: 0 0 auto;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 0.35rem 1.25rem;
+  padding: 0.35rem 0.75rem 0.4rem;
+  border-bottom: 1px solid var(--line);
+  background: rgba(6, 14, 18, 0.96);
 }
 
 .rate-hero-pair {
-  grid-column: 1 / -1;
   display: flex;
-  align-items: baseline;
-  gap: 0.75rem;
+  flex-direction: column;
+  gap: 0.1rem;
+  min-width: 4.5rem;
+  padding-bottom: 0.15rem;
 }
 
 .rate-hero-pair-name {
-  font-size: 1rem;
+  font-size: 0.92rem;
   font-weight: 600;
   letter-spacing: 0.08em;
 }
 
 .rate-hero-pair-meta {
-  font-size: 0.72rem;
+  font-size: 0.65rem;
   color: var(--muted);
   font-family: var(--font-mono);
 }
 
 .rate-hero-board {
-  grid-column: 1 / -1;
   display: flex;
   align-items: flex-end;
-  gap: 2rem 3rem;
+  gap: 1rem 1.6rem;
   flex-wrap: wrap;
+  flex: 0 1 auto;
 }
 
 .rate-hero-cell {
@@ -288,8 +290,8 @@
 }
 
 .rate-hero-main {
-  /* Full rate same size — no pipette shrink (width is available). */
-  font-size: clamp(3.6rem, 8vw, 7rem);
+  /* Compact — leaves room for the side rail beside 買値 */
+  font-size: clamp(2.2rem, 4.2vw, 3.6rem);
 }
 
 .rate-hero-cell.ask .rate-hero-price {
@@ -310,18 +312,16 @@
 
 .rate-hero-cell.open .rate-hero-main,
 .rate-hero-price.open-pips {
-  font-size: clamp(2.4rem, 4.5vw, 3.6rem);
+  font-size: clamp(1.6rem, 3vw, 2.4rem);
 }
 
 .rate-levels {
-  grid-column: 1 / -1;
   display: flex;
   flex-wrap: wrap;
-  gap: 0.65rem 1.4rem;
+  gap: 0.45rem 1rem;
   align-items: baseline;
-  margin-top: 0.15rem;
-  padding: 0.45rem 0.15rem 0.15rem;
-  border-top: 1px solid rgba(148, 185, 198, 0.18);
+  flex: 1 1 12rem;
+  padding: 0.15rem 0;
 }
 
 .rate-level {
@@ -369,13 +369,16 @@
 }
 
 .rate-hero-sub {
-  grid-column: 1 / -1;
   display: flex;
-  flex-wrap: wrap;
-  gap: 0.45rem 1.1rem;
-  align-items: baseline;
+  flex-direction: column;
+  gap: 0.15rem;
+  align-items: flex-start;
+  justify-content: flex-end;
+  flex: 1 1 10rem;
+  min-width: 0;
+  padding-bottom: 0.2rem;
   font-family: var(--font-mono);
-  font-size: 0.92rem;
+  font-size: 0.85rem;
 }
 
 .rate-hero-sub .quote-chg.up {
@@ -395,7 +398,7 @@
 
 @media (max-width: 900px) {
   .rate-hero-main {
-    font-size: clamp(2.4rem, 12vw, 3.6rem);
+    font-size: clamp(1.9rem, 9vw, 2.8rem);
   }
 
   .rate-hero-board {
@@ -492,7 +495,7 @@
 .workspace {
   flex: 1 1 auto;
   display: grid;
-  /* Strict 2 columns — chart never shares paint with the desk rail */
+  /* Left: rates + chart · Right: full-height rail (fills 買値 empty space) */
   grid-template-columns: minmax(0, 1fr) 360px;
   grid-template-rows: minmax(0, 1fr);
   gap: 0;
@@ -501,6 +504,19 @@
   overflow: clip;
   padding: 0;
   align-items: stretch;
+}
+
+.desk-main {
+  grid-column: 1;
+  grid-row: 1;
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  min-height: 0;
+  height: 100%;
+  max-height: 100%;
+  overflow: clip;
+  border-right: 1px solid var(--line);
 }
 
 .workspace-signal {
@@ -715,20 +731,18 @@
 }
 
 .hero-chart {
-  grid-column: 1;
-  grid-row: 1;
+  flex: 1 1 auto;
   position: relative;
   z-index: 0;
-  height: 100%;
+  height: auto;
   width: 100%;
   max-width: 100%;
   min-width: 0;
   min-height: 0;
-  max-height: 100%;
+  max-height: none;
   display: flex;
   flex-direction: column;
   border: 0;
-  border-right: 1px solid var(--line);
   background: #06141a;
   overflow: clip;
   contain: layout paint size;
@@ -3156,12 +3170,23 @@
     gap: 0.85rem;
     overflow: auto;
     padding-inline: 1rem;
+    height: auto;
+    max-height: none;
+  }
+
+  .desk-main {
+    grid-column: 1;
+    grid-row: 1;
+    border-right: 0;
+    height: auto;
+    max-height: none;
+    overflow: visible;
   }
 
   .hero-chart {
-    grid-column: 1;
-    grid-row: 1;
     padding: 0 1rem;
+    height: min(62vh, 640px);
+    min-height: 420px;
   }
 
   .side-rail {
@@ -3186,16 +3211,6 @@
   .side-stack {
     padding: 0;
     max-height: none;
-  }
-
-  .workspace {
-    height: auto;
-    max-height: none;
-  }
-
-  .hero-chart {
-    height: min(62vh, 640px);
-    min-height: 420px;
   }
 
   .topbar {
