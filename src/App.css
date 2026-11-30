@@ -1483,6 +1483,113 @@
   color: var(--muted);
 }
 
+.cal-focus-anomaly {
+  position: relative;
+}
+
+.cal-focus-anomaly .cal-focus-head {
+  padding-right: 1.6rem;
+}
+
+.cal-focus-anomaly .cal-anomaly-dismiss {
+  position: absolute;
+  top: 0.35rem;
+  right: 0.35rem;
+}
+
+.cal-anomaly {
+  padding: 0.5rem 0.55rem 0.55rem;
+  border: 1.5px solid color-mix(in srgb, #c62828 75%, var(--line));
+  background: color-mix(in srgb, #2a1214 82%, transparent);
+}
+
+.cal-anomaly-fill {
+  flex: 1 1 auto;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+  overflow: auto;
+}
+
+.cal-anomaly-countdown {
+  display: flex;
+  align-items: baseline;
+  gap: 0.25rem;
+  font-family: var(--font-mono);
+  margin: 0.15rem 0 0.25rem;
+}
+
+.cal-anomaly-count-num {
+  font-size: clamp(2.2rem, 5vw, 3.2rem);
+  font-weight: 700;
+  line-height: 1;
+  color: var(--gold);
+  font-variant-numeric: tabular-nums;
+}
+
+.cal-anomaly-count-unit {
+  font-size: 0.85rem;
+  color: var(--muted);
+}
+
+.cal-anomaly-head {
+  margin: 0;
+  font-size: 0.88rem;
+  font-weight: 650;
+}
+
+.cal-anomaly.up {
+  border-color: color-mix(in srgb, #00897b 70%, var(--line));
+  background: color-mix(in srgb, #0e2a28 82%, transparent);
+}
+
+.cal-anomaly-top {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0.35rem 0.55rem;
+}
+
+.cal-anomaly-top strong {
+  font-size: 0.82rem;
+}
+
+.cal-anomaly-hunt {
+  font-family: var(--font-mono);
+  font-size: 0.68rem;
+  color: var(--gold);
+}
+
+.cal-anomaly-dismiss {
+  margin-left: auto;
+  border: 0;
+  background: transparent;
+  color: var(--muted);
+  cursor: pointer;
+  font-size: 1rem;
+  line-height: 1;
+}
+
+.cal-anomaly-summary {
+  margin: 0.35rem 0 0.2rem;
+  font-size: 0.78rem;
+  line-height: 1.35;
+}
+
+.cal-anomaly-details {
+  margin: 0.15rem 0 0;
+  padding-left: 1rem;
+  font-size: 0.68rem;
+  color: var(--muted);
+}
+
+.cal-anomaly-note {
+  margin: 0.3rem 0 0;
+  font-size: 0.58rem;
+  color: var(--muted);
+}
+
 .cal-spotlight {
   padding: 0.55rem 0.6rem 0.65rem;
   border: 1px solid color-mix(in srgb, var(--gold) 40%, var(--line));

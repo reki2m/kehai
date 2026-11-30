@@ -36,7 +36,15 @@ import {
   sanitizeCandles,
 } from './lib/liveRates'
 import { useContextQuotes } from './hooks/useContextQuotes'
+import { useDeskAnomalyWatch } from './hooks/useDeskAnomalyWatch'
 import { useLiveQuotes } from './hooks/useLiveQuotes'
+import {
+  buildContextAnomaly,
+  investigateAnomalyCause,
+  investigateContextAnomaly,
+  type DeskAnomaly,
+} from './lib/anomalyCause'
+import type { ShockHit } from './lib/shockDetect'
 import { computeEntryGate, deriveBoardSignal } from './lib/entryGate'
 import { resolveManualClose } from './lib/tradeClose'
 import { computeOpenLevels, floatingOpenPips } from './lib/openMark'
@@ -145,6 +153,7 @@ import {
 import type { ShockCauseReport } from './lib/shockCause'
 import { ShockDetector } from './lib/shockDetect'
 import {
+  announceAnomalyPanel,
   announceBriefNow,
   announceEntry,
   announceEventResult,
@@ -153,6 +162,7 @@ import {
   announceReady,
   announceSpeech,
   announceUpcomingBrief,
+  endAnomalyPanelSpeech,
   getVoicePrefs,
   isSpeechBusy,
   isVoiceUnlocked,
@@ -267,6 +277,9 @@ export default function App() {
     cause: ShockCauseReport
     until: number
   } | null>(null)
+  const [deskAnomaly, setDeskAnomaly] = useState<DeskAnomaly | null>(null)
+  const anomalySpokenIdRef = useRef<string | null>(null)
+  const contextHuntSeenRef = useRef<Set<string>>(new Set())
   const [alertIds, setAlertIds] = useState<Set<string>>(() => new Set())
   const [stats, setStats] = useState<SessionStatsState>(() => loadSessionStats())
   const [statsRange, setStatsRange] = useState<7 | 14 | 0>(7)
@@ -499,11 +512,12 @@ export default function App() {
     while (hist.length && hist[0].t < cut) hist.shift()
   }, [livePrice])
 
+  // Active-chart ticks still stream; desk-wide shock watch covers all 5 pairs.
   useLiveQuotes({
     pairId,
     timeframe,
     pairLabel: pair.label,
-    shockAlert,
+    shockAlert: false,
     shockRef,
     eventsRef,
     headlinesRef,
@@ -517,6 +531,112 @@ export default function App() {
     onShockClear: () => setShockReport(null),
     onQuote: () => setLastQuoteAtMs(Date.now()),
   })
+
+  function presentAnomaly(a: DeskAnomaly) {
+    // 経済指標由来は指標ボックス側に任せる（埋め込みポップなし）
+    if (!a.cause.showPopup) {
+      if (a.pairId === pairId) {
+        setShockReport({
+          dir: a.dir,
+          pips: a.pips,
+          label: a.label,
+          cause: a.cause,
+          until: a.huntUntilMs,
+        })
+      }
+      return
+    }
+    setDeskAnomaly(a)
+    if (anomalySpokenIdRef.current !== a.id) {
+      anomalySpokenIdRef.current = a.id
+      announceAnomalyPanel({
+        pairLabel: a.pairLabel,
+        direction: a.dir,
+        label: a.label,
+        pips: a.movePct ?? a.pips,
+        summary: a.cause.summary,
+        confidence: a.cause.confidence,
+        kind: a.kind,
+      })
+    }
+    if (a.pairId === pairId) {
+      setShockReport({
+        dir: a.dir,
+        pips: a.pips,
+        label: a.label,
+        cause: a.cause,
+        until: a.huntUntilMs,
+      })
+    }
+  }
+
+  function dismissAnomaly() {
+    endAnomalyPanelSpeech()
+    anomalySpokenIdRef.current = null
+    setDeskAnomaly(null)
+  }
+
+  useDeskAnomalyWatch({
+    enabled: shockAlert,
+    events,
+    headlines,
+    onAnomaly: presentAnomaly,
+  })
+
+  // Re-hunt reason while the window is open (news/calendar refresh).
+  useEffect(() => {
+    if (!deskAnomaly) return
+    if (Date.now() > deskAnomaly.huntUntilMs) {
+      dismissAnomaly()
+      return
+    }
+    if (deskAnomaly.kind === 'related' || deskAnomaly.kind === 'mover') {
+      const link = contextWatch?.links.find(
+        (l) => l.id === deskAnomaly.pairId,
+      )
+      if (!link) return
+      const cause = investigateContextAnomaly({
+        link,
+        kind: deskAnomaly.kind,
+        events,
+        headlines,
+      })
+      setDeskAnomaly((prev) =>
+        prev && prev.id === deskAnomaly.id ? { ...prev, cause } : prev,
+      )
+      return
+    }
+    const hit: ShockHit = {
+      direction: deskAnomaly.dir,
+      pips: deskAnomaly.pips,
+      windowSec: deskAnomaly.label === '10分' ? 600 : 60,
+      label: deskAnomaly.label,
+      price: 0,
+      thresholdPips: deskAnomaly.label === '10分' ? 50 : 20,
+    }
+    const cause = investigateAnomalyCause({
+      hit,
+      events,
+      headlines,
+    })
+    setDeskAnomaly((prev) =>
+      prev && prev.id === deskAnomaly.id ? { ...prev, cause } : prev,
+    )
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [events, headlines])
+
+  // Expire hunt panel + speech together.
+  useEffect(() => {
+    if (!deskAnomaly) return
+    const left = deskAnomaly.huntUntilMs - Date.now()
+    if (left <= 0) {
+      dismissAnomaly()
+      return
+    }
+    const id = window.setTimeout(() => dismissAnomaly(), left)
+    return () => window.clearTimeout(id)
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [deskAnomaly?.id, deskAnomaly?.huntUntilMs])
 
   const contextQuotes = useContextQuotes()
 
@@ -941,6 +1061,46 @@ export default function App() {
     setContextWatch(watch)
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [lastCandleTime])
+
+  // Related / mover appear → fill 経済指標 area with hunt countdown + reason + voice.
+  useEffect(() => {
+    if (!shockAlert || !contextWatch) return
+    for (const link of contextWatch.links) {
+      if (link.active) {
+        const key = `related:${link.id}`
+        if (!contextHuntSeenRef.current.has(key)) {
+          contextHuntSeenRef.current.add(key)
+          presentAnomaly(
+            buildContextAnomaly({
+              link,
+              kind: 'related',
+              events,
+              headlines,
+            }),
+          )
+        }
+      } else {
+        contextHuntSeenRef.current.delete(`related:${link.id}`)
+      }
+      if (link.mover) {
+        const key = `mover:${link.id}`
+        if (!contextHuntSeenRef.current.has(key)) {
+          contextHuntSeenRef.current.add(key)
+          presentAnomaly(
+            buildContextAnomaly({
+              link,
+              kind: 'mover',
+              events,
+              headlines,
+            }),
+          )
+        }
+      } else {
+        contextHuntSeenRef.current.delete(`mover:${link.id}`)
+      }
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [contextWatch, shockAlert, events, headlines])
 
   const first = candles[0]
   const last = candles[candles.length - 1]
@@ -2318,6 +2478,8 @@ export default function App() {
               events={events}
               nowMs={freshClock}
               loading={newsLoading}
+              anomaly={deskAnomaly}
+              onDismissAnomaly={dismissAnomaly}
             />
           </div>
         </section>

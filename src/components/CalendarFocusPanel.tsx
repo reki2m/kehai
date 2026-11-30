@@ -1,4 +1,8 @@
 import { useEffect, useMemo, useRef } from 'react'
+import {
+  huntRemainSec,
+  type DeskAnomaly,
+} from '../lib/anomalyCause'
 import type { CalendarEvent } from '../lib/newsFeed'
 import { translateEventTitle } from '../lib/jaNews'
 
@@ -6,6 +10,8 @@ interface Props {
   events: CalendarEvent[]
   nowMs: number
   loading?: boolean
+  anomaly?: DeskAnomaly | null
+  onDismissAnomaly?: () => void
 }
 
 /** Spotlight window: from event time through +3 minutes. */
@@ -59,7 +65,6 @@ function pickSpotlight(
   return scored[0]?.e ?? null
 }
 
-/** Current live event, else the next upcoming, else the latest past. */
 function pickFocusId(
   today: CalendarEvent[],
   spotlight: CalendarEvent | null,
@@ -74,11 +79,16 @@ function pickFocusId(
 }
 
 /**
- * Slim rail beside the main chart: today's calendar + live
- * previous / forecast / actual spotlight for ~3 minutes at release.
- * Auto-scrolls to the live/next indicator when one finishes.
+ * Today's calendar — temporarily replaced by anomaly hunt
+ * (countdown + reason) while a non-indicator shock/related/mover is live.
  */
-export function CalendarFocusPanel({ events, nowMs, loading }: Props) {
+export function CalendarFocusPanel({
+  events,
+  nowMs,
+  loading,
+  anomaly,
+  onDismissAnomaly,
+}: Props) {
   const dayStart = startOfJstDayMs(nowMs)
   const dayEnd = dayStart + 86400_000
   const listRef = useRef<HTMLUListElement>(null)
@@ -113,7 +123,6 @@ export function CalendarFocusPanel({ events, nowMs, loading }: Props) {
     lastFocusRef.current = focusId
     const el = itemRefs.current.get(focusId)
     if (!el) return
-    // Smooth scroll inside the calendar list only.
     el.scrollIntoView({
       block: 'nearest',
       inline: 'nearest',
@@ -134,6 +143,77 @@ export function CalendarFocusPanel({ events, nowMs, loading }: Props) {
     !spotlight && focusId
       ? today.find((e) => e.id === focusId)
       : null
+
+  const fillAnomaly =
+    anomaly != null &&
+    anomaly.cause.showPopup &&
+    anomaly.huntUntilMs > nowMs
+  const huntSec = anomaly ? huntRemainSec(anomaly, nowMs) : 0
+  const kindLabel =
+    anomaly?.kind === 'mover'
+      ? '変動'
+      : anomaly?.kind === 'related'
+        ? '関連'
+        : '急変'
+
+  if (fillAnomaly && anomaly) {
+    return (
+      <aside
+        className="cal-focus cal-focus-anomaly"
+        aria-label="異変原因の探索"
+      >
+        <header className="cal-focus-head">
+          <h2>異変探索</h2>
+          <p className="cal-focus-lead">
+            残{huntSec}秒 · 指標エリアを一時使用
+          </p>
+          <button
+            type="button"
+            className="cal-anomaly-dismiss"
+            aria-label="閉じる"
+            onClick={onDismissAnomaly}
+          >
+            ×
+          </button>
+        </header>
+
+        <div
+          className={`cal-anomaly cal-anomaly-fill ${anomaly.dir === 'UP' ? 'up' : 'down'}`}
+          role="alert"
+        >
+          <div className="cal-anomaly-countdown" aria-live="polite">
+            <span className="cal-anomaly-count-num">{huntSec}</span>
+            <span className="cal-anomaly-count-unit">秒</span>
+          </div>
+          <p className="cal-anomaly-head">
+            {kindLabel} · {anomaly.pairLabel} ·{' '}
+            {anomaly.dir === 'UP' ? '急騰' : '急落'}{' '}
+            {anomaly.movePct != null
+              ? `${anomaly.movePct.toFixed(2)}%`
+              : `${anomaly.pips.toFixed(0)}p`}{' '}
+            / {anomaly.label}
+          </p>
+          <p className="cal-anomaly-summary">{anomaly.cause.summary}</p>
+          {anomaly.cause.details.length > 0 && (
+            <ul className="cal-anomaly-details">
+              {anomaly.cause.details.map((d) => (
+                <li key={d}>{d}</li>
+              ))}
+            </ul>
+          )}
+          <p className="cal-anomaly-note">
+            確度
+            {anomaly.cause.confidence === 'high'
+              ? '高 · 複数回読み上げ'
+              : anomaly.cause.confidence === 'medium'
+                ? '中 · 再読み上げ'
+                : '低 · 探索中'}
+            · 終了で指標一覧に復帰
+          </p>
+        </div>
+      </aside>
+    )
+  }
 
   return (
     <aside className="cal-focus" aria-label="本日の経済指標">

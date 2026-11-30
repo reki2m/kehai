@@ -662,6 +662,48 @@ export function announceShock(hit: {
   }
 }
 
+/**
+ * 異変パネル用：ポップと同時に読み上げ。
+ * 重要なら複数回。終了時は stopSpeech() とポップ閉じを揃える。
+ * @returns 読み上げ回数
+ */
+export function announceAnomalyPanel(opts: {
+  pairLabel: string
+  direction: 'UP' | 'DOWN'
+  label: string
+  pips: number
+  summary: string
+  confidence: 'high' | 'medium' | 'low'
+  kind?: string
+}): number {
+  if (!shockAlertOn) return 0
+  playShockBeep(opts.direction)
+  if (!unlocked) return 0
+  const dir = opts.direction === 'UP' ? '急騰' : '急落'
+  const kind =
+    opts.kind === 'mover'
+      ? '変動'
+      : opts.kind === 'related'
+        ? '関連'
+        : '急変'
+  const repeats =
+    opts.confidence === 'high' ? 3 : opts.confidence === 'medium' ? 2 : 1
+  const line = `${kind}警告。${opts.pairLabel}、${opts.label}で${dir}、約${opts.pips.toFixed(0)}。原因候補。${opts.summary}`
+  for (let i = 0; i < repeats; i++) {
+    speak(line, {
+      force: true,
+      priority: 0,
+      interrupt: i === 0,
+    })
+  }
+  return repeats
+}
+
+/** 異変パネルを閉じるとき、読み上げも止める。 */
+export function endAnomalyPanelSpeech(): void {
+  stopSpeech()
+}
+
 /** ~5分前（または lead）アラート */
 export function announceEventWarning(
   e: CalendarEvent,
