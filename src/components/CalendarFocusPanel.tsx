@@ -189,7 +189,7 @@ export function CalendarFocusPanel({
             {kindLabel} · {anomaly.pairLabel} ·{' '}
             {anomaly.dir === 'UP' ? '急騰' : '急落'}{' '}
             {anomaly.movePct != null
-              ? `${anomaly.movePct.toFixed(2)}%`
+              ? `5分で${anomaly.movePct.toFixed(2)}%`
               : `${anomaly.pips.toFixed(0)}p`}{' '}
             / {anomaly.label}
           </p>
@@ -204,10 +204,13 @@ export function CalendarFocusPanel({
           <p className="cal-anomaly-note">
             確度
             {anomaly.cause.confidence === 'high'
-              ? '高 · 複数回読み上げ'
+              ? '高'
               : anomaly.cause.confidence === 'medium'
-                ? '中 · 再読み上げ'
-                : '低 · 8秒ごとに再取得'}
+                ? '中'
+                : '低 · 探索中'}
+            {anomaly.kind === 'mover'
+              ? ' · 変動読み上げは1回'
+              : ' · 必要なら再読み上げ'}
             · 60秒以内に更新 · 終了で指標一覧に復帰
           </p>
         </div>

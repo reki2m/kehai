@@ -71,31 +71,31 @@ const MIN_USDJPY_PIPS = 6
 /** Or driver must have moved. */
 const MIN_DRIVER_PCT = 0.12
 
-/** Bars for mover range (~15–20m on 1m). */
-const MOVE_BARS = 18
-/** Enter / hold thresholds (% of mid range). Pair-tuned. */
+/** Bars for mover range (1m) — speak as「5分で◯.◯%」. */
+export const MOVE_BARS = 5
+/** Enter / hold thresholds (% of mid range). Tuned for the 5m window. */
 const MOVE_ENTER: Record<PairId, number> = {
-  USDJPY: 0.2,
-  EURUSD: 0.15,
-  GBPJPY: 0.25,
-  EURJPY: 0.25,
-  AUDJPY: 0.25,
-  AUDUSD: 0.15,
-  USDCHF: 0.12,
-  GBPUSD: 0.15,
-  NZDUSD: 0.15,
-  CADJPY: 0.25,
-  EURGBP: 0.12,
-  USOIL: 0.45,
-  NIKKEI: 0.35,
-  DOW: 0.32,
-  NASDAQ: 0.35,
-  SOX: 0.55,
-  BTC: 0.7,
-  VIX: 2.2,
-  DXY: 0.12,
-  US10Y: 0.9,
-  XAU: 0.35,
+  USDJPY: 0.12,
+  EURUSD: 0.1,
+  GBPJPY: 0.15,
+  EURJPY: 0.15,
+  AUDJPY: 0.15,
+  AUDUSD: 0.1,
+  USDCHF: 0.08,
+  GBPUSD: 0.1,
+  NZDUSD: 0.1,
+  CADJPY: 0.15,
+  EURGBP: 0.08,
+  USOIL: 0.28,
+  NIKKEI: 0.22,
+  DOW: 0.2,
+  NASDAQ: 0.22,
+  SOX: 0.35,
+  BTC: 0.45,
+  VIX: 1.4,
+  DXY: 0.08,
+  US10Y: 0.55,
+  XAU: 0.22,
 }
 
 function moveHold(id: PairId): number {

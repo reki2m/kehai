@@ -878,9 +878,27 @@ export function announceShock(hit: {
   }
 }
 
+/** TTS line for mover % moves — never round to「約0」. */
+export function formatMoverSpeechLine(opts: {
+  pairLabel: string
+  direction: 'UP' | 'DOWN'
+  movePct: number
+  windowMin?: number
+  summary?: string
+}): string {
+  const dir = opts.direction === 'UP' ? '急騰' : '急落'
+  const mins = Math.max(1, Math.round(opts.windowMin ?? 5))
+  const pct = Math.abs(opts.movePct)
+  const pctText =
+    pct >= 10 ? pct.toFixed(1) : pct >= 0.1 ? pct.toFixed(2) : pct.toFixed(2)
+  const summary = (opts.summary || '').trim()
+  const cause = summary ? `原因候補。${summary}` : '原因を探しています'
+  return `変動警告。${opts.pairLabel}、${mins}分で${pctText}パーセント${dir}。${cause}`
+}
+
 /**
  * 異変パネル用：ポップと同時に読み上げ。
- * 変動/関連は探索中も複数回。更新時は原因だけ差し替え読み。
+ * 変動はパーセントで1回のみ。デスク急変は従来どおり。
  * @returns 読み上げ回数
  */
 export function announceAnomalyPanel(opts: {
@@ -891,21 +909,36 @@ export function announceAnomalyPanel(opts: {
   summary: string
   confidence: 'high' | 'medium' | 'low'
   kind?: string
+  /** Percent move for context movers (e.g. 0.41). */
+  movePct?: number
+  /** Window in minutes for mover speech (default 5). */
+  windowMin?: number
   /** start=初回 / searching=探索中の再読み / update=原因更新 */
   phase?: 'start' | 'searching' | 'update'
 }): number {
   if (!shockAlertOn) return 0
   const phase = opts.phase ?? 'start'
+  const isMover = opts.kind === 'mover'
+  // 変動は初回1回だけ。探索中・更新の再読み上げはしない。
+  if (isMover && phase !== 'start') return 0
   if (phase === 'start') playShockBeep(opts.direction)
   if (!unlocked) return 0
+
+  if (isMover) {
+    const pct = opts.movePct ?? opts.pips
+    if (!(pct > 0) || !Number.isFinite(pct)) return 0
+    const line = formatMoverSpeechLine({
+      pairLabel: opts.pairLabel,
+      direction: opts.direction,
+      movePct: pct,
+      windowMin: opts.windowMin ?? 5,
+      summary: opts.summary,
+    })
+    speak(line, { force: true, priority: 0, interrupt: true })
+    return 1
+  }
+
   const dir = opts.direction === 'UP' ? '急騰' : '急落'
-  const kind =
-    opts.kind === 'mover'
-      ? '変動'
-      : opts.kind === 'related'
-        ? '関連'
-        : '急変'
-  const isMoveKind = opts.kind === 'mover' || opts.kind === 'related'
   const summary = (opts.summary || '').trim()
   const causeLine =
     phase === 'searching'
@@ -920,30 +953,26 @@ export function announceAnomalyPanel(opts: {
           ? `原因候補。${summary}`
           : '原因を探しています'
 
-  // 変動・関連は常に複数回。探索中も最低2回。
   const repeats =
     phase === 'searching'
-      ? isMoveKind
-        ? 2
-        : 1
+      ? 1
       : phase === 'update'
         ? opts.confidence === 'high'
-          ? 3
-          : 2
-        : isMoveKind
-          ? 3
-          : opts.confidence === 'high'
-            ? 3
-            : opts.confidence === 'medium'
-              ? 2
-              : 2
+          ? 2
+          : 1
+        : opts.confidence === 'high'
+          ? 2
+          : 1
 
-  const line = `${kind}警告。${opts.pairLabel}、${opts.label}で${dir}、約${opts.pips.toFixed(0)}。${causeLine}`
+  const mag =
+    Number.isFinite(opts.pips) && opts.pips >= 1
+      ? `約${opts.pips.toFixed(0)}ピプス`
+      : `約${Math.max(0.1, opts.pips).toFixed(1)}ピプス`
+  const line = `急変警告。${opts.pairLabel}、${opts.label}で${dir}、${mag}。${causeLine}`
   for (let i = 0; i < repeats; i++) {
     speak(line, {
       force: true,
       priority: 0,
-      // Don't yank the previous hunt line mid-sentence on searching ticks.
       interrupt: i === 0 && phase !== 'searching',
     })
   }

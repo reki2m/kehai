@@ -34,6 +34,7 @@ import {
   preserveLiveTip,
   sanitizeCandles,
 } from './lib/liveRates'
+import { MOVE_BARS } from './lib/contextWatch'
 import { useContextQuotes } from './hooks/useContextQuotes'
 import { useDeskAnomalyWatch } from './hooks/useDeskAnomalyWatch'
 import { useLiveQuotes } from './hooks/useLiveQuotes'
@@ -562,7 +563,9 @@ export default function App() {
           pairLabel: a.pairLabel,
           direction: a.dir,
           label: a.label,
-          pips: a.movePct ?? a.pips,
+          pips: a.pips,
+          movePct: a.movePct,
+          windowMin: a.kind === 'mover' ? MOVE_BARS : undefined,
           summary: a.cause.summary,
           confidence: a.cause.confidence,
           kind: a.kind,
@@ -642,16 +645,19 @@ export default function App() {
         cause.summary !== anomalySpokenCauseRef.current
       ) {
         anomalySpokenCauseRef.current = cause.summary
-        announceAnomalyPanel({
-          pairLabel: deskAnomaly.pairLabel,
-          direction: deskAnomaly.dir,
-          label: deskAnomaly.label,
-          pips: deskAnomaly.movePct ?? deskAnomaly.pips,
-          summary: cause.summary,
-          confidence: cause.confidence,
-          kind: deskAnomaly.kind,
-          phase: 'update',
-        })
+        // 変動は初回のみ読み上げ。原因更新は画面のみ。
+        if (deskAnomaly.kind !== 'mover') {
+          announceAnomalyPanel({
+            pairLabel: deskAnomaly.pairLabel,
+            direction: deskAnomaly.dir,
+            label: deskAnomaly.label,
+            pips: deskAnomaly.pips,
+            summary: cause.summary,
+            confidence: cause.confidence,
+            kind: deskAnomaly.kind,
+            phase: 'update',
+          })
+        }
       }
     }
     if (deskAnomaly.kind === 'mover') {
@@ -687,21 +693,22 @@ export default function App() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [events, headlines])
 
-  // While hunting movers/desk shocks, re-read cause candidates (not 関連).
+  // Desk shocks only: occasional hunt re-read. Movers speak once at start.
   useEffect(() => {
     if (!deskAnomaly || !shockAlert) return
     if (deskAnomaly.label === '介入警戒') return
-    if (deskAnomaly.kind === 'related') return
+    if (deskAnomaly.kind === 'related' || deskAnomaly.kind === 'mover') return
     const id = window.setInterval(() => {
       const cur = deskAnomalyRef.current
       if (!cur || Date.now() > cur.huntUntilMs) return
-      if (cur.label === '介入警戒' || cur.kind === 'related') return
+      if (cur.label === '介入警戒') return
+      if (cur.kind === 'related' || cur.kind === 'mover') return
       if (speechHaltedRef.current) return
       announceAnomalyPanel({
         pairLabel: cur.pairLabel,
         direction: cur.dir,
         label: cur.label,
-        pips: cur.movePct ?? cur.pips,
+        pips: cur.pips,
         summary: cur.cause.summary,
         confidence: cur.cause.confidence,
         kind: cur.kind,
