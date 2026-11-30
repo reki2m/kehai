@@ -434,12 +434,12 @@
 }
 
 .context-charts-side {
-  order: -1;
-  position: sticky;
-  top: 0;
-  z-index: 2;
+  /* After SimpleBoard in the stack — never sticky over the waiting board. */
+  order: 0;
+  position: relative;
+  z-index: 0;
   background: rgba(6, 14, 18, 0.92);
-  backdrop-filter: blur(8px);
+  flex: 0 0 auto;
 }
 
 .context-charts-head {
@@ -470,10 +470,48 @@
   color: var(--muted);
 }
 
+.context-ticker {
+  list-style: none;
+  margin: 0.2rem 0 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0.15rem;
+}
+
+.context-ticker-item {
+  display: flex;
+  align-items: baseline;
+  gap: 0.35rem;
+  font-size: 0.68rem;
+  padding: 0.12rem 0;
+  border-bottom: 1px solid color-mix(in srgb, var(--line) 55%, transparent);
+  opacity: 0.75;
+}
+
+.context-ticker-item.is-related {
+  opacity: 1;
+}
+
+.context-ticker-name {
+  font-weight: 600;
+  letter-spacing: 0.02em;
+  min-width: 0;
+  flex: 1 1 auto;
+}
+
+.context-ticker-item .context-last.muted {
+  color: var(--muted);
+  font-weight: 400;
+}
+
 .context-charts-grid {
   display: grid;
   grid-template-columns: 1fr 1fr;
   gap: 0.4rem;
+  margin-top: 0.35rem;
+  max-height: min(28vh, 280px);
+  overflow-y: auto;
 }
 
 .context-charts-grid:has(> :only-child) {
@@ -918,6 +956,9 @@
   overflow-y: auto;
   overflow-x: hidden;
   align-self: stretch;
+  /* Opaque rail — chart must not show through / double under panels */
+  background: #07151a;
+  isolation: isolate;
 }
 
 .signal-rail {
@@ -1882,13 +1923,16 @@
   display: flex;
   flex-direction: column;
   gap: 0.75rem;
+  flex: 0 0 auto;
+  order: -1; /* Peak waiting board always above related charts */
+  position: relative;
+  z-index: 1;
 }
 
 .simple-hero {
   padding: 1.1rem 1rem 1.15rem;
   border: 1px solid var(--line);
-  background: var(--panel);
-  backdrop-filter: blur(10px);
+  background: #0a1a20;
   text-align: center;
 }
 

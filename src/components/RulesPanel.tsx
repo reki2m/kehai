@@ -69,8 +69,8 @@ export function RulesPanel() {
         <li>
           <strong>関連チャート</strong>
           <span>
-            原油・日経・ダウ・VIX・DXY・米10年・金は常時監視（トレードしない）·
-            ドル円と相関が立った銘柄に「関連」バッジ
+            原油・日経・ダウ・VIX・DXY・米10年・金はティッカー常時監視·
+            チャートは関連時のみ（Peak待機ボードを覆わない）
           </span>
         </li>
         <li>

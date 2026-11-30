@@ -1739,11 +1739,6 @@ export default function App() {
         </section>
 
         <div className="side-stack">
-          <ContextCharts
-            links={contextWatch?.links ?? []}
-            series={contextSeries}
-            loading={contextLoading}
-          />
           <SimpleBoard
             signal={signal}
             pair={pair}
@@ -1761,6 +1756,11 @@ export default function App() {
                   }
                 : null
             }
+          />
+          <ContextCharts
+            links={contextWatch?.links ?? []}
+            series={contextSeries}
+            loading={contextLoading}
           />
           <DeskOpsPanel
             entryBlock={entryBlockReason}
