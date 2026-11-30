@@ -165,7 +165,7 @@ export function CalendarFocusPanel({
         <header className="cal-focus-head">
           <h2>異変探索</h2>
           <p className="cal-focus-lead">
-            残{huntSec}秒 · 指標エリアを一時使用
+            残{huntSec}秒 · 60秒ブースト探索
           </p>
           <button
             type="button"
@@ -207,8 +207,8 @@ export function CalendarFocusPanel({
               ? '高 · 複数回読み上げ'
               : anomaly.cause.confidence === 'medium'
                 ? '中 · 再読み上げ'
-                : '低 · 探索中'}
-            · 終了で指標一覧に復帰
+                : '低 · 8秒ごとに再取得'}
+            · 60秒以内に更新 · 終了で指標一覧に復帰
           </p>
         </div>
       </aside>

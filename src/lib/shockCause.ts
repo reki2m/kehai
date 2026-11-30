@@ -4,7 +4,11 @@
  */
 
 import { newsBlackout } from './filters'
-import type { CalendarEvent, Headline } from './newsFeed'
+import {
+  scoreHeadlineImportance,
+  type CalendarEvent,
+  type Headline,
+} from './newsFeed'
 import type { ShockHit } from './shockDetect'
 
 export interface ShockCauseReport {
@@ -55,10 +59,23 @@ function minsAgo(eventSec: number, nowSec: number): string {
 }
 
 const HEADLINE_RE =
-  /ドル|円|ドル円|FRB|FOMC|日銀|金利|雇用|CPI|PCE|利上げ|利下げ|パウエル|植田|介入|債券|米国債/i
+  /ドル|円|ドル円|FRB|FOMC|日銀|金利|雇用|CPI|PCE|利上げ|利下げ|パウエル|植田|ラガルド|介入|債券|米国債|ECB|戦争|地政|制裁|原油|株|先物|リスクオフ|急騰|急落|声明|要人/i
+
+function rankHeadline(h: Headline, now: number): number {
+  const imp = h.importance ?? scoreHeadlineImportance(h.title)
+  let score = imp
+  if (HEADLINE_RE.test(h.title)) score += 2
+  const ageMin = (now - h.time) / 60
+  if (ageMin <= 15) score += 3
+  else if (ageMin <= 45) score += 2
+  else if (ageMin <= 120) score += 1
+  if (h.source === 'Reuters') score += 1
+  return score
+}
 
 /**
  * 急変ヒットに対し、カレンダー・ニュースから原因候補を組み立てる。
+ * 変動探索は60秒ブースト前提で、見出しマッチを広め・新しさ優先。
  */
 export function investigateShockCause(opts: {
   hit: ShockHit
@@ -67,8 +84,8 @@ export function investigateShockCause(opts: {
   nowSec?: number
 }): ShockCauseReport {
   const now = opts.nowSec ?? Date.now() / 1000
-  const lookback = Math.max(opts.hit.windowSec, 60) + 15 * 60
-  const lookfwd = 3 * 60
+  const lookback = Math.max(opts.hit.windowSec, 60) + 45 * 60
+  const lookfwd = 10 * 60
   const dirJa = opts.hit.direction === 'UP' ? '急騰' : '急落'
   const details: string[] = []
 
@@ -117,8 +134,8 @@ export function investigateShockCause(opts: {
     summary = `${dirJa}の主因候補: 高インパクト窓「${blackout.label}」中の値動き`
     details.push(`ブラックアウト帯: ${blackout.label}`)
   } else {
-    summary = `${dirJa}の主因: 明確な指標トリガーは未検出（${session}のフロー急変の可能性）`
-    details.push('直近の高重要度指標・発言と時刻が一致せず')
+    summary = `${dirJa}の主因: 明確な指標トリガーは未検出（${session}・ブースト探索中）`
+    details.push('直近の高重要度指標・発言と時刻が一致せず · ニュース再取得中')
   }
 
   // 追加の近傍イベント
@@ -129,16 +146,28 @@ export function investigateShockCause(opts: {
     )
   }
 
-  const freshHead = opts.headlines
-    .filter((h) => h.time >= now - 45 * 60 && HEADLINE_RE.test(h.title))
-    .sort((a, b) => b.time - a.time)[0]
+  const rankedHeads = opts.headlines
+    .filter((h) => h.time >= now - 3 * 3600)
+    .map((h) => ({ h, score: rankHeadline(h, now) }))
+    .filter((x) => x.score >= 4)
+    .sort((a, b) => b.score - a.score || b.h.time - a.h.time)
+
+  const freshHead = rankedHeads[0]?.h
   if (freshHead) {
-    details.push(`関連ニュース: ${freshHead.title}`)
+    const title = freshHead.title.replace(/^Reuters ·\s*/i, '')
+    details.push(`関連ニュース: ${title}`)
     if (confidence === 'low') {
-      confidence = 'medium'
-      summary = `${dirJa}の主因候補: ニュース「${freshHead.title}」`
+      confidence = rankedHeads[0]!.score >= 7 ? 'high' : 'medium'
+      summary = `${dirJa}の主因候補: ニュース「${title}」`
       primaryTitle = freshHead.title
+    } else if (rankedHeads[0]!.score >= 7 && confidence !== 'high') {
+      confidence = 'medium'
     }
+  }
+  if (rankedHeads[1]) {
+    details.push(
+      `次点ニュース: ${rankedHeads[1].h.title.replace(/^Reuters ·\s*/i, '')}`,
+    )
   }
 
   details.push(
@@ -147,7 +176,7 @@ export function investigateShockCause(opts: {
 
   return {
     summary,
-    details: details.slice(0, 4),
+    details: details.slice(0, 5),
     confidence,
     primaryTitle,
   }

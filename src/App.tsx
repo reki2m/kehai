@@ -38,6 +38,7 @@ import { useContextQuotes } from './hooks/useContextQuotes'
 import { useDeskAnomalyWatch } from './hooks/useDeskAnomalyWatch'
 import { useLiveQuotes } from './hooks/useLiveQuotes'
 import {
+  ANOMALY_BOOST_POLL_MS,
   buildContextAnomaly,
   investigateAnomalyCause,
   investigateContextAnomaly,
@@ -590,6 +591,32 @@ export default function App() {
 
   deskAnomalyRef.current = deskAnomaly
 
+  // Boost: on anomaly, refetch news/calendar immediately and every ~8s (60s hunt).
+  useEffect(() => {
+    if (!deskAnomaly) return
+    if (deskAnomaly.label === '介入警戒') return
+    let cancelled = false
+    async function boostFetch() {
+      try {
+        const [cal, head] = await Promise.all([
+          fetchCalendarEvents().catch(() => null),
+          fetchHeadlines().catch(() => null),
+        ])
+        if (cancelled) return
+        if (cal) setEvents(cal)
+        if (head) setHeadlines(head)
+      } catch {
+        /* keep last good */
+      }
+    }
+    void boostFetch()
+    const id = window.setInterval(() => void boostFetch(), ANOMALY_BOOST_POLL_MS)
+    return () => {
+      cancelled = true
+      window.clearInterval(id)
+    }
+  }, [deskAnomaly?.id])
+
   // Re-hunt reason while the window is open (news/calendar refresh).
   useEffect(() => {
     if (!deskAnomaly) return
@@ -670,7 +697,7 @@ export default function App() {
         kind: cur.kind,
         phase: 'searching',
       })
-    }, 32_000)
+    }, 18_000)
     return () => window.clearInterval(id)
   }, [deskAnomaly?.id, shockAlert])
 
