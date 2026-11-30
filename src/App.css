@@ -301,7 +301,11 @@
 .desk-strip-src {
   color: var(--muted);
   font-size: 0.52rem;
-  line-height: 1.25;
+  line-height: 1.2;
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 /* Absolute vertical Bid/Ask — never side-by-side. */

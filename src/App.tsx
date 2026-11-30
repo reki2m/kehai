@@ -1846,10 +1846,11 @@ export default function App() {
                 {change.toFixed(pair.digits)} ({changePct >= 0 ? '+' : ''}
                 {changePct.toFixed(3)}%)
               </span>
-              <span className="desk-strip-src">
-                仲値 {midText} · スプレッド {spreadLabel}
-                {boardSource === 'broker' ? ' · 実板' : ''} · {sourceLabel}
-                {signal.sessionLabel ? ` · ${signal.sessionLabel}` : ''}
+              <span
+                className="desk-strip-src"
+                title={`仲値 ${midText} · スプレッド ${spreadLabel}${boardSource === 'broker' ? ' · 実板' : ''} · ${sourceLabel}${signal.sessionLabel ? ` · ${signal.sessionLabel}` : ''}`}
+              >
+                スプレッド {spreadLabel}
               </span>
             </div>
           </div>
