@@ -32,6 +32,9 @@ export const YAHOO_SYMBOLS: Record<PairId, string> = {
   NIKKEI: 'NIY=F',
   DOW: 'YM=F',
   VIX: '^VIX',
+  DXY: 'DX-Y.NYB',
+  US10Y: '^TNX',
+  XAU: 'GC=F',
 }
 
 /** Twelve Data symbols (browser CORS OK, demo key). */

@@ -712,7 +712,7 @@ export default function App() {
     }
   }, [stats.disabledSessions])
 
-  // Context watch: oil/Nikkei/Dow/VIX — charts only while related to USDJPY.
+  // Context watch: oil/Nikkei/Dow/VIX/DXY/10Y/gold — only while related.
   useEffect(() => {
     let cancelled = false
     async function loadContext() {

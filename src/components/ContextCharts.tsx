@@ -23,7 +23,7 @@ export function ContextCharts({ links, series, loading }: Props) {
         <p className="context-charts-lead">
           {active.length > 0
             ? `${active.length}件 · 監視のみ`
-            : '原油・日経・ダウ・VIX'}
+            : '原油・日経・ダウ・VIX・DXY・米10年・金'}
         </p>
       </div>
       {loading && active.length === 0 && (

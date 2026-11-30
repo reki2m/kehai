@@ -5,12 +5,15 @@
 import type { Candle } from './marketData'
 import { getPair, type PairId } from './pairs'
 
-/** Watch-only: oil / Nikkei / Dow / VIX. Not trade targets. */
+/** Watch-only context drivers. Not trade targets. */
 export const CONTEXT_WATCH_IDS: PairId[] = [
   'USOIL',
   'NIKKEI',
   'DOW',
   'VIX',
+  'DXY',
+  'US10Y',
+  'XAU',
 ]
 
 export function isContextOnly(id: PairId): boolean {

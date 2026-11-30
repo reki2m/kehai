@@ -25,6 +25,9 @@ const SYMBOLS = {
   NIKKEI: 'NIY=F',
   DOW: 'YM=F',
   VIX: '^VIX',
+  DXY: 'DX-Y.NYB',
+  US10Y: '^TNX',
+  XAU: 'GC=F',
 }
 
 const TFS = {

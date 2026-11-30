@@ -13,8 +13,11 @@ export type PairId =
   | 'NIKKEI'
   | 'DOW'
   | 'VIX'
+  | 'DXY'
+  | 'US10Y'
+  | 'XAU'
 
-export type AssetKind = 'fx' | 'energy' | 'index' | 'vol'
+export type AssetKind = 'fx' | 'energy' | 'index' | 'vol' | 'rates' | 'metal'
 
 export type Timeframe = '1m' | '5m' | '15m' | '1H' | '4H' | '1D'
 
@@ -36,7 +39,7 @@ export interface PairMeta {
   /** Synthetic series relative volatility hint. */
   volFrac: number
   /**
-   * false = context watch only (oil/Nikkei/Dow/VIX).
+   * false = context watch only (oil/Nikkei/Dow/VIX/DXY/10Y/gold).
    * Never used as a trade target in the board.
    */
   tradeable?: boolean
@@ -255,6 +258,54 @@ export const PAIRS: PairMeta[] = [
     seed: 8890,
     open: 18.5,
     volFrac: 0.012,
+    tradeable: false,
+  },
+  {
+    id: 'DXY',
+    label: 'ドル指数 DXY',
+    base: 'DXY',
+    quote: 'IDX',
+    kind: 'index',
+    pip: 0.01,
+    digits: 2,
+    sl: 20,
+    tp: 40,
+    unit: 'pts',
+    seed: 9012,
+    open: 104.2,
+    volFrac: 0.0008,
+    tradeable: false,
+  },
+  {
+    id: 'US10Y',
+    label: '米10年債利回り',
+    base: 'TNX',
+    quote: 'USD',
+    kind: 'rates',
+    pip: 0.001,
+    digits: 3,
+    sl: 8,
+    tp: 16,
+    unit: 'pts',
+    seed: 9123,
+    open: 4.25,
+    volFrac: 0.004,
+    tradeable: false,
+  },
+  {
+    id: 'XAU',
+    label: '金先物',
+    base: 'XAU',
+    quote: 'USD',
+    kind: 'metal',
+    pip: 0.1,
+    digits: 1,
+    sl: 15,
+    tp: 30,
+    unit: 'pts',
+    seed: 9234,
+    open: 2650,
+    volFrac: 0.0025,
     tradeable: false,
   },
 ]

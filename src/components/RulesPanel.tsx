@@ -70,7 +70,7 @@ export function RulesPanel() {
         <li>
           <strong>関連チャート</strong>
           <span>
-            原油・日経・ダウ・VIXは監視のみ（トレードしない）·
+            原油・日経・ダウ・VIX・DXY・米10年・金は監視のみ（トレードしない）·
             ドル円と相関が立ったときだけ表示、関連終了で消す
           </span>
         </li>
