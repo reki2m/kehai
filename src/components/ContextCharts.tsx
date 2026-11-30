@@ -79,13 +79,13 @@ export function ContextCharts({
           <h2>関連銘柄</h2>
           <p className="context-charts-lead">
             {related.length > 0
-              ? `${related.length}/${rows.length}件 関連中`
+              ? `${related.length}/${rows.length}件 関連中 · チャート表示`
               : `${rows.length}銘柄監視 · ${
                   streaming
                     ? 'ティック受信中'
                     : liveCount > 0
                       ? `ライブ ${liveCount}`
-                      : 'チャートは上段'
+                      : '関連時のみチャート'
                 }`}
           </p>
         </div>
@@ -128,6 +128,37 @@ export function ContextCharts({
             )
           })}
         </ul>
+        {/* Related mini-charts live only in the side rail — never above the main chart. */}
+        {chartRows.length > 0 && (
+          <div className="context-charts-grid context-charts-grid-side">
+            {chartRows.map((link) => {
+              const pair = getPair(link.id)
+              const candles = series[link.id] ?? []
+              const last = lastPrice(link.id, series, quotes)
+              return (
+                <article
+                  key={link.id}
+                  className={`context-chart-card${link.active ? ' is-related' : ''}`}
+                >
+                  <header className="context-chart-meta">
+                    <h3>{pair.label}</h3>
+                    {link.active && <span className="context-badge">関連</span>}
+                    {last != null && (
+                      <span className="context-last">
+                        {last.toFixed(pair.digits)}
+                      </span>
+                    )}
+                  </header>
+                  {candles.length >= 20 ? (
+                    <MiniPriceChart candles={candles} pair={pair} />
+                  ) : (
+                    <p className="context-charts-empty">足不足</p>
+                  )}
+                </article>
+              )
+            })}
+          </div>
+        )}
       </section>
     )
   }

@@ -229,49 +229,135 @@
  * Row1: stacked bid/ask + desk picks
  * Row2: related charts only while active (collapses otherwise)
  */
-.rate-hero {
-  display: grid;
-  grid-template-columns: minmax(11rem, 13.5rem) minmax(0, 1fr);
-  grid-template-areas:
-    'rates picks'
-    'context context';
-  column-gap: 0.55rem;
-  row-gap: 0.2rem;
+/* Desk strip rebuilt: rates column + picks only. Related charts never sit here. */
+.desk-strip {
+  display: flex;
+  flex-direction: row;
+  flex-wrap: nowrap;
   align-items: stretch;
-  padding: 0.25rem 0.75rem 0.3rem;
+  gap: 0.45rem;
+  padding: 0.18rem 0.75rem 0.22rem;
+  max-height: 6.35rem;
+  overflow: hidden;
+  box-sizing: border-box;
 }
 
-.rate-hero-rates {
-  grid-area: rates;
+.desk-strip-rates {
+  flex: 0 0 8.5rem;
+  width: 8.5rem;
+  max-width: 8.5rem;
   display: flex;
   flex-direction: column;
   gap: 0.1rem;
   min-width: 0;
-  justify-content: flex-start;
-  max-height: 7.5rem;
+  overflow: hidden;
 }
 
-.rate-hero-picks {
-  grid-area: picks;
+.desk-strip-picks {
+  flex: 1 1 auto;
   min-width: 0;
   min-height: 0;
-  max-height: 7.5rem;
   display: flex;
   flex-direction: column;
+  overflow: hidden;
 }
 
-.rate-hero-context {
-  grid-area: context;
-  min-width: 0;
-  min-height: 0;
-  display: none;
-  flex-direction: column;
-}
-
-/* Only steal a thin band when something is actually related. */
-.rate-hero-context:has(.context-charts-grid) {
+.desk-strip-pair {
   display: flex;
-  max-height: 4.75rem;
+  flex-direction: column;
+  gap: 0.02rem;
+}
+
+.desk-strip-pair-name {
+  font-size: 0.72rem;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+}
+
+.desk-strip-pair-meta {
+  font-size: 0.55rem;
+  color: var(--muted);
+  font-family: var(--font-mono);
+}
+
+.desk-strip-sub {
+  display: flex;
+  flex-direction: column;
+  gap: 0.06rem;
+  font-family: var(--font-mono);
+  font-size: 0.58rem;
+}
+
+.desk-strip-sub .quote-chg.up {
+  color: #5eead4;
+  font-weight: 600;
+}
+
+.desk-strip-sub .quote-chg.down {
+  color: #f0a8a8;
+  font-weight: 600;
+}
+
+.desk-strip-src {
+  color: var(--muted);
+  font-size: 0.52rem;
+  line-height: 1.25;
+}
+
+/* Absolute vertical Bid/Ask — never side-by-side. */
+.rq-stack {
+  display: flex !important;
+  flex-direction: column !important;
+  flex-wrap: nowrap !important;
+  align-items: stretch !important;
+  gap: 0.22rem !important;
+  width: 100% !important;
+}
+
+.rq-row {
+  display: block !important;
+  width: 100% !important;
+  max-width: 100% !important;
+}
+
+.rq-label {
+  display: block;
+  font-size: 0.58rem;
+  letter-spacing: 0.14em;
+  color: var(--muted);
+  line-height: 1.1;
+}
+
+.rq-price {
+  display: block;
+  margin: 0;
+  font-family: var(--font-mono);
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  font-size: clamp(1.35rem, 1.9vw, 1.75rem);
+  line-height: 1;
+  letter-spacing: 0.01em;
+  white-space: nowrap;
+}
+
+.rq-bid-price {
+  color: #f0a8a8;
+}
+
+.rq-ask-price {
+  color: #5eead4;
+}
+
+.rq-open.up .rq-open-price {
+  color: #5eead4;
+}
+
+.rq-open.down .rq-open-price {
+  color: #f0a8a8;
+}
+
+.rq-open-price {
+  font-size: clamp(1.05rem, 1.6vw, 1.35rem);
 }
 
 .desk-picks {
@@ -426,97 +512,6 @@
   color: var(--muted);
 }
 
-.rate-hero-context .context-charts-hero {
-  flex: 1 1 auto;
-  min-height: 0;
-  height: 100%;
-}
-
-.rate-hero-pair {
-  display: flex;
-  flex-direction: column;
-  align-items: flex-start;
-  gap: 0.05rem;
-}
-
-.rate-hero-pair-name {
-  font-size: 0.78rem;
-  font-weight: 600;
-  letter-spacing: 0.08em;
-}
-
-.rate-hero-pair-meta {
-  font-size: 0.58rem;
-  color: var(--muted);
-  font-family: var(--font-mono);
-}
-
-.rate-hero-board,
-.rate-hero-board.rate-stack {
-  display: grid !important;
-  grid-template-columns: minmax(0, 1fr) !important;
-  grid-auto-rows: auto !important;
-  grid-auto-flow: row !important;
-  align-items: stretch;
-  justify-items: stretch;
-  gap: 0.45rem;
-  width: 100%;
-}
-
-.rate-hero-board > .rate-hero-cell {
-  width: 100%;
-  max-width: 100%;
-}
-
-.rate-hero-cell {
-  display: flex;
-  flex-direction: column;
-  gap: 0.05rem;
-  min-width: 0;
-  width: 100%;
-}
-
-.rate-hero-label {
-  font-size: 0.62rem;
-  letter-spacing: 0.14em;
-  color: var(--muted);
-}
-
-.rate-hero-price {
-  margin: 0;
-  font-family: var(--font-mono);
-  font-weight: 700;
-  font-variant-numeric: tabular-nums;
-  line-height: 0.92;
-  letter-spacing: 0.01em;
-  white-space: nowrap;
-}
-
-.rate-hero-main {
-  /* 売値の直下に買値 — 横並び禁止 */
-  font-size: clamp(1.85rem, 2.8vw, 2.55rem);
-}
-
-.rate-hero-cell.ask .rate-hero-price {
-  color: #5eead4;
-}
-
-.rate-hero-cell.bid .rate-hero-price {
-  color: #f0a8a8;
-}
-
-.rate-hero-cell.open.up .rate-hero-price {
-  color: #5eead4;
-}
-
-.rate-hero-cell.open.down .rate-hero-price {
-  color: #f0a8a8;
-}
-
-.rate-hero-cell.open .rate-hero-main,
-.rate-hero-price.open-pips {
-  font-size: clamp(1.25rem, 2vw, 1.7rem);
-}
 
 .rate-levels {
   display: flex;
@@ -573,55 +568,21 @@
   color: var(--muted);
 }
 
-.rate-hero-sub {
-  display: flex;
-  flex-direction: column;
-  flex-wrap: nowrap;
-  gap: 0.1rem;
-  align-items: flex-start;
-  font-family: var(--font-mono);
-  font-size: 0.62rem;
-}
-
-.rate-hero-sub .quote-chg.up {
-  color: #5eead4;
-  font-weight: 600;
-}
-
-.rate-hero-sub .quote-chg.down {
-  color: #f0a8a8;
-  font-weight: 600;
-}
-
-.rate-hero-src {
-  color: var(--muted);
-  font-size: 0.56rem;
-  line-height: 1.25;
-}
-
 @media (max-width: 900px) {
-  .rate-hero {
-    grid-template-columns: 1fr;
-    grid-template-areas:
-      'rates'
-      'picks'
-      'context';
-  }
-
-  .rate-hero-rates,
-  .rate-hero-picks {
+  .desk-strip {
+    flex-direction: column;
     max-height: none;
+    overflow: visible;
   }
 
-  .rate-hero-main {
-    font-size: clamp(1.7rem, 8vw, 2.4rem);
+  .desk-strip-rates {
+    flex: 0 0 auto;
+    width: 100%;
+    max-width: none;
   }
 
-  /* Keep bid above ask on every breakpoint — never side-by-side. */
-  .rate-hero-board,
-  .rate-hero-board.rate-stack {
-    display: grid !important;
-    grid-template-columns: minmax(0, 1fr) !important;
+  .rq-price {
+    font-size: clamp(1.7rem, 8vw, 2.35rem);
   }
 
   .head-clock {
@@ -714,12 +675,13 @@
 .workspace {
   flex: 1 1 auto;
   display: grid;
-  /* Chart gets leftover viewport after the slim head. */
-  grid-template-columns: minmax(0, 1fr) minmax(360px, 400px);
+  /* Chart owns leftover viewport — never crushed by hero-related charts. */
+  grid-template-columns: minmax(0, 1fr) minmax(320px, 360px);
   grid-template-rows: minmax(0, 1fr);
   gap: 0;
   column-gap: 0;
-  min-height: 62vh;
+  min-height: 0;
+  height: 100%;
   overflow: clip;
   padding: 0;
   align-items: stretch;
@@ -899,6 +861,11 @@
   overflow-y: auto;
 }
 
+.context-charts-grid-side {
+  grid-template-columns: 1fr;
+  max-height: min(22vh, 220px);
+}
+
 .context-charts-grid:has(> :only-child) {
   grid-template-columns: 1fr;
 }
@@ -979,9 +946,9 @@
 .main-chart-slot {
   flex: 1 1 auto;
   min-height: 0;
+  height: 100%;
   display: flex;
   flex-direction: column;
-  height: 100%;
 }
 
 .main-chart-slot > * {

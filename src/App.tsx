@@ -4,6 +4,7 @@ import { NewsPanel } from './components/NewsPanel'
 import { PriceChart, type OverlayId } from './components/PriceChart'
 import { BookPanel } from './components/BookPanel'
 import { ContextCharts } from './components/ContextCharts'
+import { RateQuoteStack } from './components/RateQuoteStack'
 import { HistPerformancePanel } from './components/HistPerformancePanel'
 import { FusionPanel } from './components/FusionPanel'
 import { LearnPanel } from './components/LearnPanel'
@@ -1789,11 +1790,12 @@ export default function App() {
           </div>
         </div>
 
-        <div className="rate-hero" aria-label="買い値と売り値">
-          <div className="rate-hero-rates">
-            <div className="rate-hero-pair">
-              <span className="rate-hero-pair-name">{pair.label}</span>
-              <span className="rate-hero-pair-meta">
+        {/* New desk strip: vertical Bid/Ask only — no related charts here (chart stays tall). */}
+        <div className="desk-strip" aria-label="レートとデスク候補">
+          <div className="desk-strip-rates">
+            <div className="desk-strip-pair">
+              <span className="desk-strip-pair-name">{pair.label}</span>
+              <span className="desk-strip-pair-meta">
                 {timeframe} · JST
                 {last
                   ? ` · ${(() => {
@@ -1803,34 +1805,12 @@ export default function App() {
                   : ''}
               </span>
             </div>
-            <div className="rate-hero-board rate-stack" aria-label="売値の上・買値の下">
-              {/* 必ず上下: 売値(Bid) → 買値(Ask) */}
-              <div className="rate-hero-cell bid">
-                <span className="rate-hero-label">売値</span>
-                <p className="rate-hero-price">
-                  <span className="rate-hero-main">{bid}</span>
-                </p>
-              </div>
-              <div className="rate-hero-cell ask">
-                <span className="rate-hero-label">買値</span>
-                <p className="rate-hero-price">
-                  <span className="rate-hero-main">{ask}</span>
-                </p>
-              </div>
-              {inPosition && openPips != null && (
-                <div
-                  className={`rate-hero-cell open ${openPips >= 0 ? 'up' : 'down'}`}
-                >
-                  <span className="rate-hero-label">建玉 {stats.open?.side}</span>
-                  <p className="rate-hero-price open-pips">
-                    <span className="rate-hero-main">
-                      {openPips >= 0 ? '+' : ''}
-                      {openPips.toFixed(1)}p
-                    </span>
-                  </p>
-                </div>
-              )}
-            </div>
+            <RateQuoteStack
+              bid={bid}
+              ask={ask}
+              openLabel={inPosition ? stats.open?.side : null}
+              openPips={inPosition ? openPips : null}
+            />
             {openLevels && (
               <div className="rate-levels" aria-label="利確とロスカット">
                 <div className="rate-level entry">
@@ -1860,35 +1840,26 @@ export default function App() {
                 )}
               </div>
             )}
-            <div className="rate-hero-sub">
+            <div className="desk-strip-sub">
               <span className={`quote-chg ${change >= 0 ? 'up' : 'down'}`}>
                 {change >= 0 ? '+' : ''}
                 {change.toFixed(pair.digits)} ({changePct >= 0 ? '+' : ''}
                 {changePct.toFixed(3)}%)
               </span>
-              <span className="rate-hero-src">
+              <span className="desk-strip-src">
                 仲値 {midText} · スプレッド {spreadLabel}
                 {boardSource === 'broker' ? ' · 実板' : ''} · {sourceLabel}
                 {signal.sessionLabel ? ` · ${signal.sessionLabel}` : ''}
               </span>
             </div>
           </div>
-          <div className="rate-hero-picks">
+          <div className="desk-strip-picks">
             <DeskPicksPanel
               rows={deskPicks}
               bestId={volBestId}
               activeId={pairId}
               onSelect={setPairId}
               loading={deskPicksLoading}
-            />
-          </div>
-          <div className="rate-hero-context">
-            <ContextCharts
-              variant="hero"
-              links={contextWatch?.links ?? []}
-              series={contextSeries}
-              quotes={contextQuotes}
-              loading={contextLoading}
             />
           </div>
         </div>
