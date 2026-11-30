@@ -27,6 +27,10 @@ export interface Headline {
   kind: 'headline'
   /** Optional origin label, e.g. Reuters / Investing. */
   source?: string
+  /** RSS summary when available (plain text). */
+  summary?: string
+  /** Desk color tier — scored from title keywords. */
+  importance?: Importance
 }
 
 const SPEECH_RE =
@@ -64,6 +68,29 @@ export function impactToImportance(
   if (impact === 'Low') return 2
   if (impact === 'Holiday') return 1
   return 2
+}
+
+const HEADLINE_HI_RE =
+  /金利|利上げ|利下げ|介入|日銀|FRB|FOMC|ECB|CPI|雇用|NFP|戦争|停戦|制裁|原油急|暴落|急騰|パウエル|植田|ラガルド|Interest Rate|intervention|war|ceasefire|NFP|FOMC|BoJ|BOJ|Powell|Ueda|Lagarde/i
+const HEADLINE_MID_RE =
+  /ドル|円|為替|FX|国債|株|ナスダック|原油|金価格|ビットコイン|GDP|PMI|ISM|物価|インフレ|USD|JPY|EUR|GBP|yield|inflation|retail/i
+
+/** Score a Reuters/Investing headline for desk color (1–5). */
+export function scoreHeadlineImportance(title: string): Importance {
+  const t = title.replace(/^Reuters ·\s*/i, '')
+  if (TIER5_RE.test(t) || HEADLINE_HI_RE.test(t)) return 5
+  if (TIER4_RE.test(t) || SPEECH_RE.test(t)) return 4
+  if (HEADLINE_MID_RE.test(t)) return 3
+  return 2
+}
+
+function stripHtml(s: string): string {
+  return decode(
+    s
+      .replace(/<[^>]+>/g, ' ')
+      .replace(/\s+/g, ' ')
+      .trim(),
+  )
 }
 
 function parseCalendarRows(rows: FfRow[]): CalendarEvent[] {
@@ -162,16 +189,24 @@ function parseRssItems(
     const title = cleanHeadlineTitle(rawTitle, source)
     const link = pick(block, 'link')
     const pub = pick(block, 'pubDate')
+    const rawDesc =
+      pick(block, 'description') ||
+      pick(block, 'content:encoded') ||
+      pick(block, 'summary')
+    const summary = rawDesc ? stripHtml(rawDesc).slice(0, 480) : undefined
     const t = Date.parse(pub)
     if (!title) continue
     const time = Number.isFinite(t) ? Math.floor(t / 1000) : Date.now() / 1000
+    const display = source === 'Reuters' ? `Reuters · ${title}` : title
     out.push({
       id: `${source}-${time}-${title.slice(0, 40)}`,
       time,
-      title: source === 'Reuters' ? `Reuters · ${title}` : title,
+      title: display,
       link: link || undefined,
       kind: 'headline',
       source,
+      summary: summary && summary !== title ? summary : undefined,
+      importance: scoreHeadlineImportance(display),
     })
   }
   return out
@@ -185,10 +220,17 @@ function mergeHeadlines(groups: Headline[][]): Headline[] {
       const key = h.title.replace(/^Reuters · /, '').toLowerCase()
       if (seen.has(key)) continue
       seen.add(key)
-      out.push(h)
+      out.push({
+        ...h,
+        importance: h.importance ?? scoreHeadlineImportance(h.title),
+      })
     }
   }
-  out.sort((a, b) => b.time - a.time)
+  out.sort(
+    (a, b) =>
+      b.time - a.time ||
+      (b.importance ?? 0) - (a.importance ?? 0),
+  )
   return out.slice(0, 28)
 }
 
@@ -198,7 +240,10 @@ export async function fetchHeadlines(): Promise<Headline[]> {
     const res = await fetch(liveNewsUrl('headlines'))
     if (!res.ok) throw new Error(`headlines snapshot ${res.status}`)
     const data = (await res.json()) as { headlines?: Headline[] }
-    return data.headlines ?? []
+    return (data.headlines ?? []).map((h) => ({
+      ...h,
+      importance: h.importance ?? scoreHeadlineImportance(h.title),
+    }))
   }
   const [reuters, vip, investing] = await Promise.all([
     fetch(apiUrl(`/api/gnews/rss/search?q=${REUTERS_GNEWS}`))

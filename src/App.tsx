@@ -4,6 +4,7 @@ import { NewsPanel } from './components/NewsPanel'
 import { PriceChart, type OverlayId } from './components/PriceChart'
 import { BookPanel } from './components/BookPanel'
 import { CalendarFocusPanel } from './components/CalendarFocusPanel'
+import { LatestNewsBox } from './components/LatestNewsBox'
 import { ContextCharts } from './components/ContextCharts'
 import { SpeechMarquee } from './components/SpeechMarquee'
 import { RateQuoteStack } from './components/RateQuoteStack'
@@ -2439,6 +2440,12 @@ export default function App() {
       <main className="workspace">
         <section className="hero-chart">
           <div className="hero-chart-row">
+            <LatestNewsBox
+              headlines={headlines}
+              loading={newsLoading}
+              error={newsError}
+              nowMs={freshClock}
+            />
             <div className="main-chart-slot">
               {candles.length >= 30 ? (
                 <ErrorBoundary>
