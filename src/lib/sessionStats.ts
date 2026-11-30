@@ -169,6 +169,29 @@ export function toggleSessionDisabled(
   return next
 }
 
+/** One-click: disable every currently weak (and still-enabled) session. */
+export function disableWeakSessions(
+  state: SessionStatsState,
+  sinceMs?: number,
+): SessionStatsState {
+  const weak = summarizeBySession(state, sinceMs)
+    .filter((r) => r.weak && !r.disabled)
+    .map((r) => r.session)
+  if (!weak.length) return state
+  const disabledSessions = [...new Set([...state.disabledSessions, ...weak])]
+  const next = { ...state, disabledSessions }
+  saveSessionStats(next)
+  return next
+}
+
+/** Re-enable all manually disabled sessions. */
+export function enableAllSessions(state: SessionStatsState): SessionStatsState {
+  if (!state.disabledSessions.length) return state
+  const next = { ...state, disabledSessions: [] }
+  saveSessionStats(next)
+  return next
+}
+
 export function clearSessionStats(): SessionStatsState {
   const next = empty()
   saveSessionStats(next)

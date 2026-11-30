@@ -52,6 +52,16 @@ export function liveTickUrl(pairId: string): string {
   return `${LIVE_DATA_RAW}/tick_${pairId}.json?t=${bust}`
 }
 
+/** CI live-data health stamp (fetchedAt / fail counts). */
+export function liveMetaUrl(): string {
+  const bust = Date.now()
+  if (import.meta.env.DEV) {
+    const base = import.meta.env.BASE_URL || '/'
+    return `${base}live/meta.json?t=${bust}`
+  }
+  return `${LIVE_DATA_RAW}/meta.json?t=${bust}`
+}
+
 /** Bundled November+ archive (shipped with Pages build). */
 export function histCandlesUrl(pairId: string, timeframe: string): string {
   const base = import.meta.env.BASE_URL || '/'

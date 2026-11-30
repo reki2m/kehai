@@ -1213,11 +1213,104 @@
   color: #e8c47c;
 }
 
+.desk-ops-slip {
+  margin: 0.35rem 0 0;
+  font-size: 0.72rem;
+  line-height: 1.4;
+}
+
+.desk-ops-slip.slip-ok {
+  color: #5eead4;
+}
+
+.desk-ops-slip.slip-warn {
+  color: #e8c47c;
+}
+
+.desk-ops-slip.slip-block,
+.desk-ops-slip.slip-unknown {
+  color: #f0a8a8;
+}
+
+.desk-ops-exit {
+  margin: 0.35rem 0 0;
+  font-size: 0.7rem;
+  color: var(--muted);
+  font-family: var(--font-mono);
+}
+
+.session-advice-box {
+  margin-top: 0.55rem;
+}
+
+.session-bulk {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+  margin-top: 0.4rem;
+}
+
+.session-bulk-btn {
+  font: inherit;
+  font-size: 0.72rem;
+  padding: 0.35rem 0.55rem;
+  border: 1px solid var(--line);
+  background: transparent;
+  color: var(--text);
+  cursor: pointer;
+}
+
 .desk-ops-block {
   margin: 0.45rem 0 0;
   font-size: 0.78rem;
   color: #f0a8a8;
   line-height: 1.4;
+}
+
+.desk-ops-fresh {
+  margin: 0.35rem 0 0;
+  font-size: 0.72rem;
+  line-height: 1.4;
+  color: var(--muted);
+}
+
+.desk-ops-fresh.fresh-ok {
+  color: #5eead4;
+}
+
+.desk-ops-fresh.fresh-warn {
+  color: #e8c47c;
+}
+
+.desk-ops-fresh.fresh-stale,
+.desk-ops-fresh.fresh-dead {
+  color: #f0a8a8;
+}
+
+.fresh-top {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0.45rem 0.85rem;
+  padding: 0.55rem 1rem;
+  border-bottom: 1px solid var(--line);
+  font-size: 0.78rem;
+  line-height: 1.35;
+}
+
+.fresh-top strong {
+  font-weight: 600;
+}
+
+.fresh-top.fresh-warn {
+  background: rgba(232, 196, 124, 0.12);
+  color: #e8c47c;
+}
+
+.fresh-top.fresh-stale,
+.fresh-top.fresh-dead {
+  background: rgba(240, 168, 168, 0.14);
+  color: #f0a8a8;
 }
 
 .desk-ops-list {
