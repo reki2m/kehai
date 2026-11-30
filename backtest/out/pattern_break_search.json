@@ -1,0 +1,144 @@
+{
+  "peak": {
+    "label": "PEAK",
+    "n": 80,
+    "tpd": 1.8,
+    "wr": 55,
+    "ev": 4.4,
+    "daily": 7.82,
+    "net": 351.7,
+    "worst": -12.2
+  },
+  "rows": [
+    {
+      "label": "PEAK",
+      "n": 80,
+      "tpd": 1.8,
+      "wr": 55,
+      "ev": 4.4,
+      "daily": 7.82,
+      "net": 351.7,
+      "worst": -12.2
+    },
+    {
+      "label": "PAT_negate_only",
+      "n": 578,
+      "tpd": 7.4,
+      "wr": 43.6,
+      "ev": 0.33,
+      "daily": 2.46,
+      "net": 192.2,
+      "worst": -12.2
+    },
+    {
+      "label": "PAT_hs_negate",
+      "n": 369,
+      "tpd": 4.9,
+      "wr": 46.1,
+      "ev": 0.29,
+      "daily": 1.39,
+      "net": 105.7,
+      "worst": -12.2
+    },
+    {
+      "label": "UT+PAT_classic_30",
+      "n": 356,
+      "tpd": 5.4,
+      "wr": 43.5,
+      "ev": 0.26,
+      "daily": 1.39,
+      "net": 91.8,
+      "worst": -12.2
+    },
+    {
+      "label": "UT+PAT_all_30",
+      "n": 365,
+      "tpd": 5.4,
+      "wr": 43,
+      "ev": 0.24,
+      "daily": 1.29,
+      "net": 86.3,
+      "worst": -12.2
+    },
+    {
+      "label": "UT+PAT_negate_30",
+      "n": 113,
+      "tpd": 1.9,
+      "wr": 42.5,
+      "ev": 0.14,
+      "daily": 0.27,
+      "net": 15.8,
+      "worst": -12.2
+    },
+    {
+      "label": "PAT_ihs_negate",
+      "n": 380,
+      "tpd": 5,
+      "wr": 42.1,
+      "ev": 0.03,
+      "daily": 0.16,
+      "net": 12.5,
+      "worst": -12.2
+    },
+    {
+      "label": "PAT_ihs",
+      "n": 510,
+      "tpd": 6.7,
+      "wr": 44.1,
+      "ev": -0.2,
+      "daily": -1.31,
+      "net": -99.5,
+      "worst": -12.2
+    },
+    {
+      "label": "PAT_all_classic",
+      "n": 1152,
+      "tpd": 14.8,
+      "wr": 42.5,
+      "ev": -0.13,
+      "daily": -1.91,
+      "net": -148.8,
+      "worst": -12.2
+    },
+    {
+      "label": "PAT_double_bottom",
+      "n": 907,
+      "tpd": 11.6,
+      "wr": 44.2,
+      "ev": -0.2,
+      "daily": -2.29,
+      "net": -178.7,
+      "worst": -12.2
+    },
+    {
+      "label": "PAT_all",
+      "n": 1165,
+      "tpd": 14.9,
+      "wr": 41.8,
+      "ev": -0.21,
+      "daily": -3.16,
+      "net": -246.4,
+      "worst": -12.2
+    },
+    {
+      "label": "PAT_double_top",
+      "n": 921,
+      "tpd": 11.8,
+      "wr": 39.7,
+      "ev": -0.49,
+      "daily": -5.84,
+      "net": -455.8,
+      "worst": -12.2
+    },
+    {
+      "label": "PAT_hs",
+      "n": 488,
+      "tpd": 6.4,
+      "wr": 37.7,
+      "ev": -1.02,
+      "daily": -6.54,
+      "net": -496.9,
+      "worst": -12.2
+    }
+  ]
+}

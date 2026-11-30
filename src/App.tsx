@@ -307,10 +307,22 @@ export default function App() {
     setArchiveSignals([])
     void load(true)
     // 履歴だけゆっくり更新（形成中足はティック側が担当）
-    timer = window.setInterval(() => void load(false), 60_000)
+    timer = window.setInterval(() => {
+      if (document.visibilityState === 'hidden') return
+      void load(false)
+    }, 60_000)
+
+    // 他タブから戻ったとき: バックグラウンド中の歪みを捨てて足を取り直す
+    const onVis = () => {
+      if (document.visibilityState !== 'visible' || cancelled) return
+      void load(false)
+    }
+    document.addEventListener('visibilitychange', onVis)
+
     return () => {
       cancelled = true
       if (timer) window.clearInterval(timer)
+      document.removeEventListener('visibilitychange', onVis)
     }
   }, [pairId, timeframe, pair])
 
@@ -352,6 +364,7 @@ export default function App() {
 
     function flushTickToChart() {
       tickFlushTimer.current = null
+      if (document.visibilityState === 'hidden') return
       const px = pendingTickRef.current
       if (px == null || !Number.isFinite(px)) return
       setCandles((prev) => {
@@ -364,6 +377,12 @@ export default function App() {
       if (cancelled) return
       const px = q.price
       setLivePrice(px)
+      // Hidden tab: keep mid for board, but don't mutate candle geometry.
+      if (document.visibilityState === 'hidden') {
+        pendingTickRef.current = px
+        setLiveError(null)
+        return
+      }
       // Chart: coalesce WS spam. Board bid/ask = mid ± fixed 0.2p.
       pendingTickRef.current = px
       if (tickFlushTimer.current == null) {
@@ -1305,23 +1324,13 @@ export default function App() {
             <div className="rate-hero-cell ask">
               <span className="rate-hero-label">買値</span>
               <p className="rate-hero-price">
-                <span className="rate-hero-main">
-                  {ask.length > 1 ? ask.slice(0, -1) : ask}
-                </span>
-                {ask.length > 1 && (
-                  <span className="rate-hero-pip">{ask.slice(-1)}</span>
-                )}
+                <span className="rate-hero-main">{ask}</span>
               </p>
             </div>
             <div className="rate-hero-cell bid">
               <span className="rate-hero-label">売値</span>
               <p className="rate-hero-price">
-                <span className="rate-hero-main">
-                  {bid.length > 1 ? bid.slice(0, -1) : bid}
-                </span>
-                {bid.length > 1 && (
-                  <span className="rate-hero-pip">{bid.slice(-1)}</span>
-                )}
+                <span className="rate-hero-main">{bid}</span>
               </p>
             </div>
             {inPosition && openPips != null && (
@@ -1330,9 +1339,10 @@ export default function App() {
               >
                 <span className="rate-hero-label">建玉 {stats.open?.side}</span>
                 <p className="rate-hero-price open-pips">
-                  {openPips >= 0 ? '+' : ''}
-                  {openPips.toFixed(1)}
-                  <span className="rate-hero-pip">p</span>
+                  <span className="rate-hero-main">
+                    {openPips >= 0 ? '+' : ''}
+                    {openPips.toFixed(1)}p
+                  </span>
                 </p>
               </div>
             )}

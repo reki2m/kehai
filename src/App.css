@@ -188,14 +188,8 @@
 }
 
 .rate-hero-main {
-  font-size: clamp(3.4rem, 7.2vw, 6.2rem);
-}
-
-.rate-hero-pip {
-  font-size: 0.55em;
-  margin-left: 0.02em;
-  vertical-align: 0.12em;
-  opacity: 0.92;
+  /* Full rate same size — no pipette shrink (width is available). */
+  font-size: clamp(3.6rem, 8vw, 7rem);
 }
 
 .rate-hero-cell.ask .rate-hero-price {

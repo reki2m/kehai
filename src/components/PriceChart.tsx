@@ -1,4 +1,4 @@
-import { useEffect, useRef } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import {
   CandlestickSeries,
   ColorType,
@@ -145,6 +145,7 @@ export function PriceChart({
   histSignals = [],
 }: Props) {
   const hostRef = useRef<HTMLDivElement>(null)
+  const [resyncEpoch, setResyncEpoch] = useState(0)
   const chartRef = useRef<IChartApi | null>(null)
   const candleSeries = useRef<ISeriesApi<'Candlestick'> | null>(null)
   const markersApi = useRef<ISeriesMarkersPluginApi<Time> | null>(null)
@@ -386,30 +387,49 @@ export function PriceChart({
     chartRef.current = chart
 
     let resizeTimer: number | null = null
-    const ro = new ResizeObserver(() => {
+    function applyHostSize(force = false) {
       if (!hostRef.current || !chartRef.current) return
-      const w = hostRef.current.clientWidth
-      const h = hostRef.current.clientHeight
+      const nw = hostRef.current.clientWidth
+      const nh = hostRef.current.clientHeight
+      // Tab hidden → often 0×0; never apply that (corrupts the pane).
+      if (nw < 40 || nh < 40) return
       if (
-        Math.abs(w - sizeRef.current.w) < 2 &&
-        Math.abs(h - sizeRef.current.h) < 2
+        !force &&
+        Math.abs(nw - sizeRef.current.w) < 2 &&
+        Math.abs(nh - sizeRef.current.h) < 2
       ) {
         return
       }
+      sizeRef.current = { w: nw, h: nh }
+      chartRef.current.applyOptions({ width: nw, height: nh })
+    }
+    const ro = new ResizeObserver(() => {
       if (resizeTimer != null) window.clearTimeout(resizeTimer)
       resizeTimer = window.setTimeout(() => {
         resizeTimer = null
-        if (!hostRef.current || !chartRef.current) return
-        const nw = hostRef.current.clientWidth
-        const nh = hostRef.current.clientHeight
-        sizeRef.current = { w: nw, h: nh }
-        chartRef.current.applyOptions({ width: nw, height: nh })
+        applyHostSize()
       }, 120)
     })
     ro.observe(el)
 
+    // Other tab → back: force resize + full candle resync (tip-update path breaks).
+    const onVis = () => {
+      if (document.visibilityState !== 'visible') return
+      window.requestAnimationFrame(() => {
+        applyHostSize(true)
+        lastBarTime.current = null
+        prevLen.current = 0
+        overlayKeyRef.current = ''
+        setResyncEpoch((n) => n + 1)
+      })
+    }
+    document.addEventListener('visibilitychange', onVis)
+    window.addEventListener('focus', onVis)
+
     return () => {
       ro.disconnect()
+      document.removeEventListener('visibilitychange', onVis)
+      window.removeEventListener('focus', onVis)
       if (resizeTimer != null) window.clearTimeout(resizeTimer)
       markersApi.current?.detach()
       markersApi.current = null
@@ -433,7 +453,7 @@ export function PriceChart({
     const newBar =
       lastBarTime.current != null && last.time !== lastBarTime.current
     const firstPaint = lastBarTime.current == null
-    const overlayKey = `${overlays.join(',')}|${signalParams?.utKey ?? ''}/${signalParams?.utAtr ?? ''}/${signalParams?.sslLen ?? ''}`
+    const overlayKey = `${overlays.join(',')}|${signalParams?.utKey ?? ''}/${signalParams?.utAtr ?? ''}/${signalParams?.sslLen ?? ''}|r${resyncEpoch}`
     const overlayChanged = overlayKeyRef.current !== overlayKey
     overlayKeyRef.current = overlayKey
 
@@ -621,7 +641,7 @@ export function PriceChart({
         /* ignore */
       }
     }
-  }, [candles, overlays, signalParams, pair.digits, pair.pip])
+  }, [candles, overlays, signalParams, pair.digits, pair.pip, resyncEpoch])
 
   const markerWindowStart =
     candles.length > 0
