@@ -1925,7 +1925,6 @@ export default function App() {
           </div>
           <div className="side-scroll side-scroll-aux">
             <ContextCharts
-              variant="ticker"
               links={contextWatch?.links ?? []}
               series={contextSeries}
               quotes={contextQuotes}

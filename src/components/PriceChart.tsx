@@ -116,6 +116,36 @@ function fitVisibleBars(chart: IChartApi, barCount: number): void {
   }
 }
 
+/** Lock Y-axis to visible candle highs/lows so overlays/outliers cannot squash the pane. */
+function lockCandleScale(
+  series: ISeriesApi<'Candlestick'>,
+  bars: CandlestickData<Time>[],
+  visibleCount: number,
+): void {
+  if (bars.length === 0) return
+  const slice = bars.slice(-Math.max(8, Math.min(visibleCount, bars.length)))
+  let lo = Infinity
+  let hi = -Infinity
+  for (const b of slice) {
+    if (b.low < lo) lo = b.low
+    if (b.high > hi) hi = b.high
+  }
+  if (!Number.isFinite(lo) || !Number.isFinite(hi) || hi <= lo) return
+  const pad = Math.max((hi - lo) * 0.12, (hi - lo) === 0 ? hi * 0.0004 : 0)
+  try {
+    series.applyOptions({
+      autoscaleInfoProvider: () => ({
+        priceRange: {
+          minValue: lo - pad,
+          maxValue: hi + pad,
+        },
+      }),
+    })
+  } catch {
+    /* ignore */
+  }
+}
+
 /** Split trail into up/down segments with gaps at flips. */
 function splitTrailByDir(
   trail: { time: number; value: number }[],
@@ -514,6 +544,14 @@ export function PriceChart({
             /* ignore */
           }
         }
+        const tipLock: CandlestickData<Time>[] = view.map((c) => ({
+          time: c.time as UTCTimestamp,
+          open: c.open,
+          high: Math.max(c.open, c.high, c.close),
+          low: Math.min(c.open, c.low, c.close),
+          close: c.close,
+        }))
+        lockCandleScale(candleSeries.current, tipLock, VISIBLE_BARS)
         return
       } catch {
         /* fall through */
@@ -673,6 +711,24 @@ export function PriceChart({
       } catch {
         /* ignore */
       }
+    }
+
+    // Always pin Y to candle bodies in the visible window — never let overlays squash to 110→160.
+    if (candleSeries.current) {
+      const locked: CandlestickData<Time>[] = []
+      const seen = new Set<number>()
+      for (const c of view) {
+        if (!Number.isFinite(c.time) || seen.has(c.time)) continue
+        seen.add(c.time)
+        locked.push({
+          time: c.time as UTCTimestamp,
+          open: c.open,
+          high: Math.max(c.open, c.high, c.close),
+          low: Math.min(c.open, c.low, c.close),
+          close: c.close,
+        })
+      }
+      lockCandleScale(candleSeries.current, locked, VISIBLE_BARS)
     }
   }, [candles, overlays, signalParams, pair.id, pair.digits, pair.pip, resyncEpoch])
 

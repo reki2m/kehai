@@ -230,7 +230,7 @@ export function SimpleBoard({
         <li>買い値・売り値はチャート上余白に表示</li>
         <li>建玉中は上部に±pips · 切ったらリセット</li>
         <li>4銘柄推奨板からチャート切替（同一Peakフィルター）</li>
-        <li>関連チャートはレート右・ティックはPeak下（指数/原油/金はWS）</li>
+        <li>関連銘柄はPeak下のティックのみ（ミニチャートなし）</li>
       </ol>
     </aside>
   )
