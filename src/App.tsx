@@ -165,6 +165,7 @@ import {
   unlockAudio,
 } from './lib/voice'
 import {
+  discordWebhookHint,
   getDiscordPrefs,
   notifyDiscordExit,
   notifyDiscordGo,
@@ -225,6 +226,34 @@ export default function App() {
   const [discordOn, setDiscordOnState] = useState(
     () => getDiscordPrefs().on && getDiscordPrefs().configured,
   )
+  const [discordConfigured, setDiscordConfigured] = useState(
+    () => getDiscordPrefs().configured,
+  )
+
+  // Rehydrate DC prefs after load / other-tab edits (Webhook stays in localStorage).
+  useEffect(() => {
+    const sync = () => {
+      const prefs = getDiscordPrefs()
+      setDiscordConfigured(prefs.configured)
+      setDiscordOnState(prefs.on && prefs.configured)
+    }
+    sync()
+    const onStorage = (e: StorageEvent) => {
+      if (
+        e.key === 'kehai.discord.webhook' ||
+        e.key === 'kehai.discord.on' ||
+        e.key == null
+      ) {
+        sync()
+      }
+    }
+    window.addEventListener('storage', onStorage)
+    window.addEventListener('focus', sync)
+    return () => {
+      window.removeEventListener('storage', onStorage)
+      window.removeEventListener('focus', sync)
+    }
+  }, [])
   const [entryPickerOpen, setEntryPickerOpen] = useState(false)
   const [entryPickBusy, setEntryPickBusy] = useState(false)
   const [briefSpeaking, setBriefSpeaking] = useState(false)
@@ -1981,17 +2010,20 @@ export default function App() {
             )}
             <button
               type="button"
-              className={`voice-btn ${discordOn ? 'active' : ''}`}
+              className={`voice-btn ${discordOn ? 'active' : ''}${discordConfigured && !discordOn ? ' dim' : ''}`}
               title={
-                discordOn
-                  ? 'Discord通知オン（READY/GO/決済）。Shift+クリックでテスト送信 · 右クリックでWebhook'
-                  : 'Discord通知（READY/GO/利確・損切・時間切れ）。未設定ならURL入力'
+                discordConfigured
+                  ? discordOn
+                    ? `Discord通知オン · URL保存済み ${discordWebhookHint()}（このブラウザに記憶）。Shift+クリックでテスト · 右クリックで変更`
+                    : `Discord通知オフ · URLは保存済み ${discordWebhookHint()}。クリックでON（再貼り付け不要）`
+                  : 'Discord通知。初回だけWebhook URLを貼るとこのブラウザに記憶します'
               }
               onClick={(e) => {
                 const prefs = getDiscordPrefs()
                 if (e.shiftKey && prefs.configured) {
                   setDiscordOn(true)
                   setDiscordOnState(true)
+                  setDiscordConfigured(true)
                   void notifyDiscordTest().then((r) => {
                     window.alert(
                       r.ok
@@ -2006,7 +2038,7 @@ export default function App() {
                 }
                 if (!prefs.configured) {
                   const next = window.prompt(
-                    'Discord Webhook URL（discord.com/api/webhooks/…）',
+                    'Discord Webhook URL（このブラウザに保存されます）',
                     '',
                   )
                   if (next == null) return
@@ -2020,18 +2052,24 @@ export default function App() {
                     window.alert('Webhook URL の形式が違います')
                     return
                   }
-                  setDiscordWebhook(trimmed)
-                  setDiscordOn(true)
+                  if (!setDiscordWebhook(trimmed)) {
+                    window.alert(
+                      'Webhookをブラウザに保存できませんでした（ストレージ拒否）',
+                    )
+                    return
+                  }
+                  setDiscordConfigured(true)
                   setDiscordOnState(true)
                   void notifyDiscordTest().then((r) => {
                     window.alert(
                       r.ok
-                        ? 'Webhook保存 · テスト送信OK（READY/GO/TP/SL/TIME）'
-                        : 'Webhookは保存しましたがテスト送信に失敗しました',
+                        ? `Webhookをこのブラウザに記憶 · テストOK ${discordWebhookHint(trimmed)}`
+                        : 'Webhookは記憶しましたがテスト送信に失敗しました',
                     )
                   })
                   return
                 }
+                // Configured: toggle only — never ask for URL again.
                 const n = !discordOn
                 setDiscordOn(n)
                 setDiscordOnState(n)
@@ -2040,23 +2078,30 @@ export default function App() {
                 e.preventDefault()
                 const cur = getDiscordPrefs().webhook
                 const next = window.prompt(
-                  'Discord Webhook URL（空で削除）',
+                  'Discord Webhook URL（このブラウザに記憶 / 空で削除）',
                   cur,
                 )
                 if (next == null) return
                 const trimmed = next.trim()
-                setDiscordWebhook(trimmed)
+                if (!setDiscordWebhook(trimmed)) {
+                  window.alert(
+                    trimmed
+                      ? 'Webhookを保存できませんでした'
+                      : 'Webhook削除に失敗しました',
+                  )
+                  return
+                }
                 if (!trimmed) {
-                  setDiscordOn(false)
+                  setDiscordConfigured(false)
                   setDiscordOnState(false)
                 } else {
-                  setDiscordOn(true)
+                  setDiscordConfigured(true)
                   setDiscordOnState(true)
                   void notifyDiscordTest().then((r) => {
                     window.alert(
                       r.ok
-                        ? 'Webhook更新 · テスト送信OK'
-                        : 'Webhookは更新しましたがテスト送信に失敗しました',
+                        ? `Webhook更新・記憶OK ${discordWebhookHint(trimmed)}`
+                        : 'Webhookは記憶しましたがテスト送信に失敗しました',
                     )
                   })
                 }
