@@ -520,7 +520,121 @@ export function PriceChart({
       priceLineColor: bull ? 'rgba(38, 166, 154, 0.55)' : 'rgba(239, 83, 80, 0.55)',
     })
 
-    // Fast tip path — autoScale keeps bodies readable like TradingView
+    const syncOverlays = (overlaySrc: Candle[]) => {
+      const showUt = overlays.includes('ut')
+      const showSsl = overlays.includes('ssl')
+      const showVwap = overlays.includes('vwap')
+      const showEma = overlays.includes('ema')
+      const showBb = overlays.includes('bb')
+      const showMacd = overlays.includes('macd')
+      const showRsi = overlays.includes('rsi')
+      const utKey = signalParams?.utKey ?? 2
+      const utAtr = signalParams?.utAtr ?? 7
+      const sslLen = signalParams?.sslLen ?? 10
+
+      if (utUp.current && utDown.current) {
+        if (showUt) {
+          const { direction, trail } = utBotTrail(overlaySrc, utKey, utAtr)
+          const { up, down } = splitTrailByDir(trail, direction)
+          utUp.current.setData(up)
+          utDown.current.setData(down)
+        } else {
+          utUp.current.setData([])
+          utDown.current.setData([])
+        }
+      }
+
+      if (sslHi.current && sslLo.current) {
+        if (showSsl) {
+          const ch = sslChannel(overlaySrc, sslLen)
+          sslHi.current.setData(toLine(ch.high))
+          sslLo.current.setData(toLine(ch.low))
+        } else {
+          sslHi.current.setData([])
+          sslLo.current.setData([])
+        }
+      }
+
+      if (vwapLine.current) {
+        vwapLine.current.setData(showVwap ? toLine(sessionVwap(overlaySrc)) : [])
+      }
+
+      if (emaFast.current && emaSlow.current) {
+        if (showEma) {
+          emaFast.current.setData(toLine(ema(overlaySrc, 21)))
+          emaSlow.current.setData(toLine(ema(overlaySrc, 55)))
+        } else {
+          emaFast.current.setData([])
+          emaSlow.current.setData([])
+        }
+      }
+
+      if (bbUpper.current && bbMid.current && bbLower.current) {
+        if (showBb) {
+          const bands = bollinger(overlaySrc)
+          bbUpper.current.setData(
+            bands.map((p) => ({
+              time: p.time as UTCTimestamp,
+              value: p.upper,
+            })) as LineData<Time>[],
+          )
+          bbMid.current.setData(
+            bands.map((p) => ({
+              time: p.time as UTCTimestamp,
+              value: p.middle,
+            })) as LineData<Time>[],
+          )
+          bbLower.current.setData(
+            bands.map((p) => ({
+              time: p.time as UTCTimestamp,
+              value: p.lower,
+            })) as LineData<Time>[],
+          )
+        } else {
+          bbUpper.current.setData([])
+          bbMid.current.setData([])
+          bbLower.current.setData([])
+        }
+      }
+
+      if (macdHist.current && macdLine.current && macdSignal.current) {
+        if (showMacd && !showRsi) {
+          const m = macd(overlaySrc)
+          macdHist.current.setData(
+            m.map((p) => ({
+              time: p.time as UTCTimestamp,
+              value: p.histogram,
+              color:
+                p.histogram >= 0
+                  ? 'rgba(38, 166, 154, 0.45)'
+                  : 'rgba(239, 83, 80, 0.45)',
+            })) as HistogramData<Time>[],
+          )
+          macdLine.current.setData(
+            m.map((p) => ({
+              time: p.time as UTCTimestamp,
+              value: p.macd,
+            })) as LineData<Time>[],
+          )
+          macdSignal.current.setData(
+            m.map((p) => ({
+              time: p.time as UTCTimestamp,
+              value: p.signal,
+            })) as LineData<Time>[],
+          )
+        } else {
+          macdHist.current.setData([])
+          macdLine.current.setData([])
+          macdSignal.current.setData([])
+        }
+      }
+
+      if (rsiLine.current) {
+        rsiLine.current.setData(showRsi ? toLine(rsi(overlaySrc)) : [])
+      }
+    }
+
+    // Fast tip path — candles + overlays must both advance with the live tip.
     if (
       !overlayChanged &&
       prevLen.current > 0 &&
@@ -534,6 +648,7 @@ export function PriceChart({
           value: barActivity(last, pair.pip),
           color: bull ? UP_VOL : DOWN_VOL,
         })
+        syncOverlays(view)
         prevLen.current = view.length
         lastBarTime.current = last.time
         // Only nudge to realtime on a new bar — never refit (refit jumps the tip)
@@ -601,120 +716,8 @@ export function PriceChart({
       }
     }
 
-    const showUt = overlays.includes('ut')
-    const showSsl = overlays.includes('ssl')
-    const showVwap = overlays.includes('vwap')
-    const showEma = overlays.includes('ema')
-    const showBb = overlays.includes('bb')
-    const showMacd = overlays.includes('macd')
-    const showRsi = overlays.includes('rsi')
-    const utKey = signalParams?.utKey ?? 2
-    const utAtr = signalParams?.utAtr ?? 7
-    const sslLen = signalParams?.sslLen ?? 10
-    const overlaySrc = view
-
-    if (utUp.current && utDown.current) {
-      if (showUt) {
-        const { direction, trail } = utBotTrail(overlaySrc, utKey, utAtr)
-        const { up, down } = splitTrailByDir(trail, direction)
-        utUp.current.setData(up)
-        utDown.current.setData(down)
-      } else {
-        utUp.current.setData([])
-        utDown.current.setData([])
-      }
-    }
-
-    if (sslHi.current && sslLo.current) {
-      if (showSsl) {
-        const ch = sslChannel(overlaySrc, sslLen)
-        sslHi.current.setData(toLine(ch.high))
-        sslLo.current.setData(toLine(ch.low))
-      } else {
-        sslHi.current.setData([])
-        sslLo.current.setData([])
-      }
-    }
-
-    if (vwapLine.current) {
-      vwapLine.current.setData(showVwap ? toLine(sessionVwap(overlaySrc)) : [])
-    }
-
-    if (emaFast.current && emaSlow.current) {
-      if (showEma) {
-        emaFast.current.setData(toLine(ema(overlaySrc, 21)))
-        emaSlow.current.setData(toLine(ema(overlaySrc, 55)))
-      } else {
-        emaFast.current.setData([])
-        emaSlow.current.setData([])
-      }
-    }
-
-    if (bbUpper.current && bbMid.current && bbLower.current) {
-      if (showBb) {
-        const bands = bollinger(overlaySrc)
-        bbUpper.current.setData(
-          bands.map((p) => ({
-            time: p.time as UTCTimestamp,
-            value: p.upper,
-          })) as LineData<Time>[],
-        )
-        bbMid.current.setData(
-          bands.map((p) => ({
-            time: p.time as UTCTimestamp,
-            value: p.middle,
-          })) as LineData<Time>[],
-        )
-        bbLower.current.setData(
-          bands.map((p) => ({
-            time: p.time as UTCTimestamp,
-            value: p.lower,
-          })) as LineData<Time>[],
-        )
-      } else {
-        bbUpper.current.setData([])
-        bbMid.current.setData([])
-        bbLower.current.setData([])
-      }
-    }
-
-    if (macdHist.current && macdLine.current && macdSignal.current) {
-      if (showMacd && !showRsi) {
-        const m = macd(overlaySrc)
-        macdHist.current.setData(
-          m.map((p) => ({
-            time: p.time as UTCTimestamp,
-            value: p.histogram,
-            color:
-              p.histogram >= 0
-                ? 'rgba(38, 166, 154, 0.45)'
-                : 'rgba(239, 83, 80, 0.45)',
-          })) as HistogramData<Time>[],
-        )
-        macdLine.current.setData(
-          m.map((p) => ({
-            time: p.time as UTCTimestamp,
-            value: p.macd,
-          })) as LineData<Time>[],
-        )
-        macdSignal.current.setData(
-          m.map((p) => ({
-            time: p.time as UTCTimestamp,
-            value: p.signal,
-          })) as LineData<Time>[],
-        )
-      } else {
-        macdHist.current.setData([])
-        macdLine.current.setData([])
-        macdSignal.current.setData([])
-      }
-    }
-
-    if (rsiLine.current) {
-      rsiLine.current.setData(showRsi ? toLine(rsi(overlaySrc)) : [])
-    }
-
-    volHist.current?.setData(toVolumeBars(overlaySrc, pair.pip))
+    syncOverlays(view)
+    volHist.current?.setData(toVolumeBars(view, pair.pip))
 
     // Fit on first paint / pair / overlay change. Refitting every new bar rewinds the tip.
     if ((firstPaint || overlayChanged) && chartRef.current) {
