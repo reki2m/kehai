@@ -1,5 +1,7 @@
 import type { FxSession } from '../lib/apex'
+import { getPair, type PairId } from '../lib/pairs'
 import {
+  summarizeByPair,
   summarizeBySession,
   totals,
   type SessionStatsState,
@@ -46,6 +48,13 @@ export function SessionStatsPanel({
 }: Props) {
   const since = rangeDays ? Date.now() - rangeDays * 86400_000 : undefined
   const rows = summarizeBySession(stats, since)
+  const pairRows = summarizeByPair(stats, since, (id) => {
+    try {
+      return getPair(id as PairId).label
+    } catch {
+      return id
+    }
+  })
   const all = totals(rows)
   const weak = rows.filter((r) => r.weak && !r.disabled)
   const anyDisabled = rows.some((r) => r.disabled)
@@ -125,6 +134,39 @@ export function SessionStatsPanel({
           </li>
         ))}
       </ul>
+
+      {pairRows.length > 0 && (
+        <>
+          <p className="session-stats-lead">銘柄別（選択エントリーの集計）</p>
+          <ul className="session-rows" aria-label="銘柄別成績">
+            {pairRows.map((r) => (
+              <li
+                key={r.pairId}
+                className={`session-row ${r.weak ? 'weak' : ''}`}
+              >
+                <div className="session-row-top">
+                  <strong>{r.label}</strong>
+                  <span className="session-toggle" aria-hidden>
+                    {r.pairId}
+                  </span>
+                </div>
+                <div className="session-metrics">
+                  <span className={r.netPips >= 0 ? 'up' : 'down'}>
+                    {r.netPips >= 0 ? '+' : ''}
+                    {r.netPips.toFixed(1)}p
+                  </span>
+                  <span>勝率 {r.trades ? r.winRate.toFixed(0) : '—'}%</span>
+                  <span>ズレ {r.trades ? r.avgSlip.toFixed(2) : '—'}p</span>
+                  <span>{r.trades}本</span>
+                </div>
+                {r.weak && (
+                  <p className="session-hint">弱い銘柄 · 学習が推奨下げ</p>
+                )}
+              </li>
+            ))}
+          </ul>
+        </>
+      )}
 
       {(weak.length > 0 || anyDisabled) && (
         <div className="session-advice-box">

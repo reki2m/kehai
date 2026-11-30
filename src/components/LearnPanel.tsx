@@ -127,6 +127,13 @@ export function LearnPanel({
             ? p.autoDisabledSessions.join(' · ')
             : 'なし（弱い帯は提案のみ）'}
         </li>
+        <li>
+          銘柄推奨下げ:{' '}
+          {(p.softAvoidPairs ?? []).length
+            ? (p.softAvoidPairs ?? []).join(' · ')
+            : 'なし（弱い銘柄は推奨ダウン）'}
+        </li>
+        <li>デスク本数目安: 5×1.6≈8（連動GOは1本・上限~10）</li>
       </ul>
       <p className="learn-hint">{MODE_HINT[p.mode]}</p>
       {recent.length > 0 && (

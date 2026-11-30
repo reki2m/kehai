@@ -252,6 +252,57 @@ export function totals(rows: SessionRow[]) {
   }
 }
 
+export interface PairRow {
+  pairId: string
+  label: string
+  trades: number
+  wins: number
+  losses: number
+  winRate: number
+  netPips: number
+  avgSlip: number
+  /** Weak if enough trades and (net<0 or WR<45). */
+  weak: boolean
+}
+
+/** Aggregate closed trades by pair for desk scorecards + learning. */
+export function summarizeByPair(
+  state: SessionStatsState,
+  sinceMs?: number,
+  labelOf: (pairId: string) => string = (id) => id,
+): PairRow[] {
+  const trades = state.closed.filter((t) =>
+    sinceMs ? t.closedAt >= sinceMs : true,
+  )
+  const ids = [...new Set(trades.map((t) => t.pairId))].sort()
+  return ids.map((pairId) => {
+    const list = trades.filter((t) => t.pairId === pairId)
+    const wins = list.filter((t) => t.pnlPips > 0).length
+    const losses = list.filter((t) => t.pnlPips <= 0).length
+    const netPips =
+      Math.round(list.reduce((s, t) => s + t.pnlPips, 0) * 10) / 10
+    const avgSlip = list.length
+      ? Math.round(
+          (list.reduce((s, t) => s + t.slipPips, 0) / list.length) * 100,
+        ) / 100
+      : 0
+    const winRate = list.length ? (wins / list.length) * 100 : 0
+    const weak =
+      list.length >= 6 && (netPips < 0 || avgSlip > 0.35 || winRate < 45)
+    return {
+      pairId,
+      label: labelOf(pairId),
+      trades: list.length,
+      wins,
+      losses,
+      winRate,
+      netPips,
+      avgSlip,
+      weak,
+    }
+  })
+}
+
 function jstDateKey(ms: number = Date.now()): string {
   return new Intl.DateTimeFormat('en-CA', {
     timeZone: 'Asia/Tokyo',

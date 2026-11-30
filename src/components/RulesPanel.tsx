@@ -22,7 +22,7 @@ export function RulesPanel() {
             Heavy {SIMPLE.lots}枚 · Peak品質のみ · EV +
             {SIMPLE.verified.evPips}p · 日次約+{SIMPLE.verified.dailyPips}p（約
             {Math.round(SIMPLE.verified.yenDailyApprox / 10000)}万円）·
-            対象はドル円・ユロ円・ユロドル・オージー円のみ（同一Peakフィルター）·
+            対象はドル円・ユロ円・ユロドル・オージー円・ポンド円（同一Peak）·
             推奨板から手動でチャート切替
           </span>
         </li>
@@ -35,11 +35,11 @@ export function RulesPanel() {
           </span>
         </li>
         <li>
-          <strong>決済</strong>
+          <strong>決済（全5銘柄共通）</strong>
           <span>
-            SL{SIMPLE.slPips} / TP{SIMPLE.tpPips} · 最大{SIMPLE.maxHoldBars}
-            本 · +{SIMPLE.beTriggerPips}pで建値+{SIMPLE.beLockPips}pにSL引上げ ·
-            上限−{SIMPLE.maxLossPips}p
+            SL{SIMPLE.slPips} / TP{SIMPLE.tpPips}（ドル円と同じ 12/24）· GO時は建値・利確・損切を価格で表示 ·
+            最大{SIMPLE.maxHoldBars}本 · +{SIMPLE.beTriggerPips}pで建値+
+            {SIMPLE.beLockPips}pにSL引上げ · 上限−{SIMPLE.maxLossPips}p
           </span>
         </li>
         <li>
@@ -59,8 +59,8 @@ export function RulesPanel() {
         <li>
           <strong>操作</strong>
           <span>
-            エントリーした → 建玉±pips · SL/TP/時間切れで自動記録 ·
-            ブローカー約定値でズレ突合 · 手動切はリセット可
+            エントリーした → 銘柄選択（連動GOは1本）· 建玉±pips ·
+            SL/TP/時間切れで自動記録 · 銘柄別集計で学習 · 手動切はリセット可
           </span>
         </li>
         <li>

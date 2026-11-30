@@ -141,7 +141,7 @@ export function SimpleBoard({
                   ? 'levels-buy'
                   : 'levels-sell'
               }`}
-              aria-label="エントリー目安"
+              aria-label="建値・利確・損切"
             >
               <p className="ready-entry">
                 <span className="ready-entry-label">
@@ -150,31 +150,34 @@ export function SimpleBoard({
                     : signal.action === 'READY_SELL'
                       ? '売り目安'
                       : signal.action === 'BUY'
-                        ? '買い参考'
-                        : '売り参考'}
+                        ? '建値'
+                        : '建値'}
                 </span>
                 <span className="ready-entry-num">
                   {signal.entryPrice.toFixed(pair.digits)}
                 </span>
               </p>
-              {(signal.stopPrice != null || signal.takeProfitPrice != null) && (
-                <p className="ready-sltp">
-                  {signal.stopPrice != null && (
-                    <>SL {signal.stopPrice.toFixed(pair.digits)}</>
-                  )}
-                  {signal.stopPrice != null && signal.takeProfitPrice != null
-                    ? ' · '
-                    : ''}
-                  {signal.takeProfitPrice != null && (
-                    <>TP {signal.takeProfitPrice.toFixed(pair.digits)}</>
-                  )}
-                  {signal.trailDistancePips != null &&
-                  (signal.action === 'READY_BUY' ||
-                    signal.action === 'READY_SELL')
-                    ? ` · あと ${signal.trailDistancePips.toFixed(1)}p`
-                    : ''}
+              {signal.takeProfitPrice != null && (
+                <p className="ready-tp">
+                  <span>利確（決済）</span>
+                  <strong>{signal.takeProfitPrice.toFixed(pair.digits)}</strong>
+                  <em>+{signal.tpPips}p</em>
                 </p>
               )}
+              {signal.stopPrice != null && (
+                <p className="ready-sl">
+                  <span>損切</span>
+                  <strong>{signal.stopPrice.toFixed(pair.digits)}</strong>
+                  <em>−{signal.slPips}p</em>
+                </p>
+              )}
+              {signal.trailDistancePips != null &&
+                (signal.action === 'READY_BUY' ||
+                  signal.action === 'READY_SELL') && (
+                  <p className="ready-sltp">
+                    UTまで あと {signal.trailDistancePips.toFixed(1)}p
+                  </p>
+                )}
             </div>
           )}
         <p className="simple-reason">{signal.reason}</p>
@@ -196,7 +199,8 @@ export function SimpleBoard({
         )}
 
         <p className="simple-risk">
-          SL {signal.slPips} / TP {signal.tpPips} {unitLabel(pair)}
+          リスク SL{signal.slPips}/TP{signal.tpPips} {unitLabel(pair)}
+          （ドル円と同じ Peak 12/24）
           {signal.sessionLabel ? ` · ${signal.sessionLabel}` : ''}
         </p>
         <p className="simple-meta">

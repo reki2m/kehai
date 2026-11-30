@@ -75,6 +75,7 @@ import {
   loadSessionStats,
   openTrade,
   todayNetPips,
+  todayTradeCount,
   toggleSessionDisabled,
   weekCompare,
   type SessionStatsState,
@@ -113,6 +114,11 @@ import {
   type DeskPickRow,
 } from './lib/deskCore'
 import { DeskPicksPanel } from './components/DeskPicksPanel'
+import { EntryPickSheet } from './components/EntryPickSheet'
+import {
+  buildEntryPickModel,
+  type EntryPickOption,
+} from './lib/entryPick'
 import {
   pickVolRotation,
   type VolRankRow,
@@ -216,6 +222,8 @@ export default function App() {
   const [discordOn, setDiscordOnState] = useState(
     () => getDiscordPrefs().on && getDiscordPrefs().configured,
   )
+  const [entryPickerOpen, setEntryPickerOpen] = useState(false)
+  const [entryPickBusy, setEntryPickBusy] = useState(false)
   const [briefSpeaking, setBriefSpeaking] = useState(false)
   const [shockReport, setShockReport] = useState<{
     dir: 'UP' | 'DOWN'
@@ -969,10 +977,56 @@ export default function App() {
     newsBlockLabel,
     spreadWide,
     liveSpread,
-    hasEntryOffer: !!entryAction && !!entrySession,
+    hasEntryOffer:
+      (!!entryAction && !!entrySession) ||
+      deskPicks.some(
+        (r) =>
+          (r.action === 'BUY' || r.action === 'SELL') && r.session != null,
+      ),
   }
   const { blockReason: entryBlockReason, canMarkEntry } =
     computeEntryGate(gateInput)
+
+  const entryPickModel = useMemo(
+    () =>
+      buildEntryPickModel({
+        deskRows: deskPicks,
+        activePairId: pairId,
+        chartOffer:
+          entryAction && entrySession
+            ? {
+                side: entryAction,
+                session: entrySession,
+                sessionLabel:
+                  stickyOffer?.sessionLabel ?? raw.sessionLabel ?? null,
+                slPips:
+                  stickyOffer?.slPips ?? raw.slPips ?? SIMPLE.slPips,
+                tpPips:
+                  stickyOffer?.tpPips ?? raw.tpPips ?? SIMPLE.tpPips,
+                grade: stickyOffer?.grade ?? raw.grade,
+                mid: Number.isFinite(mid) ? mid : null,
+                quality: raw.quality,
+              }
+            : null,
+        softAvoidPairs: brain.policy.softAvoidPairs ?? [],
+        todayTradeCount: todayTradeCount(stats),
+      }),
+    [
+      deskPicks,
+      pairId,
+      entryAction,
+      entrySession,
+      stickyOffer,
+      raw.sessionLabel,
+      raw.slPips,
+      raw.tpPips,
+      raw.grade,
+      raw.quality,
+      mid,
+      brain.policy.softAvoidPairs,
+      stats,
+    ],
+  )
 
   const signal = useMemo(
     () => deriveBoardSignal(raw, gateInput),
@@ -995,48 +1049,67 @@ export default function App() {
     ],
   )
 
-  function handleEntry() {
-    const side = entryAction
-    const session = entrySession
-    if (!side || !session) return
+  function handleEntryClick() {
     if (!canMarkEntry) return
-    // BUY pays ask, SELL hits bid
-    const expected = side === 'BUY' ? askNum : bidNum
-    if (!Number.isFinite(expected)) return
-    const sl =
-      raw.action === side ? raw.slPips : (stickyOffer?.slPips ?? SIMPLE.slPips)
-    const tp =
-      raw.action === side ? raw.tpPips : (stickyOffer?.tpPips ?? SIMPLE.tpPips)
-    setStats((s) => {
-      const next = openTrade(s, {
-        session,
-        side,
-        expectedEntry: expected,
-        pairId,
-        slPips: sl,
-        tpPips: tp,
-      })
-      if (next.open && next.open.id !== s.open?.id) {
-        appendFill({
-          tradeId: next.open.id,
-          kind: 'ENTRY',
-          pairId,
-          side,
-          session,
-          expectedPrice: expected,
-          fillPrice: parsePriceInput(actualEntryInput) ?? undefined,
-          source: 'manual',
-          boardSource,
-          boardSpreadPips: liveSpread ?? undefined,
-        })
-        setFillLogTick((n) => n + 1)
+    if (entryPickModel.options.length === 0) return
+    setEntryPickerOpen(true)
+  }
+
+  function confirmEntryPick(opt: EntryPickOption) {
+    if (!canMarkEntry || entryPickBusy) return
+    setEntryPickBusy(true)
+    try {
+      const expected =
+        opt.expectedEntry != null && Number.isFinite(opt.expectedEntry)
+          ? opt.expectedEntry
+          : opt.pairId === pairId
+            ? opt.side === 'BUY'
+              ? askNum
+              : bidNum
+            : NaN
+      if (!Number.isFinite(expected)) {
+        window.alert('建値が取れません。銘柄を表示してから再度選んでください')
+        return
       }
-      return next
-    })
-    setActualEntryInput('')
-    setActualExitInput('')
-    stickyOfferRef.current = null
-    bumpSticky((n) => n + 1)
+      if (opt.pairId !== pairId) setPairId(opt.pairId)
+      setStats((s) => {
+        const next = openTrade(s, {
+          session: opt.session,
+          side: opt.side,
+          expectedEntry: expected,
+          pairId: opt.pairId,
+          slPips: opt.slPips,
+          tpPips: opt.tpPips,
+        })
+        if (next.open && next.open.id !== s.open?.id) {
+          appendFill({
+            tradeId: next.open.id,
+            kind: 'ENTRY',
+            pairId: opt.pairId,
+            side: opt.side,
+            session: opt.session,
+            expectedPrice: expected,
+            fillPrice: parsePriceInput(actualEntryInput) ?? undefined,
+            source: 'manual',
+            boardSource,
+            boardSpreadPips: liveSpread ?? undefined,
+            note:
+              opt.linkedCount > 1
+                ? `連動GOから選択 · ${opt.clusterLabels.join('+')}`
+                : undefined,
+          })
+          setFillLogTick((n) => n + 1)
+        }
+        return next
+      })
+      setActualEntryInput('')
+      setActualExitInput('')
+      stickyOfferRef.current = null
+      bumpSticky((n) => n + 1)
+      setEntryPickerOpen(false)
+    } finally {
+      setEntryPickBusy(false)
+    }
   }
 
   function handleClose(kind: 'TP' | 'SL' | 'OTHER') {
@@ -1091,15 +1164,17 @@ export default function App() {
     setActualExitInput('')
   }
 
-  const openPips = stats.open
-    ? floatingOpenPips({
-        side: stats.open.side,
-        expectedEntry: stats.open.expectedEntry,
-        bid: bidNum,
-        ask: askNum,
-        pip: pair.pip,
-      })
-    : null
+  const openMatchesChart = stats.open?.pairId === pairId
+  const openPips =
+    stats.open && openMatchesChart
+      ? floatingOpenPips({
+          side: stats.open.side,
+          expectedEntry: stats.open.expectedEntry,
+          bid: bidNum,
+          ask: askNum,
+          pip: pair.pip,
+        })
+      : null
 
   // Arm breakeven once floating favor hits trigger (stays armed for this trade).
   useEffect(() => {
@@ -1691,23 +1766,25 @@ export default function App() {
               <button
                 type="button"
                 className="voice-btn primary"
-                disabled={!canMarkEntry}
-                onClick={handleEntry}
+                disabled={!canMarkEntry || entryPickModel.options.length === 0}
+                onClick={handleEntryClick}
                 title={
                   dailyHalted
                     ? `日次ロス上限 −${brain.policy.dailyLossCapPips}p · 本日${dayNet}p`
-                    : canMarkEntry
-                      ? stickyOffer &&
-                        raw.action !== 'BUY' &&
-                        raw.action !== 'SELL'
-                        ? `直近${stickyOffer.action}を5分保持中`
-                        : `${entryAction}を記録`
+                    : canMarkEntry && entryPickModel.options.length > 0
+                      ? entryPickModel.pace.hint
                       : 'BUY/SELLサイン待ち'
                 }
               >
                 {dailyHalted
                   ? `日次停止 · ${dayNet}p`
-                  : `エントリーした${canMarkEntry && entryAction ? ` · ${entryAction}` : ''}`}
+                  : `エントリーした${
+                      entryPickModel.options.length > 1
+                        ? ` · ${entryPickModel.options.length}銘柄`
+                        : entryPickModel.options[0]
+                          ? ` · ${entryPickModel.options[0].label}`
+                          : ''
+                    }`}
               </button>
             ) : (
               <>
@@ -1715,12 +1792,15 @@ export default function App() {
                   className={`voice-btn active open-pips ${
                     openPips != null && openPips >= 0 ? 'up' : 'down'
                   }`}
-                  title={`建値 ${stats.open?.expectedEntry.toFixed(pair.digits) ?? '—'} · ${stats.open?.side ?? ''}`}
+                  title={`建値 ${stats.open?.expectedEntry.toFixed(pair.digits) ?? '—'} · ${stats.open?.side ?? ''} · ${stats.open?.pairId ?? ''}`}
                 >
-                  建玉 {stats.open?.side}
+                  建玉 {stats.open ? getPair(stats.open.pairId as PairId).label : ''}{' '}
+                  {stats.open?.side}
                   {openPips != null
                     ? ` ${openPips >= 0 ? '+' : ''}${openPips.toFixed(1)}p`
-                    : ''}
+                    : openMatchesChart
+                      ? ''
+                      : ' · 銘柄切替で監視'}
                 </span>
                 <button
                   type="button"
@@ -2167,6 +2247,13 @@ export default function App() {
           </div>
         </aside>
       </main>
+      <EntryPickSheet
+        open={entryPickerOpen}
+        model={entryPickModel}
+        busy={entryPickBusy}
+        onClose={() => setEntryPickerOpen(false)}
+        onPick={confirmEntryPick}
+      />
     </div>
   )
 }

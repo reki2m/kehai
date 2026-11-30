@@ -20,6 +20,16 @@ export const DESK_CORE_IDS: readonly PairId[] = [
   'GBPJPY',
 ] as const
 
+/**
+ * Desk fill pace: ~1.6 / pair → ≈8 toward soft ~10/day.
+ * Linked same-side GOs do not scale linearly with pair count.
+ */
+export const DESK_PACE_PER_PAIR = 1.6
+export const DESK_PACE_TARGET = Math.round(
+  DESK_CORE_IDS.length * DESK_PACE_PER_PAIR,
+)
+export const DESK_PACE_SOFT_CAP = 10
+
 export function isDeskCorePair(id: PairId): boolean {
   return (DESK_CORE_IDS as readonly string[]).includes(id)
 }
@@ -39,6 +49,17 @@ export interface DeskPickRow {
   pickScore: number
   bars: number
   source: string
+  /** Last M1 close — used for entry picker expected price. */
+  mid: number | null
+  session: FxSession | null
+  sessionLabel: string | null
+  slPips: number
+  tpPips: number
+  /** Peak entry / SL / TP prices when GO or READY (else null). */
+  entryPrice: number | null
+  stopPrice: number | null
+  takeProfitPrice: number | null
+  grade: string
   error?: string
 }
 
@@ -61,6 +82,7 @@ export function scoreDeskPick(
   sig: SimpleSignal,
   atrPips: number,
   minAtr = SIMPLE.minAtrPips,
+  softAvoid = false,
 ): number {
   let s = sig.progress.leadingPct * 0.55
   if (sig.action === 'BUY' || sig.action === 'SELL') {
@@ -72,7 +94,23 @@ export function scoreDeskPick(
   else s -= 25
   if (!sig.filtersOk) s *= 0.65
   if (sig.session == null && !SIMPLE.trade24h) s *= 0.85
+  if (softAvoid) s *= 0.72
   return Math.round(Math.max(0, Math.min(120, s)) * 10) / 10
+}
+
+function emptyPickFields(pair: ReturnType<typeof getPair>) {
+  return {
+    mid: null as number | null,
+    session: null as FxSession | null,
+    sessionLabel: null as string | null,
+    slPips: SIMPLE.slPips,
+    tpPips: SIMPLE.tpPips,
+    entryPrice: null as number | null,
+    stopPrice: null as number | null,
+    takeProfitPrice: null as number | null,
+    grade: '—',
+    label: pair.label,
+  }
 }
 
 /**
@@ -90,9 +128,12 @@ export async function rankDeskPicks(
   const policy = opts?.policy ?? null
   const at = Math.floor(Date.now() / 1000)
 
+  const softAvoid = new Set(policy?.softAvoidPairs ?? [])
+
   const settled = await Promise.all(
     ids.map(async (id) => {
       const pair = getPair(id)
+      const base = emptyPickFields(pair)
       try {
         const live = await fetchLiveCandles(id, '1m')
         const window =
@@ -102,7 +143,7 @@ export async function rankDeskPicks(
         if (window.length < 60) {
           return {
             pairId: id,
-            label: pair.label,
+            ...base,
             atrPips: 0,
             action: 'WAIT' as const,
             labelAction: 'WAIT',
@@ -120,7 +161,13 @@ export async function rankDeskPicks(
         const atrPips =
           Math.round(lastAtrPips(id, window) * 100) / 100
         const sig = evaluateSimple(window, pair, disabled, policy)
-        const pickScore = scoreDeskPick(sig, atrPips)
+        const pickScore = scoreDeskPick(
+          sig,
+          atrPips,
+          SIMPLE.minAtrPips,
+          softAvoid.has(id),
+        )
+        const lastBar = window[window.length - 1]
         return {
           pairId: id,
           label: pair.label,
@@ -135,11 +182,20 @@ export async function rankDeskPicks(
           pickScore,
           bars: window.length,
           source: live.source,
+          mid: lastBar?.close ?? null,
+          session: sig.session,
+          sessionLabel: sig.sessionLabel,
+          slPips: sig.slPips,
+          tpPips: sig.tpPips,
+          entryPrice: sig.entryPrice,
+          stopPrice: sig.stopPrice,
+          takeProfitPrice: sig.takeProfitPrice,
+          grade: sig.grade,
         } satisfies DeskPickRow
       } catch (e) {
         return {
           pairId: id,
-          label: pair.label,
+          ...base,
           atrPips: 0,
           action: 'WAIT' as const,
           labelAction: 'WAIT',
@@ -157,7 +213,9 @@ export async function rankDeskPicks(
     }),
   )
 
-  const rows = [...settled].sort((a, b) => b.pickScore - a.pickScore)
+  const rows = [...settled].sort(
+    (a, b) => b.pickScore - a.pickScore,
+  ) as DeskPickRow[]
   const best =
     rows.find((r) => !r.error && r.atrPips >= SIMPLE.minAtrPips) ??
     rows.find((r) => !r.error) ??

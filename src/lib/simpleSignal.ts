@@ -683,10 +683,18 @@ export function evaluateSimple(
   const entryTxt = fmt(entryPrice)
 
   let reason = '待機'
+  const slTxt = fmt(stopPrice)
+  const tpTxt = fmt(takeProfitPrice)
   if (action === 'BUY')
-    reason = `Peak買い · SL${risk.sl}/TP${risk.tp}${entryTxt ? ` · ${entryTxt}` : ''}`
+    reason =
+      entryTxt && slTxt && tpTxt
+        ? `Peak買い · 建値${entryTxt} · 損切${slTxt}(−${risk.sl}p) · 利確${tpTxt}(+${risk.tp}p)`
+        : `Peak買い · SL${risk.sl}/TP${risk.tp}${entryTxt ? ` · ${entryTxt}` : ''}`
   else if (action === 'SELL')
-    reason = `Peak売り · SL${risk.sl}/TP${risk.tp}${entryTxt ? ` · ${entryTxt}` : ''}`
+    reason =
+      entryTxt && slTxt && tpTxt
+        ? `Peak売り · 建値${entryTxt} · 損切${slTxt}(−${risk.sl}p) · 利確${tpTxt}(+${risk.tp}p)`
+        : `Peak売り · SL${risk.sl}/TP${risk.tp}${entryTxt ? ` · ${entryTxt}` : ''}`
   else if (action === 'READY_BUY')
     reason = entryTxt
       ? `準備・買い · ${entryTxt}（あと${trailDistancePips?.toFixed(1) ?? '—'}p）`

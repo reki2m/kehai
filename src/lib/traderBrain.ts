@@ -7,9 +7,20 @@
 
 import type { FxSession } from './apex'
 import { SESSION_PROFILES } from './apex'
+import {
+  DESK_PACE_PER_PAIR,
+  DESK_PACE_SOFT_CAP,
+  DESK_PACE_TARGET,
+} from './deskCore'
+import type { PairId } from './pairs'
+import { getPair } from './pairs'
 import { SIMPLE } from './simpleSignal'
 import type { ClosedTrade, SessionStatsState } from './sessionStats'
-import { summarizeBySession } from './sessionStats'
+import {
+  summarizeByPair,
+  summarizeBySession,
+  todayTradeCount,
+} from './sessionStats'
 
 const STORAGE_KEY = 'kehai-trader-brain-v1'
 
@@ -33,6 +44,10 @@ export interface PeakPolicy {
   pauseReason: string | null
   /** Auto-disabled sessions from learning (merged with manual). */
   autoDisabledSessions: FxSession[]
+  /**
+   * Soft-avoid desk pairs from weak real results (downrank picks; not a hard block).
+   */
+  softAvoidPairs: PairId[]
   mode: TraderMode
   lesson: string
   updatedAt: number
@@ -70,6 +85,7 @@ function basePolicy(): PeakPolicy {
     paused: false,
     pauseReason: null,
     autoDisabledSessions: [],
+    softAvoidPairs: [],
     mode: 'normal',
     lesson: 'Peak Drive 基準で待機学習中',
     updatedAt: Date.now(),
@@ -228,6 +244,25 @@ export function learn(ctx: LearnContext, prev: BrainState = loadBrain()): BrainS
     }
   }
 
+  // Pair weakness → soft-avoid (downrank desk picks; operator still chooses).
+  next.softAvoidPairs = []
+  const pairRows = summarizeByPair(ctx.stats, undefined, (id) => {
+    try {
+      return getPair(id as PairId).label
+    } catch {
+      return id
+    }
+  })
+  for (const r of pairRows) {
+    if (r.weak) {
+      next.softAvoidPairs.push(r.pairId as PairId)
+      lessons.push(
+        `${r.label}弱(${r.netPips >= 0 ? '+' : ''}${r.netPips}p/${r.trades}本)→推奨下げ`,
+      )
+      if (mode === 'normal') mode = 'defend'
+    }
+  }
+
   if (
     !next.paused &&
     mode !== 'defend' &&
@@ -256,6 +291,19 @@ export function learn(ctx: LearnContext, prev: BrainState = loadBrain()): BrainS
     lessons.push(`ヒスト日次${ctx.histDailyPips.toFixed(1)}p→攻勢キャンセル`)
   }
 
+  // Desk pace: 5×1.6≈8 toward ~10; linked GOs mean do not stack blindly.
+  const todayCount = todayTradeCount(ctx.stats)
+  if (todayCount >= DESK_PACE_SOFT_CAP) {
+    lessons.push(
+      `本日${todayCount}本≥~${DESK_PACE_SOFT_CAP}·連動GOは重ねず選別`,
+    )
+    if (mode === 'attack') mode = 'normal'
+  } else if (todayCount >= DESK_PACE_TARGET) {
+    lessons.push(
+      `本日${todayCount}本·目安${DESK_PACE_TARGET}(5×${DESK_PACE_PER_PAIR})到達·追加は厳選`,
+    )
+  }
+
   if (mode === 'defend' && !next.paused) {
     next.entryCooldownBars = Math.max(SIMPLE.entryCooldownBars, 30)
     lessons.push('守勢: cool30（本数制限なし）')
@@ -281,6 +329,7 @@ export function learn(ctx: LearnContext, prev: BrainState = loadBrain()): BrainS
     next.beLockPips,
     next.dailyLossCapPips,
     next.autoDisabledSessions.join(','),
+    next.softAvoidPairs.join(','),
     next.lesson,
   ].join('|')
   const prevFp = [
@@ -296,6 +345,7 @@ export function learn(ctx: LearnContext, prev: BrainState = loadBrain()): BrainS
     prev.policy.beLockPips,
     prev.policy.dailyLossCapPips,
     prev.policy.autoDisabledSessions.join(','),
+    (prev.policy.softAvoidPairs ?? []).join(','),
     prev.policy.lesson,
   ].join('|')
 
