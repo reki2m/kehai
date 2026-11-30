@@ -371,17 +371,19 @@ export default function App() {
       void load(false)
     }, 60_000)
 
-    // 他タブから戻ったとき: バックグラウンド中の歪みを捨てて足を取り直す
+    // 他タブから戻ったとき: 欠けた分足をリモートで埋め直す
     const onVis = () => {
       if (document.visibilityState !== 'visible' || cancelled) return
       void load(false)
     }
     document.addEventListener('visibilitychange', onVis)
+    window.addEventListener('focus', onVis)
 
     return () => {
       cancelled = true
       if (timer) window.clearInterval(timer)
       document.removeEventListener('visibilitychange', onVis)
+      window.removeEventListener('focus', onVis)
     }
   }, [pairId, timeframe, pair])
 

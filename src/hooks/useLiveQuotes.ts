@@ -81,7 +81,6 @@ export function useLiveQuotes(opts: {
 
     function flushTickToChart() {
       tickFlushTimer.current = null
-      if (document.visibilityState === 'hidden') return
       const px = pendingTickRef.current
       if (px == null || !Number.isFinite(px)) return
       setCandles((prev) => {
@@ -97,14 +96,15 @@ export function useLiveQuotes(opts: {
       onQuoteRef.current?.()
       if (q.bid != null && Number.isFinite(q.bid)) setLiveBid(q.bid)
       if (q.ask != null && Number.isFinite(q.ask)) setLiveAsk(q.ask)
+      pendingTickRef.current = px
+      // Keep 1m timeline advancing while backgrounded (slower flush).
+      const delay = document.visibilityState === 'hidden' ? 2_000 : 500
+      if (tickFlushTimer.current == null) {
+        tickFlushTimer.current = window.setTimeout(flushTickToChart, delay)
+      }
       if (document.visibilityState === 'hidden') {
-        pendingTickRef.current = px
         setLiveError(null)
         return
-      }
-      pendingTickRef.current = px
-      if (tickFlushTimer.current == null) {
-        tickFlushTimer.current = window.setTimeout(flushTickToChart, 500)
       }
       const tag =
         q.source === 'biquote' && streaming ? 'biquote WS' : q.source
@@ -182,11 +182,23 @@ export function useLiveQuotes(opts: {
       if (streaming && Date.now() - lastStreamAt > 8000) streaming = false
     }, 2000)
 
+    const onVis = () => {
+      if (document.visibilityState !== 'visible' || cancelled) return
+      if (tickFlushTimer.current != null) {
+        window.clearTimeout(tickFlushTimer.current)
+        tickFlushTimer.current = null
+      }
+      // Immediate tip + gap fill on return (pairs with App candle refetch).
+      flushTickToChart()
+    }
+    document.addEventListener('visibilitychange', onVis)
+
     return () => {
       cancelled = true
       stopStream()
       window.clearInterval(id)
       window.clearInterval(watch)
+      document.removeEventListener('visibilitychange', onVis)
       if (tickFlushTimer.current != null) {
         window.clearTimeout(tickFlushTimer.current)
         tickFlushTimer.current = null

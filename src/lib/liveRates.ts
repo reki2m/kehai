@@ -460,11 +460,33 @@ export function applyLiveTick(
   }
   // Never rewrite last.time backward — that duplicates the previous bar and crashes the chart.
   if (last.time < barTime) {
+    // Tab-away / stalled ticks: fill every missing bucket so 1m bars don't jump.
+    const bridge = last.close
+    let t = last.time + step
+    // Cap synthetic gap bars (e.g. overnight) so we don't blow the series.
+    const maxGap = 180
+    let filled = 0
+    while (t < barTime && filled < maxGap) {
+      out.push({
+        time: t,
+        open: bridge,
+        high: bridge,
+        low: bridge,
+        close: bridge,
+        volume: 0,
+      })
+      t += step
+      filled += 1
+    }
+    if (t < barTime) {
+      // Too long away — jump to current bucket after the capped bridge.
+      t = barTime
+    }
     out.push({
       time: barTime,
-      open: price,
-      high: price,
-      low: price,
+      open: bridge,
+      high: Math.max(bridge, price),
+      low: Math.min(bridge, price),
       close: price,
       // FX often has no notional volume — count ticks as activity
       volume: 1,
@@ -513,17 +535,39 @@ export function mergeRemoteCandles(
     return out
   }
   const localLast = localClean[localClean.length - 1]!
-  // リモートは「今のバーより前」だけ採用
+  // リモートは「今のバーより前」だけ採用（タブ復帰の穴埋めはリモート優先）
   const hist = remoteClean.filter((c) => c.time < barTime)
   const byTime = new Map<number, Candle>()
   for (const c of hist) byTime.set(c.time, { ...c })
-  // ローカルの過去バーも穴埋めに使う
+  // ローカルの過去バーも穴埋めに使う（リモートに無い分だけ）
   for (const c of localClean) {
     if (c.time < barTime && !byTime.has(c.time)) byTime.set(c.time, { ...c })
   }
   let out = [...byTime.entries()]
     .sort((a, b) => a[0] - b[0])
     .map(([, c]) => c)
+
+  // Still missing closed minutes between last hist and now → bridge flat bars.
+  if (out.length) {
+    const lastHist = out[out.length - 1]!
+    let t = lastHist.time + step
+    const bridge = lastHist.close
+    let filled = 0
+    while (t < barTime && filled < 180) {
+      if (!byTime.has(t)) {
+        out.push({
+          time: t,
+          open: bridge,
+          high: bridge,
+          low: bridge,
+          close: bridge,
+          volume: 0,
+        })
+        filled += 1
+      }
+      t += step
+    }
+  }
 
   const localForming = localLast.time >= barTime ? localLast : null
   const remoteForming = remoteClean.find((c) => c.time === barTime)
