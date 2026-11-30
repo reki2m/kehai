@@ -1685,27 +1685,60 @@
   overscroll-behavior: contain;
 }
 
+.context-ticker > li {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
 .context-ticker-item {
+  width: 100%;
   display: grid;
   grid-template-columns: minmax(0, 1fr) auto minmax(4.2rem, auto);
   align-items: center;
   column-gap: 0.35rem;
+  font: inherit;
   font-size: 0.64rem;
-  padding: 0.16rem 0.05rem;
+  padding: 0.16rem 0.2rem;
+  border: 1px solid transparent;
   border-bottom: 1px solid color-mix(in srgb, var(--line) 45%, transparent);
+  background: transparent;
+  color: inherit;
+  text-align: left;
+  cursor: pointer;
   opacity: 0.72;
   min-width: 0;
+  transition:
+    opacity 160ms var(--ease),
+    background 160ms var(--ease),
+    border-color 160ms var(--ease);
+}
+
+.context-ticker-item:hover:not(:disabled) {
+  opacity: 1;
+  background: rgba(94, 234, 212, 0.06);
+  border-color: rgba(94, 234, 212, 0.22);
+}
+
+.context-ticker-item:disabled {
+  cursor: default;
 }
 
 .context-ticker-item.is-related,
 .context-ticker-item.is-mover,
-.context-ticker-item.is-live {
+.context-ticker-item.is-live,
+.context-ticker-item.is-active {
   opacity: 1;
 }
 
 .context-ticker-item.is-mover {
   outline: 1px solid color-mix(in srgb, #c62828 55%, transparent);
   outline-offset: -1px;
+}
+
+.context-ticker-item.is-active {
+  border-color: rgba(232, 196, 124, 0.45);
+  background: rgba(232, 196, 124, 0.12);
 }
 
 .context-chg.is-mover {
@@ -1781,6 +1814,19 @@
   opacity: 0.72;
 }
 
+.context-chart-card.is-clickable {
+  cursor: pointer;
+  transition:
+    opacity 160ms var(--ease),
+    border-color 160ms var(--ease),
+    background 160ms var(--ease);
+}
+
+.context-chart-card.is-clickable:hover {
+  opacity: 1;
+  background: rgba(18, 34, 40, 0.72);
+}
+
 .context-chart-card.is-related {
   opacity: 1;
   border-color: color-mix(in srgb, var(--gold) 55%, var(--line));
@@ -1790,6 +1836,12 @@
   opacity: 1;
   border: 1.5px solid color-mix(in srgb, #c62828 88%, #ff8a80);
   box-shadow: inset 0 0 0 1px color-mix(in srgb, #c62828 35%, transparent);
+}
+
+.context-chart-card.is-active {
+  opacity: 1;
+  border-color: rgba(232, 196, 124, 0.55);
+  box-shadow: inset 0 0 0 1px rgba(232, 196, 124, 0.25);
 }
 
 .context-badge {

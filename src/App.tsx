@@ -332,13 +332,6 @@ export default function App() {
     lastReadyKey.current = null
   }, [pairId])
 
-  // Context assets are watch-only — never stay selected as the trade pair.
-  useEffect(() => {
-    if (isContextOnly(pairId) || !isTradeablePair(pairId)) {
-      setPairId('USDJPY')
-    }
-  }, [pairId])
-
   // Share the 1s freshClock tick so the header seconds stay live.
   const jstClock = formatJstNow(freshClock)
 
@@ -1287,11 +1280,13 @@ export default function App() {
   }, [pairId])
 
   const extraBlock =
-    freshness.blocksEntry
-      ? freshness.label
-      : slipStatus.blocksEntry
-        ? slipStatus.label
-        : null
+    !isTradeablePair(pairId) || isContextOnly(pairId)
+      ? '監視銘柄 · チャートのみ（エントリー不可）'
+      : freshness.blocksEntry
+        ? freshness.label
+        : slipStatus.blocksEntry
+          ? slipStatus.label
+          : null
   const gateInput = {
     inPosition,
     dailyHalted,
@@ -2108,6 +2103,16 @@ export default function App() {
                   )
                 })}
               </optgroup>
+              <optgroup label="監視（チャートのみ）">
+                {CONTEXT_WATCH_IDS.map((id) => {
+                  const p = getPair(id)
+                  return (
+                    <option key={p.id} value={p.id}>
+                      {p.label}
+                    </option>
+                  )
+                })}
+              </optgroup>
             </select>
           </label>
           <button
@@ -2663,6 +2668,11 @@ export default function App() {
               series={contextSeries}
               quotes={contextQuotes}
               loading={contextLoading}
+              activeId={pairId}
+              onSelect={(id) => {
+                setPairAutoVol(false)
+                setPairId(id)
+              }}
             />
             {deskMode === 'lab' && (
               <>

@@ -12,6 +12,8 @@ interface Props {
   series: Partial<Record<PairId, Candle[]>>
   quotes?: Partial<Record<PairId, ContextQuote>>
   loading?: boolean
+  activeId?: PairId
+  onSelect?: (id: PairId) => void
 }
 
 function stubLink(id: PairId, reason: string): ContextLink {
@@ -47,20 +49,42 @@ function ChartCard({
   series,
   quotes,
   kind,
+  active,
+  onSelect,
 }: {
   link: ContextLink
   series: Partial<Record<PairId, Candle[]>>
   quotes?: Partial<Record<PairId, ContextQuote>>
   kind: 'related' | 'mover'
+  active?: boolean
+  onSelect?: (id: PairId) => void
 }) {
   const pair = getPair(link.id)
   const candles = series[link.id] ?? []
   const last = lastPrice(link.id, series, quotes)
   const isMover = kind === 'mover'
+  const clickable = typeof onSelect === 'function'
   return (
     <article
-      className={`context-chart-card ${isMover ? 'is-mover' : 'is-related'}`}
-      title={link.reason}
+      className={`context-chart-card ${isMover ? 'is-mover' : 'is-related'}${active ? ' is-active' : ''}${clickable ? ' is-clickable' : ''}`}
+      title={
+        clickable
+          ? `${pair.label} をメインチャートで表示 · ${link.reason}`
+          : link.reason
+      }
+      role={clickable ? 'button' : undefined}
+      tabIndex={clickable ? 0 : undefined}
+      onClick={clickable ? () => onSelect(link.id) : undefined}
+      onKeyDown={
+        clickable
+          ? (e) => {
+              if (e.key === 'Enter' || e.key === ' ') {
+                e.preventDefault()
+                onSelect(link.id)
+              }
+            }
+          : undefined
+      }
     >
       <header className="context-chart-meta">
         <h3>{pair.label}</h3>
@@ -94,6 +118,8 @@ export function ContextCharts({
   series,
   quotes,
   loading,
+  activeId,
+  onSelect,
 }: Props) {
   const byId = new Map(links.map((l) => [l.id, l]))
   const rows = CONTEXT_WATCH_IDS.map(
@@ -124,7 +150,7 @@ export function ContextCharts({
                 movers.length > 0 ? `変動${movers.length}` : null,
               ]
                 .filter(Boolean)
-                .join(' · ') + ` / ${rows.length}`
+                .join(' · ') + ` / ${rows.length} · タップで表示`
             : `${rows.length}銘柄監視 · ${
                 streaming
                   ? 'ティック受信中'
@@ -133,7 +159,7 @@ export function ContextCharts({
                     : loading
                       ? '監視中…'
                       : '関連・変動時のみチャート'
-              }`}
+              } · タップで表示`}
         </p>
       </div>
 
@@ -146,6 +172,8 @@ export function ContextCharts({
               series={series}
               quotes={quotes}
               kind="related"
+              active={activeId === link.id}
+              onSelect={onSelect}
             />
           ))}
           {movers.map((link) => (
@@ -155,6 +183,8 @@ export function ContextCharts({
               series={series}
               quotes={quotes}
               kind="mover"
+              active={activeId === link.id}
+              onSelect={onSelect}
             />
           ))}
         </div>
@@ -169,28 +199,36 @@ export function ContextCharts({
           const pair = getPair(link.id)
           const last = lastPrice(link.id, series, quotes)
           const q = quotes?.[link.id]
+          const active = activeId === link.id
+          const clickable = typeof onSelect === 'function'
           return (
-            <li
-              key={link.id}
-              className={`context-ticker-item${link.active ? ' is-related' : ''}${link.mover ? ' is-mover' : ''}${q?.streaming ? ' is-live' : ''}`}
-              title={
-                q
-                  ? `${q.source}${q.streaming ? ' · WS' : ''}${link.reason ? ` · ${link.reason}` : ''}`
-                  : link.reason || undefined
-              }
-            >
-              <span className="context-ticker-name">{pair.label}</span>
-              {link.active && <span className="context-badge">関連</span>}
-              {!link.active && link.mover && (
-                <span className="context-badge is-mover">変動</span>
-              )}
-              {last != null ? (
-                <span className="context-last">
-                  {last.toFixed(pair.digits)}
-                </span>
-              ) : (
-                <span className="context-last muted">—</span>
-              )}
+            <li key={link.id}>
+              <button
+                type="button"
+                className={`context-ticker-item${link.active ? ' is-related' : ''}${link.mover ? ' is-mover' : ''}${q?.streaming ? ' is-live' : ''}${active ? ' is-active' : ''}`}
+                title={
+                  clickable
+                    ? `${pair.label} をメインチャートで表示`
+                    : q
+                      ? `${q.source}${q.streaming ? ' · WS' : ''}${link.reason ? ` · ${link.reason}` : ''}`
+                      : link.reason || undefined
+                }
+                onClick={() => onSelect?.(link.id)}
+                disabled={!clickable}
+              >
+                <span className="context-ticker-name">{pair.label}</span>
+                {link.active && <span className="context-badge">関連</span>}
+                {!link.active && link.mover && (
+                  <span className="context-badge is-mover">変動</span>
+                )}
+                {last != null ? (
+                  <span className="context-last">
+                    {last.toFixed(pair.digits)}
+                  </span>
+                ) : (
+                  <span className="context-last muted">—</span>
+                )}
+              </button>
             </li>
           )
         })}
