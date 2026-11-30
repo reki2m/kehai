@@ -1,5 +1,9 @@
 import { useMemo } from 'react'
-import type { CalendarEvent, Headline } from '../lib/newsFeed'
+import {
+  scoreHeadlineImportance,
+  type CalendarEvent,
+  type Headline,
+} from '../lib/newsFeed'
 import { translateEventTitle } from '../lib/jaNews'
 
 interface Props {
@@ -84,26 +88,45 @@ export function SpeechMarquee({ events, headlines, nowMs }: Props) {
       .sort((a, b) => b.time - a.time)
 
     const out: { id: string; text: string; importance: number }[] = []
+    const seen = new Set<string>()
+
+    const push = (id: string, text: string, importance: number) => {
+      if (seen.has(id)) return
+      seen.add(id)
+      out.push({ id, text, importance })
+    }
 
     // Prefer article content for the active VIP (e.g. Lagarde) over bare calendar labels.
     for (const h of related.slice(0, 5)) {
       const who =
         VIP_KEYS.find((v) => h.title.includes(v.ja) || new RegExp(`\\b${v.en}\\b`, 'i').test(h.title))
           ?.ja ?? '要人'
-      out.push({
-        id: h.id,
-        text: `要人 ${who}｜${displayHeadline(h.title)}`,
-        importance: h.source === 'Reuters' ? 4 : 3,
-      })
+      push(
+        h.id,
+        `要人 ${who}｜${displayHeadline(h.title)}`,
+        Math.max(4, scoreHeadlineImportance(h.title)),
+      )
+    }
+
+    // Major headlines fill the same ticker (本日の指標/最新ニュースと役割分担).
+    for (const h of headlines
+      .filter((x) => x.time * 1000 >= nowMs - 18 * 3600_000)
+      .filter((x) => scoreHeadlineImportance(x.title) >= 4)
+      .slice(0, 4)) {
+      push(
+        `hi-${h.id}`,
+        `重大｜${displayHeadline(h.title)}`,
+        scoreHeadlineImportance(h.title),
+      )
     }
 
     if (!out.length && speeches.length) {
       for (const e of speeches.slice(0, 3)) {
-        out.push({
-          id: e.id,
-          text: `要人予定 ${e.country} ${translateEventTitle(e.title)}`,
-          importance: e.importance,
-        })
+        push(
+          e.id,
+          `要人予定 ${e.country} ${translateEventTitle(e.title)}`,
+          e.importance,
+        )
       }
     }
 
@@ -111,11 +134,11 @@ export function SpeechMarquee({ events, headlines, nowMs }: Props) {
       for (const h of headlines
         .filter((x) => x.time * 1000 >= nowMs - 6 * 3600_000)
         .slice(0, 4)) {
-        out.push({
-          id: h.id,
-          text: displayHeadline(h.title),
-          importance: h.source === 'Reuters' ? 4 : 2,
-        })
+        push(
+          h.id,
+          displayHeadline(h.title),
+          scoreHeadlineImportance(h.title),
+        )
       }
     }
 

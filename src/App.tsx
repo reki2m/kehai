@@ -1,6 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { ErrorBoundary } from './components/ErrorBoundary'
-import { NewsPanel } from './components/NewsPanel'
 import { PriceChart, type OverlayId } from './components/PriceChart'
 import { BookPanel } from './components/BookPanel'
 import { CalendarFocusPanel } from './components/CalendarFocusPanel'
@@ -279,7 +278,7 @@ export default function App() {
   const [deskAnomaly, setDeskAnomaly] = useState<DeskAnomaly | null>(null)
   const anomalySpokenIdRef = useRef<string | null>(null)
   const contextHuntSeenRef = useRef<Set<string>>(new Set())
-  const [alertIds, setAlertIds] = useState<Set<string>>(() => new Set())
+  const [, setAlertIds] = useState<Set<string>>(() => new Set())
   const [stats, setStats] = useState<SessionStatsState>(() => loadSessionStats())
   const [statsRange, setStatsRange] = useState<7 | 14 | 0>(7)
   const [slipInput, setSlipInput] = useState(() => {
@@ -2531,13 +2530,6 @@ export default function App() {
               series={contextSeries}
               quotes={contextQuotes}
               loading={contextLoading}
-            />
-            <NewsPanel
-              events={events}
-              headlines={headlines}
-              loading={newsLoading}
-              error={newsError}
-              alertIds={alertIds}
             />
             <RulesPanel />
             {deskMode === 'lab' && (
