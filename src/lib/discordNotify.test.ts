@@ -1,13 +1,16 @@
 import { describe, expect, it, beforeEach, vi } from 'vitest'
 import {
+  buildExitContent,
   buildGoContent,
   buildReadyContent,
   getDiscordPrefs,
   isDiscordOn,
   setDiscordOn,
   setDiscordWebhook,
+  notifyDiscordExit,
   notifyDiscordReady,
   notifyDiscordGo,
+  notifyDiscordTest,
 } from './discordNotify'
 
 describe('discordNotify builders', () => {
@@ -67,6 +70,64 @@ describe('discordNotify builders', () => {
     expect(fields.find((f) => f.name === 'SL / TP 価格')?.value).toContain(
       '162.460',
     )
+  })
+
+  it('EXIT embeds cover TP / SL / TIME', () => {
+    const tp = buildExitContent({
+      pairLabel: 'ドル円',
+      side: 'BUY',
+      exit: 'TP',
+      pnlPips: 24,
+      entryPrice: 149.52,
+      exitPrice: 149.76,
+      digits: 3,
+      slPips: 12,
+      tpPips: 24,
+      heldBars: 22,
+      maxHoldBars: 75,
+      sessionLabel: 'ロンドン',
+    })
+    expect(tp.content).toContain('EXIT TP')
+    expect(tp.content).toContain('+24.0p')
+    const tpFields = tp.embeds[0].fields as { name: string; value: string }[]
+    expect(tpFields.find((f) => f.name === '損益')?.value).toBe('+24.0 pips')
+    expect(tpFields.find((f) => f.name === '保有')?.value).toBe('22/75本')
+
+    const sl = buildExitContent({
+      pairLabel: 'ドル円',
+      side: 'SELL',
+      exit: 'SL',
+      pnlPips: -12,
+      entryPrice: 149.52,
+      exitPrice: 149.64,
+      digits: 3,
+      slPips: 12,
+      tpPips: 24,
+      heldBars: 10,
+      maxHoldBars: 75,
+      sessionLabel: null,
+    })
+    expect(sl.content).toContain('EXIT SL')
+    expect(sl.content).toContain('-12.0p')
+
+    const time = buildExitContent({
+      pairLabel: 'オージー円',
+      side: 'BUY',
+      exit: 'TIME',
+      pnlPips: 3.5,
+      entryPrice: 97.12,
+      exitPrice: 97.155,
+      digits: 3,
+      slPips: 12,
+      tpPips: 24,
+      heldBars: 75,
+      maxHoldBars: 75,
+      sessionLabel: 'NY',
+      note: '時間切れ',
+    })
+    expect(time.content).toContain('EXIT TIME')
+    expect(time.embeds[0].title).toContain('時間切れ')
+    expect(time.embeds[0].description).toBe('時間切れ')
   })
 })
 
@@ -154,5 +215,51 @@ describe('discordNotify prefs + post', () => {
     })
     expect(ok).toBe(false)
     expect(fetchMock).not.toHaveBeenCalled()
+  })
+
+  it('posts EXIT TIME when enabled', async () => {
+    setDiscordWebhook('https://discord.com/api/webhooks/1/abc')
+    setDiscordOn(true)
+    const fetchMock = vi.fn().mockResolvedValue({ ok: true, status: 204 })
+    vi.stubGlobal('fetch', fetchMock)
+    const ok = await notifyDiscordExit({
+      pairLabel: 'ドル円',
+      side: 'BUY',
+      exit: 'TIME',
+      pnlPips: 1.2,
+      entryPrice: 149.5,
+      exitPrice: 149.512,
+      digits: 3,
+      slPips: 12,
+      tpPips: 24,
+      heldBars: 75,
+      maxHoldBars: 75,
+      sessionLabel: 'ロンドン',
+      note: '時間切れ',
+    })
+    expect(ok).toBe(true)
+    const body = JSON.parse(fetchMock.mock.calls[0][1].body as string)
+    expect(body.content).toContain('EXIT TIME')
+  })
+
+  it('notifyDiscordTest posts READY GO and exits', async () => {
+    setDiscordWebhook('https://discord.com/api/webhooks/1/abc')
+    setDiscordOn(true)
+    const fetchMock = vi.fn().mockResolvedValue({ ok: true, status: 204 })
+    vi.stubGlobal('fetch', fetchMock)
+    vi.useFakeTimers()
+    const pending = notifyDiscordTest()
+    await vi.runAllTimersAsync()
+    const r = await pending
+    vi.useRealTimers()
+    expect(r.ok).toBe(true)
+    expect(r.results.map((x) => x.kind)).toEqual([
+      'READY',
+      'GO',
+      'EXIT_TP',
+      'EXIT_SL',
+      'EXIT_TIME',
+    ])
+    expect(fetchMock).toHaveBeenCalledTimes(5)
   })
 })
