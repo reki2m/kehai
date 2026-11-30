@@ -320,13 +320,22 @@ export function buildExitContent(p: DiscordExitPayload): {
   }
 }
 
+export type DiscordPostResult = {
+  ok: boolean
+  status?: number
+  error?: string
+}
+
 async function postWebhook(
   body: { content: string; embeds: Record<string, unknown>[] },
-): Promise<boolean> {
-  if (!isDiscordOn()) return false
+  opts?: { force?: boolean },
+): Promise<DiscordPostResult> {
+  if (!opts?.force && !isDiscordOn()) {
+    return { ok: false, error: 'discord_off' }
+  }
   const url = getDiscordWebhook()
   if (!url || !/^https:\/\/discord(?:app)?\.com\/api\/webhooks\//i.test(url)) {
-    return false
+    return { ok: false, error: 'no_webhook' }
   }
   try {
     const res = await fetch(url, {
@@ -337,132 +346,203 @@ async function postWebhook(
         ...body,
       }),
     })
-    return res.ok || res.status === 204
-  } catch {
-    return false
+    if (res.ok || res.status === 204) return { ok: true, status: res.status }
+    let detail = ''
+    try {
+      detail = (await res.text()).slice(0, 160)
+    } catch {
+      /* ignore */
+    }
+    return {
+      ok: false,
+      status: res.status,
+      error: detail || `http_${res.status}`,
+    }
+  } catch (e) {
+    return {
+      ok: false,
+      error: e instanceof Error ? e.message : 'fetch_failed',
+    }
   }
 }
 
 export async function notifyDiscordReady(
   p: DiscordReadyPayload,
+  opts?: { force?: boolean },
 ): Promise<boolean> {
-  return postWebhook(buildReadyContent(p))
+  return (await postWebhook(buildReadyContent(p), opts)).ok
 }
 
-export async function notifyDiscordGo(p: DiscordGoPayload): Promise<boolean> {
-  return postWebhook(buildGoContent(p))
+export async function notifyDiscordGo(
+  p: DiscordGoPayload,
+  opts?: { force?: boolean },
+): Promise<boolean> {
+  return (await postWebhook(buildGoContent(p), opts)).ok
 }
 
 export async function notifyDiscordExit(
   p: DiscordExitPayload,
+  opts?: { force?: boolean },
 ): Promise<boolean> {
-  return postWebhook(buildExitContent(p))
+  return (await postWebhook(buildExitContent(p), opts)).ok
 }
 
 /**
- * Smoke posts: READY → GO → TP → SL → TIME (rate-limited ~350ms apart).
- * Use after webhook setup or Shift+click DC.
+ * Smoke posts: READY → GO → TP → SL → TIME.
+ * Spacing ≥700ms to stay under Discord webhook rate limits.
+ * Use after webhook setup, turning DC on, or Shift+click DC.
  */
 export async function notifyDiscordTest(): Promise<{
   ok: boolean
-  results: { kind: string; ok: boolean }[]
+  results: { kind: string; ok: boolean; status?: number; error?: string }[]
 }> {
-  const results: { kind: string; ok: boolean }[] = []
+  const results: {
+    kind: string
+    ok: boolean
+    status?: number
+    error?: string
+  }[] = []
   const pause = (ms: number) => new Promise((r) => setTimeout(r, ms))
+  const force = { force: true as const }
 
-  const readyOk = await notifyDiscordReady({
-    pairLabel: 'ドル円（テスト）',
-    side: 'BUY',
-    mid: '149.520',
-    bid: '149.515',
-    ask: '149.525',
-    entryPrice: 149.48,
-    trailPips: 2.4,
-    digits: 3,
-    slPips: 12,
-    tpPips: 24,
-    grade: 'A',
-    quality: 78,
-    progressPct: 86,
-    missing: ['UTフリップ'],
-    sessionLabel: 'ロンドン',
-    reason: '通知テスト · READY',
-  })
-  results.push({ kind: 'READY', ok: readyOk })
-  await pause(350)
+  if (!getDiscordWebhook()) {
+    return {
+      ok: false,
+      results: [{ kind: 'READY', ok: false, error: 'no_webhook' }],
+    }
+  }
+  // Ensure subsequent non-force notifies also pass while testing.
+  setDiscordOn(true)
 
-  const goOk = await notifyDiscordGo({
-    pairLabel: 'ドル円（テスト）',
-    side: 'BUY',
-    price: '149.520',
-    bid: '149.515',
-    ask: '149.525',
-    slPips: 12,
-    tpPips: 24,
-    stopPrice: 149.4,
-    takeProfitPrice: 149.76,
-    digits: 3,
-    grade: 'A',
-    quality: 80,
-    prime: false,
-    sizeHint: 1,
-    sessionLabel: 'ロンドン',
-    reason: '通知テスト · GO',
-  })
-  results.push({ kind: 'GO', ok: goOk })
-  await pause(350)
-
-  const exits: DiscordExitPayload[] = [
+  const steps: { kind: string; run: () => Promise<DiscordPostResult> }[] = [
     {
-      pairLabel: 'ドル円（テスト）',
-      side: 'BUY',
-      exit: 'TP',
-      pnlPips: 24,
-      entryPrice: 149.52,
-      exitPrice: 149.76,
-      digits: 3,
-      slPips: 12,
-      tpPips: 24,
-      heldBars: 22,
-      maxHoldBars: 75,
-      sessionLabel: 'ロンドン',
-      note: '通知テスト · 利確',
+      kind: 'READY',
+      run: () =>
+        postWebhook(
+          buildReadyContent({
+            pairLabel: 'ドル円（テスト）',
+            side: 'BUY',
+            mid: '149.520',
+            bid: '149.515',
+            ask: '149.525',
+            entryPrice: 149.48,
+            trailPips: 2.4,
+            digits: 3,
+            slPips: 12,
+            tpPips: 24,
+            grade: 'A',
+            quality: 78,
+            progressPct: 86,
+            missing: ['UTフリップ'],
+            sessionLabel: 'ロンドン',
+            reason: '通知テスト · READY',
+          }),
+          force,
+        ),
     },
     {
-      pairLabel: 'ドル円（テスト）',
-      side: 'BUY',
-      exit: 'SL',
-      pnlPips: -12,
-      entryPrice: 149.52,
-      exitPrice: 149.4,
-      digits: 3,
-      slPips: 12,
-      tpPips: 24,
-      heldBars: 18,
-      maxHoldBars: 75,
-      sessionLabel: 'ロンドン',
-      note: '通知テスト · 損切',
+      kind: 'GO',
+      run: () =>
+        postWebhook(
+          buildGoContent({
+            pairLabel: 'ドル円（テスト）',
+            side: 'BUY',
+            price: '149.520',
+            bid: '149.515',
+            ask: '149.525',
+            slPips: 12,
+            tpPips: 24,
+            stopPrice: 149.4,
+            takeProfitPrice: 149.76,
+            digits: 3,
+            grade: 'A',
+            quality: 80,
+            prime: false,
+            sizeHint: 1,
+            sessionLabel: 'ロンドン',
+            reason: '通知テスト · GO',
+          }),
+          force,
+        ),
     },
     {
-      pairLabel: 'ドル円（テスト）',
-      side: 'BUY',
-      exit: 'TIME',
-      pnlPips: 3.5,
-      entryPrice: 149.52,
-      exitPrice: 149.555,
-      digits: 3,
-      slPips: 12,
-      tpPips: 24,
-      heldBars: 75,
-      maxHoldBars: 75,
-      sessionLabel: 'ロンドン',
-      note: '通知テスト · 時間切れ（75本）',
+      kind: 'EXIT_TP',
+      run: () =>
+        postWebhook(
+          buildExitContent({
+            pairLabel: 'ドル円（テスト）',
+            side: 'BUY',
+            exit: 'TP',
+            pnlPips: 24,
+            entryPrice: 149.52,
+            exitPrice: 149.76,
+            digits: 3,
+            slPips: 12,
+            tpPips: 24,
+            heldBars: 22,
+            maxHoldBars: 75,
+            sessionLabel: 'ロンドン',
+            note: '通知テスト · 利確',
+          }),
+          force,
+        ),
+    },
+    {
+      kind: 'EXIT_SL',
+      run: () =>
+        postWebhook(
+          buildExitContent({
+            pairLabel: 'ドル円（テスト）',
+            side: 'BUY',
+            exit: 'SL',
+            pnlPips: -12,
+            entryPrice: 149.52,
+            exitPrice: 149.4,
+            digits: 3,
+            slPips: 12,
+            tpPips: 24,
+            heldBars: 18,
+            maxHoldBars: 75,
+            sessionLabel: 'ロンドン',
+            note: '通知テスト · 損切',
+          }),
+          force,
+        ),
+    },
+    {
+      kind: 'EXIT_TIME',
+      run: () =>
+        postWebhook(
+          buildExitContent({
+            pairLabel: 'ドル円（テスト）',
+            side: 'BUY',
+            exit: 'TIME',
+            pnlPips: 3.5,
+            entryPrice: 149.52,
+            exitPrice: 149.555,
+            digits: 3,
+            slPips: 12,
+            tpPips: 24,
+            heldBars: 75,
+            maxHoldBars: 75,
+            sessionLabel: 'ロンドン',
+            note: '通知テスト · 時間切れ（75本）',
+          }),
+          force,
+        ),
     },
   ]
-  for (const ex of exits) {
-    const ok = await notifyDiscordExit(ex)
-    results.push({ kind: `EXIT_${ex.exit}`, ok })
-    await pause(350)
+
+  for (let i = 0; i < steps.length; i++) {
+    const step = steps[i]!
+    const r = await step.run()
+    results.push({
+      kind: step.kind,
+      ok: r.ok,
+      status: r.status,
+      error: r.error,
+    })
+    if (i < steps.length - 1) await pause(750)
   }
 
   return { ok: results.every((r) => r.ok), results }
