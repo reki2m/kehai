@@ -539,11 +539,6 @@
   letter-spacing: 0.02em;
 }
 
-.desk-strip-fill .rules-list span {
-  font-size: 0.54rem;
-  line-height: 1.35;
-}
-
 .desk-strip-score-row {
   display: grid;
   grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
