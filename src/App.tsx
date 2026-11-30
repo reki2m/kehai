@@ -215,7 +215,6 @@ export default function App() {
   const [contextLoading, setContextLoading] = useState(false)
   const contextActiveRef = useRef<Set<PairId>>(new Set())
   const contextMoverRef = useRef<Set<PairId>>(new Set())
-  const [jstClock, setJstClock] = useState(() => formatJstNow())
   const [timeframe, setTimeframe] = useState<Timeframe>('1m')
   // Clean TradingView-style candles by default; UT/SSL etc. are opt-in
   const [overlays, setOverlays] = useState<OverlayId[]>([])
@@ -328,10 +327,8 @@ export default function App() {
     }
   }, [pairId])
 
-  useEffect(() => {
-    const id = window.setInterval(() => setJstClock(formatJstNow()), 15_000)
-    return () => window.clearInterval(id)
-  }, [])
+  // Share the 1s freshClock tick so the header seconds stay live.
+  const jstClock = formatJstNow(freshClock)
 
   const pair = getPair(pairId)
   const inPosition = !!stats.open
