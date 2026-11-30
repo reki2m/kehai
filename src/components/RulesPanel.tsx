@@ -12,7 +12,8 @@ export function RulesPanel() {
     <section className="rules-panel" aria-label="ルール">
       <h2>ルール</h2>
       <p className="rules-lead">
-        {SIMPLE.stack} · 手動 · スプレッド前提 {BROKER_SPREAD_PIPS}p
+        自立学習Peak · 手動執行 · スプレッド前提 {BROKER_SPREAD_PIPS}p ·
+        常勝保証なし（生存＋期待値を自動最適化）
       </p>
       <ol className="rules-list">
         <li>

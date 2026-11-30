@@ -35,12 +35,13 @@ import {
   sessionAwayFromEdge,
   type FxSession,
 } from './apex'
+import type { PeakPolicy } from './traderBrain'
 
 export type EntryTrack = 'honmei' | 'day'
 
 export const SIMPLE = {
   name: 'KEHAI Peak Drive',
-  stack: '単ペアPeak強化 · ベース超え',
+  stack: '自立学習Peak · 生存＋期待値',
   sources: [
     'UT Bot Alerts — TradingView (QuantNomad / HPotter)',
     'SSL Channel — TradingView classic',
@@ -216,11 +217,24 @@ export function evaluateSimple(
   candles: Candle[],
   pair?: PairMeta,
   disabledSessions: FxSession[] = [],
+  policy?: PeakPolicy | null,
 ): SimpleSignal {
   const pip = pair?.pip ?? SIMPLE.pip
   const cur = last(candles)
   const price = cur?.close ?? 0
   const t = cur?.time ?? 0
+  const cfg = {
+    adxMin: policy?.adxMin ?? SIMPLE.adxMin,
+    adxPrime: policy?.adxPrime ?? SIMPLE.adxPrime,
+    minAtrPips: policy?.minAtrPips ?? SIMPLE.minAtrPips,
+    requireDi: policy?.requireDi ?? SIMPLE.requireDi,
+    requireWt: policy?.requireWt ?? SIMPLE.requireWt,
+    requireRsi: policy?.requireRsi ?? SIMPLE.requireRsi,
+    slPips: policy?.slPips ?? SIMPLE.slPips,
+    tpPips: policy?.tpPips ?? SIMPLE.tpPips,
+    paused: policy?.paused ?? false,
+    pauseReason: policy?.pauseReason ?? null,
+  }
 
   const empty = (
     partial: Partial<SimpleSignal> &
@@ -229,10 +243,10 @@ export function evaluateSimple(
     session: null,
     sessionLabel: null,
     spreadPips: 0,
-    stopDistance: SIMPLE.slPips * pip,
-    takeProfitDistance: SIMPLE.tpPips * pip,
-    slPips: SIMPLE.slPips,
-    tpPips: SIMPLE.tpPips,
+    stopDistance: cfg.slPips * pip,
+    takeProfitDistance: cfg.tpPips * pip,
+    slPips: cfg.slPips,
+    tpPips: cfg.tpPips,
     utFlip: false,
     sslSide: 'flat',
     filtersOk: false,
@@ -255,6 +269,17 @@ export function evaluateSimple(
   })
 
   const fxSession = !pair || pair.kind === 'fx' ? detectFxSession(t) : null
+  if (cfg.paused) {
+    return empty({
+      action: 'WAIT',
+      label: 'WAIT',
+      session: fxSession,
+      sessionLabel: fxSession
+        ? SESSION_PROFILES[fxSession].labelJa
+        : null,
+      reason: cfg.pauseReason ?? 'トレーダー脳: 休場学習中',
+    })
+  }
   if (fxSession && disabledSessions.includes(fxSession)) {
     return empty({
       action: 'WAIT',
@@ -340,12 +365,12 @@ export function evaluateSimple(
   const newsOk = !news
   const spreadOk = spreadPips <= maxSpread
   const edgeOk = sessionAwayFromEdge(t, SIMPLE.sessionEdgeMin, fxSession)
-  const atrFloorOk = atrPips <= 0 || atrPips >= SIMPLE.minAtrPips
+  const atrFloorOk = atrPips <= 0 || atrPips >= cfg.minAtrPips
   const filtersOk = windowOk && newsOk && spreadOk && edgeOk && atrFloorOk
 
-  const adxFloor = noonOk ? SIMPLE.adxMin : SIMPLE.adxPrime
+  const adxFloor = noonOk ? cfg.adxMin : cfg.adxPrime
   const adxOk = !!adxVal && adxVal.adx >= adxFloor
-  const adxStrong = !!adxVal && adxVal.adx >= SIMPLE.adxPrime
+  const adxStrong = !!adxVal && adxVal.adx >= cfg.adxPrime
   const diLong = !!adxVal && adxVal.plusDi > adxVal.minusDi
   const diShort = !!adxVal && adxVal.minusDi > adxVal.plusDi
   const wtAgreeLong = !!(w1 && w2 && w1.value > w2.value)
@@ -382,22 +407,22 @@ export function evaluateSimple(
   } else if (SIMPLE.requireHtf && sell && !htfShort) {
     qualityBlock = '上位SSL不一致'
     sell = false
-  } else if (SIMPLE.requireDi && buy && !diLong) {
+  } else if (cfg.requireDi && buy && !diLong) {
     qualityBlock = 'DI方向不一致'
     buy = false
-  } else if (SIMPLE.requireDi && sell && !diShort) {
+  } else if (cfg.requireDi && sell && !diShort) {
     qualityBlock = 'DI方向不一致'
     sell = false
-  } else if (SIMPLE.requireWt && buy && !wtAgreeLong) {
+  } else if (cfg.requireWt && buy && !wtAgreeLong) {
     qualityBlock = 'WaveTrend不一致'
     buy = false
-  } else if (SIMPLE.requireWt && sell && !wtAgreeShort) {
+  } else if (cfg.requireWt && sell && !wtAgreeShort) {
     qualityBlock = 'WaveTrend不一致'
     sell = false
-  } else if (SIMPLE.requireRsi && buy && !rsiLongOk) {
+  } else if (cfg.requireRsi && buy && !rsiLongOk) {
     qualityBlock = `RSI追撃回避 ${rsiVal?.value.toFixed(0) ?? '—'}`
     buy = false
-  } else if (SIMPLE.requireRsi && sell && !rsiShortOk) {
+  } else if (cfg.requireRsi && sell && !rsiShortOk) {
     qualityBlock = `RSI追撃回避 ${rsiVal?.value.toFixed(0) ?? '—'}`
     sell = false
   }
@@ -413,16 +438,16 @@ export function evaluateSimple(
   const peakLongReady =
     confirmLong &&
     (!SIMPLE.requireHtf || htfLong) &&
-    (!SIMPLE.requireDi || diLong) &&
-    (!SIMPLE.requireWt || wtAgreeLong) &&
-    (!SIMPLE.requireRsi || rsiLongOk) &&
+    (!cfg.requireDi || diLong) &&
+    (!cfg.requireWt || wtAgreeLong) &&
+    (!cfg.requireRsi || rsiLongOk) &&
     adxOk
   const peakShortReady =
     confirmShort &&
     (!SIMPLE.requireHtf || htfShort) &&
-    (!SIMPLE.requireDi || diShort) &&
-    (!SIMPLE.requireWt || wtAgreeShort) &&
-    (!SIMPLE.requireRsi || rsiShortOk) &&
+    (!cfg.requireDi || diShort) &&
+    (!cfg.requireWt || wtAgreeShort) &&
+    (!cfg.requireRsi || rsiShortOk) &&
     adxOk
   const readyBuy =
     filtersOk && !buy && !sell && !!ut && ut.value < 0 && nearTrail && peakLongReady
@@ -556,7 +581,7 @@ export function evaluateSimple(
   const digits = pair?.digits ?? 3
   const trailPrice =
     trail && Number.isFinite(trail.value) ? trail.value : null
-  const risk = atrRiskPips(atrPips, 'honmei')
+  const risk = { sl: cfg.slPips, tp: cfg.tpPips }
 
   let entryPrice: number | null = null
   if (action === 'READY_BUY' || action === 'READY_SELL') entryPrice = trailPrice
