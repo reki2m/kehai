@@ -175,6 +175,7 @@ import {
   setRateVoiceOn,
   setShockAlertOn,
   setVoiceVolume,
+  midTextFromBidAsk,
   speak,
   speakRate,
   unlockAudio,
@@ -511,16 +512,24 @@ export default function App() {
     staleAnnounced.current = false
   }, [pairId, timeframe, pair.pip])
 
-  // ライブ価格を履歴に積む（変動読み上げ用・最大12分）
+  // ライブ中央値を履歴に積む（変動読み上げ用・最大12分）
   useEffect(() => {
     livePriceRef.current = livePrice
-    if (livePrice == null || !Number.isFinite(livePrice)) return
+    const boardMid =
+      liveBid != null &&
+      liveAsk != null &&
+      Number.isFinite(liveBid) &&
+      Number.isFinite(liveAsk) &&
+      liveAsk >= liveBid
+        ? (liveBid + liveAsk) / 2
+        : livePrice
+    if (boardMid == null || !Number.isFinite(boardMid)) return
     const now = Date.now()
     const hist = priceHistRef.current
-    hist.push({ t: now, price: livePrice })
+    hist.push({ t: now, price: boardMid })
     const cut = now - 12 * 60_000
     while (hist.length && hist[0].t < cut) hist.shift()
-  }, [livePrice])
+  }, [livePrice, liveBid, liveAsk])
 
   // Active-chart ticks still stream; desk-wide shock watch covers all 5 pairs.
   useLiveQuotes({
@@ -1809,13 +1818,16 @@ export default function App() {
       if (!snap.rateVoice) return
       if (speechHaltedRef.current) return
       if (snap.bid === '—' || snap.ask === '—') return
-      if (!Number.isFinite(Number(snap.midText))) return
+      // 「間をとった中央値」=(売値+買値)/2 — prefer board mid over feed last.
+      const midSpoken =
+        midTextFromBidAsk(snap.bid, snap.ask, snap.midText) ?? snap.midText
+      if (!Number.isFinite(Number(midSpoken))) return
       const now = Date.now()
       const minuteKey = Math.floor(now / 60_000)
       if (lastSpokenBar.current === minuteKey) return
       lastSpokenBar.current = minuteKey
 
-      const cur = Number(snap.midText)
+      const cur = Number(midSpoken)
       const p1 = priceAgo(60_000)
       const p5 = priceAgo(5 * 60_000)
       const pips1m = p1 != null ? (cur - p1) / snap.pip : null
@@ -1826,7 +1838,7 @@ export default function App() {
       if (include5m) lastFiveSpoken.current = fiveKey
 
       // Rates only — signal is spoken on change elsewhere (never 待機).
-      speakRate(snap.label, snap.midText, '', {
+      speakRate(snap.label, midSpoken, '', {
         bid: snap.bid,
         ask: snap.ask,
       }, {

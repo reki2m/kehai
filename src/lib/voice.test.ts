@@ -3,6 +3,7 @@ import {
   forSpeech,
   formatPipsChange,
   getVoiceVolume,
+  midTextFromBidAsk,
   setVoiceVolume,
   splitSpeechChunks,
   stopSpeech,
@@ -41,5 +42,11 @@ describe('voice helpers', () => {
     expect(formatPipsChange(1.2, '直近1分')).toBe('直近1分は、プラス1.2ピプス')
     expect(formatPipsChange(-0.01, '直近1分')).toBe('直近1分は、ほぼ変わらず')
     expect(formatPipsChange(12, '直近5分')).toBe('直近5分は、プラス12ピプス')
+  })
+
+  it('builds mid text as the bid/ask midpoint', () => {
+    expect(midTextFromBidAsk('149.500', '149.520')).toBe('149.510')
+    expect(midTextFromBidAsk('1.08500', '1.08520')).toBe('1.08510')
+    expect(midTextFromBidAsk('—', '—', '150.000')).toBe('150.000')
   })
 })

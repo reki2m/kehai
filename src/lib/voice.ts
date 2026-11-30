@@ -558,6 +558,25 @@ export function formatPipsChange(pips: number, windowJa: string): string {
   return `${windowJa}は、${dir}${rounded}ピプス`
 }
 
+/** Mid between bid/ask — 「間をとった中央値」for rate TTS. */
+export function midTextFromBidAsk(
+  bid: string,
+  ask: string,
+  fallback?: string,
+): string | null {
+  const b = Number(bid)
+  const a = Number(ask)
+  if (Number.isFinite(b) && Number.isFinite(a) && a >= b) {
+    const digits = Math.max(
+      bid.includes('.') ? (bid.split('.')[1]?.length ?? 0) : 0,
+      ask.includes('.') ? (ask.split('.')[1]?.length ?? 0) : 0,
+    )
+    return ((b + a) / 2).toFixed(digits)
+  }
+  if (fallback != null && Number.isFinite(Number(fallback))) return fallback
+  return null
+}
+
 export function speakRate(
   pairLabel: string,
   price: string,
@@ -568,9 +587,10 @@ export function speakRate(
   if (!rateVoiceOn) return
   // Signal speech is change-only (announceEntry / announceReady). Never say 待機 here.
   void _action
-  const rates = quote
-    ? `売値 ${quote.bid}、買値 ${quote.ask}`
-    : `現在値 ${price}`
+  const mid =
+    (quote ? midTextFromBidAsk(quote.bid, quote.ask, price) : null) ?? price
+  // Speak mid only — not raw 売値/買値.
+  const rates = `中央値 ${mid}`
   // One short line per clause so Chrome finishes each piece (was cutting at「分前から」).
   const lines = [`${pairLabel}。${rates}。`]
   if (change?.pips1m != null && Number.isFinite(change.pips1m)) {
