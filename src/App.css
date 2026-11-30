@@ -497,6 +497,68 @@
   font-size: 0.58rem;
 }
 
+/* Session Score lives under 本日の成績 — scroll in the same aux column. */
+.desk-strip-aux .session-stats {
+  margin-top: 0.2rem;
+  padding: 0.25rem 0.1rem 0.45rem;
+  border: none;
+  border-top: 1px solid rgba(148, 185, 198, 0.14);
+  background: transparent;
+  backdrop-filter: none;
+}
+
+.desk-strip-aux .session-stats h2 {
+  font-size: 0.68rem;
+  letter-spacing: 0.08em;
+}
+
+.desk-strip-aux .session-stats-lead,
+.desk-strip-aux .session-hint,
+.desk-strip-aux .session-advice {
+  font-size: 0.58rem;
+  margin-top: 0.18rem;
+}
+
+.desk-strip-aux .session-range {
+  margin-top: 0.3rem;
+  gap: 0.22rem;
+}
+
+.desk-strip-aux .session-range button,
+.desk-strip-aux .session-toggle,
+.desk-strip-aux .session-close-btns button,
+.desk-strip-aux .session-other-btn,
+.desk-strip-aux .session-clear,
+.desk-strip-aux .session-bulk-btn {
+  font-size: 0.58rem;
+  padding: 0.2rem 0.35rem;
+}
+
+.desk-strip-aux .session-total,
+.desk-strip-aux .session-metrics {
+  font-size: 0.62rem;
+  gap: 0.35rem;
+  margin: 0.35rem 0 0.25rem;
+}
+
+.desk-strip-aux .session-row {
+  padding: 0.28rem 0.2rem;
+}
+
+.desk-strip-aux .session-close-box {
+  margin-top: 0.35rem;
+  padding: 0.35rem 0.25rem;
+}
+
+.desk-strip-aux .session-field {
+  font-size: 0.58rem;
+}
+
+.desk-strip-aux .session-field input {
+  font-size: 0.68rem;
+  padding: 0.2rem 0.3rem;
+}
+
 .desk-strip-pair {
   display: flex;
   flex-direction: column;
@@ -1143,8 +1205,8 @@
 .workspace {
   flex: 1 1 auto;
   display: grid;
-  /* Main candles + related-chart rail. */
-  grid-template-columns: minmax(0, 1fr) minmax(260px, 300px);
+  /* Main candles + wider related-chart rail (Session Score moved to desk aux). */
+  grid-template-columns: minmax(0, 1fr) minmax(300px, 360px);
   grid-template-rows: minmax(0, 1fr);
   gap: 0;
   column-gap: 0;
@@ -1191,7 +1253,8 @@
   position: relative;
   z-index: 0;
   background: #0a1a20;
-  flex: 0 0 auto;
+  flex: 1 1 auto;
+  min-height: 0;
 }
 
 .context-charts-ticker {
@@ -1214,13 +1277,15 @@
 
 .context-charts-grid-rail {
   grid-template-columns: 1fr;
-  max-height: min(42vh, 360px);
+  flex: 1 1 auto;
+  max-height: none;
+  min-height: 12rem;
   overflow-y: auto;
   margin-top: 0.15rem;
 }
 
 .context-charts-grid-rail .mini-chart-host {
-  height: 88px;
+  height: 118px;
 }
 
 .context-charts-head {
@@ -1320,6 +1385,13 @@
   margin-top: 0.35rem;
   max-height: min(28vh, 280px);
   overflow-y: auto;
+}
+
+.context-charts-grid.context-charts-grid-rail {
+  grid-template-columns: 1fr;
+  flex: 1 1 auto;
+  max-height: none;
+  min-height: 12rem;
 }
 
 .context-charts-grid-side {
@@ -2344,6 +2416,11 @@
   display: flex;
   flex-direction: column;
   gap: 0.55rem;
+}
+
+.side-scroll-related .context-charts-rail {
+  flex: 1 1 auto;
+  min-height: 0;
 }
 
 .side-scroll {

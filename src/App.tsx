@@ -2426,6 +2426,46 @@ export default function App() {
             />
             <div className="desk-aux-scroll">
               <DayReportPanel variant="detail" refreshKey={fillLogTick} />
+              <SessionStatsPanel
+                stats={stats}
+                rangeDays={statsRange}
+                onRange={setStatsRange}
+                onToggleSession={(s) =>
+                  setStats((st) => toggleSessionDisabled(st, s))
+                }
+                onDisableWeak={() => {
+                  const since = statsRange
+                    ? Date.now() - statsRange * 86400_000
+                    : undefined
+                  setStats((st) => disableWeakSessions(st, since))
+                }}
+                onEnableAll={() => setStats((st) => enableAllSessions(st))}
+                onClear={() => {
+                  if (window.confirm('成績記録をすべて消しますか？')) {
+                    setStats(clearSessionStats())
+                  }
+                }}
+                onExportCsv={() => {
+                  const blob = new Blob([exportStatsCsv(stats)], {
+                    type: 'text/csv',
+                  })
+                  const url = URL.createObjectURL(blob)
+                  const a = document.createElement('a')
+                  a.href = url
+                  a.download = `kehai-session-stats-${new Date().toISOString().slice(0, 10)}.csv`
+                  a.click()
+                  URL.revokeObjectURL(url)
+                }}
+                slipInput={slipInput}
+                onSlipInput={setSlipInput}
+                actualEntry={actualEntryInput}
+                onActualEntry={setActualEntryInput}
+                actualExit={actualExitInput}
+                onActualExit={setActualExitInput}
+                onClose={handleClose}
+                otherPnl={otherPnl}
+                onOtherPnl={setOtherPnl}
+              />
               <DeskOpsPanel
                 entryBlock={entryBlockReason}
                 spreadPips={liveSpread}
@@ -2498,46 +2538,6 @@ export default function App() {
               series={contextSeries}
               quotes={contextQuotes}
               loading={contextLoading}
-            />
-            <SessionStatsPanel
-              stats={stats}
-              rangeDays={statsRange}
-              onRange={setStatsRange}
-              onToggleSession={(s) =>
-                setStats((st) => toggleSessionDisabled(st, s))
-              }
-              onDisableWeak={() => {
-                const since = statsRange
-                  ? Date.now() - statsRange * 86400_000
-                  : undefined
-                setStats((st) => disableWeakSessions(st, since))
-              }}
-              onEnableAll={() => setStats((st) => enableAllSessions(st))}
-              onClear={() => {
-                if (window.confirm('成績記録をすべて消しますか？')) {
-                  setStats(clearSessionStats())
-                }
-              }}
-              onExportCsv={() => {
-                const blob = new Blob([exportStatsCsv(stats)], {
-                  type: 'text/csv',
-                })
-                const url = URL.createObjectURL(blob)
-                const a = document.createElement('a')
-                a.href = url
-                a.download = `kehai-session-stats-${new Date().toISOString().slice(0, 10)}.csv`
-                a.click()
-                URL.revokeObjectURL(url)
-              }}
-              slipInput={slipInput}
-              onSlipInput={setSlipInput}
-              actualEntry={actualEntryInput}
-              onActualEntry={setActualEntryInput}
-              actualExit={actualExitInput}
-              onActualExit={setActualExitInput}
-              onClose={handleClose}
-              otherPnl={otherPnl}
-              onOtherPnl={setOtherPnl}
             />
             <FillLogPanel
               closed={stats.closed}
