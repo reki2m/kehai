@@ -52,27 +52,16 @@ export function DeskPicksPanel({
                 <span className="desk-pick-rank">{i + 1}</span>
                 <span className="desk-pick-name">
                   {row.label}
-                  {recommended && (
-                    <em className="desk-pick-badge">推奨</em>
-                  )}
-                  {active && <em className="desk-pick-badge on">表示中</em>}
+                  {recommended && <em className="desk-pick-badge">推奨</em>}
+                  {active && <em className="desk-pick-badge on">表示</em>}
                 </span>
-                <span
-                  className={`desk-pick-action ${actionClass(row.action)}`}
-                >
+                <span className={`desk-pick-action ${actionClass(row.action)}`}>
                   {row.labelAction}
                 </span>
-                <span className="desk-pick-meta">
-                  <span>
-                    進捗{row.progressPct}
-                    {row.progressSide ? `%${row.progressSide === 'BUY' ? '買' : '売'}` : '%'}
-                  </span>
-                  <span>
-                    ATR {row.atrPips > 0 ? row.atrPips.toFixed(1) : '—'}
-                  </span>
-                  <span className="desk-pick-score">
-                    {row.error ? '—' : row.pickScore.toFixed(0)}
-                  </span>
+                <span className="desk-pick-score" title={row.error ?? row.reason}>
+                  {row.error
+                    ? '—'
+                    : `ATR${row.atrPips > 0 ? row.atrPips.toFixed(0) : '—'} · ${row.pickScore.toFixed(0)}`}
                 </span>
               </button>
             </li>

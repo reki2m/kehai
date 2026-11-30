@@ -234,10 +234,10 @@
   display: flex;
   flex-direction: row;
   flex-wrap: nowrap;
-  align-items: stretch;
+  align-items: flex-start;
   justify-content: flex-start;
   gap: 0.4rem;
-  padding: 0.18rem 0.75rem 0.22rem;
+  padding: 0.12rem 0.75rem 0.16rem;
   width: fit-content;
   max-width: 100%;
   overflow: visible;
@@ -416,17 +416,16 @@
 .desk-pick-row {
   width: 100%;
   display: grid;
-  grid-template-columns: 0.85rem minmax(0, 1fr) auto;
-  grid-template-rows: auto auto;
-  column-gap: 0.22rem;
-  row-gap: 0.02rem;
-  align-items: baseline;
+  grid-template-columns: 0.75rem minmax(0, 1fr) auto auto;
+  grid-template-rows: auto;
+  column-gap: 0.2rem;
+  align-items: center;
   text-align: left;
   font: inherit;
   color: var(--text);
   background: rgba(8, 20, 24, 0.55);
   border: 1px solid color-mix(in srgb, var(--line) 70%, transparent);
-  padding: 0.12rem 0.22rem;
+  padding: 0.08rem 0.18rem;
   cursor: pointer;
 }
 
@@ -456,12 +455,14 @@
 }
 
 .desk-pick-name {
-  font-size: 0.78rem;
+  font-size: 0.7rem;
   font-weight: 600;
   display: flex;
-  flex-wrap: wrap;
-  gap: 0.25rem;
+  flex-wrap: nowrap;
+  gap: 0.18rem;
   align-items: center;
+  min-width: 0;
+  overflow: hidden;
 }
 
 .desk-pick-badge {
@@ -500,19 +501,16 @@
 }
 
 .desk-pick-meta {
-  grid-column: 2 / span 2;
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0.25rem 0.55rem;
-  font-family: var(--font-mono);
-  font-size: 0.6rem;
-  color: var(--muted);
+  display: none;
 }
 
 .desk-pick-score {
-  margin-left: auto;
-  color: var(--text);
+  margin-left: 0;
+  color: var(--muted);
+  font-family: var(--font-mono);
+  font-size: 0.55rem;
   font-weight: 600;
+  white-space: nowrap;
 }
 
 .desk-picks-empty {
