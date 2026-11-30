@@ -3,14 +3,14 @@
  * Target +30 pips/day; expected ~45 after correlation haircut.
  */
 
+import { DESK_CORE_IDS } from './deskCore'
 import { evaluateSimple, SIMPLE } from './simpleSignal'
 import { fetchLiveCandles } from './liveRates'
-import { getPair, PAIRS, type PairId } from './pairs'
+import { getPair, type PairId } from './pairs'
 import type { FxSession } from './apex'
 
-export const BOOK_PAIR_IDS: PairId[] = PAIRS.filter((p) => p.kind === 'fx').map(
-  (p) => p.id,
-)
+/** Lab hunter book = same locked four as the live desk. */
+export const BOOK_PAIR_IDS: PairId[] = [...DESK_CORE_IDS]
 
 export interface BookSignal {
   pairId: PairId

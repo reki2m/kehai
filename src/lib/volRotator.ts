@@ -6,13 +6,12 @@
 import { atr } from './indicators'
 import { fetchLiveCandles } from './liveRates'
 import type { Candle } from './marketData'
-import { getPair, PAIRS, type PairId } from './pairs'
-import { isTradeablePair } from './contextWatch'
+import { DESK_CORE_IDS } from './deskCore'
+import { getPair, type PairId } from './pairs'
 import { SIMPLE } from './simpleSignal'
 
-export const VOL_ROTATOR_IDS: PairId[] = PAIRS.filter(
-  (p) => p.kind === 'fx' && isTradeablePair(p.id),
-).map((p) => p.id)
+/** Same locked four as the desk pick board. */
+export const VOL_ROTATOR_IDS: PairId[] = [...DESK_CORE_IDS]
 
 export interface VolRankRow {
   pairId: PairId

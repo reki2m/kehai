@@ -18,13 +18,13 @@ function row(
 
 describe('pickVolRotation', () => {
   it('stays when current is best', () => {
-    const ranks = [row('EURJPY', 3.2), row('USDJPY', 2.1), row('GBPJPY', 1.9)]
+    const ranks = [row('EURJPY', 3.2), row('USDJPY', 2.1), row('AUDJPY', 1.9)]
     expect(pickVolRotation('EURJPY', ranks)).toBeNull()
   })
 
   it('switches when challenger clearly livelier', () => {
-    const ranks = [row('GBPJPY', 3.5), row('USDJPY', 2.0), row('EURUSD', 1.8)]
-    expect(pickVolRotation('USDJPY', ranks)).toBe('GBPJPY')
+    const ranks = [row('AUDJPY', 3.5), row('USDJPY', 2.0), row('EURUSD', 1.8)]
+    expect(pickVolRotation('USDJPY', ranks)).toBe('AUDJPY')
   })
 
   it('does not flip on tiny ATR edge', () => {

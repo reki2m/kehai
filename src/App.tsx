@@ -58,7 +58,6 @@ import {
 } from './lib/newsFeed'
 import {
   getPair,
-  PAIRS,
   TIMEFRAMES,
   unitLabel,
   type PairId,
@@ -107,8 +106,14 @@ import {
 import { atr } from './lib/indicators'
 import { evaluateSimple, SIMPLE } from './lib/simpleSignal'
 import {
+  DESK_CORE_IDS,
+  isDeskCorePair,
+  rankDeskPicks,
+  type DeskPickRow,
+} from './lib/deskCore'
+import { DeskPicksPanel } from './components/DeskPicksPanel'
+import {
   pickVolRotation,
-  rankPairsByVol,
   type VolRankRow,
 } from './lib/volRotator'
 import {
@@ -165,9 +170,10 @@ export default function App() {
   const [pairId, setPairId] = useState<PairId>(() => {
     return 'USDJPY'
   })
-  /** Auto-pick liveliest FX pair by M1 ATR (flat only). */
-  const [pairAutoVol, setPairAutoVol] = useState(true)
-  const [volRanks, setVolRanks] = useState<VolRankRow[]>([])
+  /** Optional auto chart switch — default off; operator picks from 4銘柄板. */
+  const [pairAutoVol, setPairAutoVol] = useState(false)
+  const [deskPicks, setDeskPicks] = useState<DeskPickRow[]>([])
+  const [deskPicksLoading, setDeskPicksLoading] = useState(false)
   const [volBestId, setVolBestId] = useState<PairId | null>(null)
   const [contextSeries, setContextSeries] = useState<
     Partial<Record<PairId, Candle[]>>
@@ -750,31 +756,50 @@ export default function App() {
   openRef.current = stats.open
   pairAutoVolRef.current = pairAutoVol
 
-  // Vol rotator: pick highest M1 ATR among tradeable FX while flat.
+  // Desk core four: always Peak-filter scan; chart switch is manual (auto optional).
   useEffect(() => {
     let cancelled = false
-    async function rotate() {
+    async function scanDesk() {
+      setDeskPicksLoading(true)
       try {
-        const res = await rankPairsByVol()
+        const res = await rankDeskPicks({
+          disabledSessions: effectiveDisabled,
+          policy: brain.policy,
+        })
         if (cancelled) return
-        setVolRanks(res.rows)
+        setDeskPicks(res.rows)
         setVolBestId(res.bestId)
         if (!pairAutoVolRef.current) return
         if (openRef.current) return
         const cur = pairIdRef.current
-        const next = pickVolRotation(cur, res.rows)
+        if (!isDeskCorePair(cur) && res.bestId) {
+          setPairId(res.bestId)
+          return
+        }
+        const atrRanks: VolRankRow[] = res.rows.map((r) => ({
+          pairId: r.pairId,
+          label: r.label,
+          atrPips: r.atrPips,
+          bars: r.bars,
+          source: r.source,
+          error: r.error,
+        }))
+        const next = pickVolRotation(cur, atrRanks)
         if (next && next !== cur) setPairId(next)
       } catch {
         /* keep current pair */
+      } finally {
+        if (!cancelled) setDeskPicksLoading(false)
       }
     }
-    void rotate()
-    const id = window.setInterval(() => void rotate(), 60_000)
+    void scanDesk()
+    const id = window.setInterval(() => void scanDesk(), 45_000)
     return () => {
       cancelled = true
       window.clearInterval(id)
     }
-  }, [pairAutoVol])
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [pairAutoVol, brain.policy.version, effectiveDisabled.join(',')])
 
   // Context watch: oil/Nikkei/Dow/VIX/DXY/10Y/gold — only while related.
   useEffect(() => {
@@ -1520,17 +1545,23 @@ export default function App() {
                 setStats((s) => cancelOpen(s))
               }}
             >
-              <optgroup label="FX（トレード対象）">
-                {PAIRS.filter((p) => p.kind === 'fx').map((p) => {
-                  const rank = volRanks.find((r) => r.pairId === p.id)
+              <optgroup label="FX（4銘柄デスク）">
+                {DESK_CORE_IDS.map((id) => {
+                  const p = getPair(id)
+                  const rank = deskPicks.find((r) => r.pairId === id)
                   const atrTag =
                     rank && rank.atrPips > 0
                       ? ` · ATR ${rank.atrPips.toFixed(1)}`
+                      : ''
+                  const scoreTag =
+                    rank && !rank.error
+                      ? ` · 取${rank.pickScore.toFixed(0)}`
                       : ''
                   return (
                     <option key={p.id} value={p.id}>
                       {p.label}
                       {atrTag}
+                      {scoreTag}
                       {volBestId === p.id ? ' ★' : ''}
                     </option>
                   )
@@ -1541,10 +1572,10 @@ export default function App() {
           <button
             type="button"
             className={`voice-btn${pairAutoVol ? ' active' : ''}`}
-            title="建玉なしのとき ATR最大のFXへ自動切替"
+            title="既定は手動。ONで建玉なし時にATR優位ペアへ自動切替"
             onClick={() => setPairAutoVol((v) => !v)}
           >
-            {pairAutoVol ? 'ボラ自動ON' : 'ボラ自動OFF'}
+            {pairAutoVol ? '自動切替ON' : '手動切替'}
           </button>
 
           <div className="segmented" role="group" aria-label="時間足">
@@ -1835,6 +1866,15 @@ export default function App() {
                 {signal.sessionLabel ? ` · ${signal.sessionLabel}` : ''}
               </span>
             </div>
+          </div>
+          <div className="rate-hero-picks">
+            <DeskPicksPanel
+              rows={deskPicks}
+              bestId={volBestId}
+              activeId={pairId}
+              onSelect={setPairId}
+              loading={deskPicksLoading}
+            />
           </div>
           <div className="rate-hero-context">
             <ContextCharts

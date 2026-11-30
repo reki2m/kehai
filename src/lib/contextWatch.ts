@@ -3,7 +3,8 @@
  * Show charts only while short-horizon returns look related to USDJPY.
  */
 import type { Candle } from './marketData'
-import { getPair, type PairId } from './pairs'
+import { isDeskCorePair } from './deskCore'
+import type { PairId } from './pairs'
 
 /** Watch-only context drivers. Not trade targets. */
 export const CONTEXT_WATCH_IDS: PairId[] = [
@@ -20,9 +21,9 @@ export function isContextOnly(id: PairId): boolean {
   return CONTEXT_WATCH_IDS.includes(id)
 }
 
+/** Trade targets = desk core four only (Peak filters always apply). */
 export function isTradeablePair(id: PairId): boolean {
-  const p = getPair(id)
-  return p.kind === 'fx' && !isContextOnly(id)
+  return isDeskCorePair(id)
 }
 
 export interface ContextLink {

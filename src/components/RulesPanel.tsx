@@ -22,7 +22,8 @@ export function RulesPanel() {
             Heavy {SIMPLE.lots}枚 · Peak品質のみ · EV +
             {SIMPLE.verified.evPips}p · 日次約+{SIMPLE.verified.dailyPips}p（約
             {Math.round(SIMPLE.verified.yenDailyApprox / 10000)}万円）·
-            銘柄はATR最大のFXを自動選択（ドル円限定なし）
+            対象はドル円・ユロ円・ユロドル・オージー円のみ（同一Peakフィルター）·
+            推奨板から手動でチャート切替
           </span>
         </li>
         <li>
