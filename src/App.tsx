@@ -1905,7 +1905,7 @@ export default function App() {
 
       <header className="site-head">
         <div className="head-strip head-strip-speech" aria-label="要人発言帯">
-          <p className="brand">KEHAI</p>
+          <p className="brand">FX Plus</p>
           <SpeechMarquee
             events={events}
             headlines={headlines}
