@@ -536,11 +536,7 @@ export function unlockAudio(): void {
   } catch {
     /* ignore */
   }
-  speak('音声オン。指標とサインを読み上げます。', {
-    force: true,
-    priority: 0,
-    interrupt: true,
-  })
+  // Silent unlock — avoid the stiff「サインを読み上げます」line.
 }
 
 /** Exported for tests — keep phrasing TTS-safe (avoid「〜前からで」切れ). */
