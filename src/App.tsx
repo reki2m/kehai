@@ -1582,7 +1582,9 @@ export default function App() {
               {changePct.toFixed(3)}%)
             </span>
             <span className="rate-hero-src">
-              仲値 {midText} · {sourceLabel}
+              仲値 {midText} · スプレッド{' '}
+              {liveSpread != null ? liveSpread.toFixed(1) : '0.2'}p固定 ·{' '}
+              {sourceLabel}
               {signal.sessionLabel ? ` · ${signal.sessionLabel}` : ''}
             </span>
           </div>
