@@ -1796,8 +1796,8 @@ export default function App() {
                   : ''}
               </span>
             </div>
-            <div className="rate-hero-board">
-              {/* 国内慣例: 売値(Bid) → 買値(Ask)。数値対応はそのまま。 */}
+            <div className="rate-hero-board rate-stack" aria-label="売値の上・買値の下">
+              {/* 必ず上下: 売値(Bid) → 買値(Ask) */}
               <div className="rate-hero-cell bid">
                 <span className="rate-hero-label">売値</span>
                 <p className="rate-hero-price">
