@@ -19,17 +19,18 @@ export function RulesPanel() {
         <li>
           <strong>目標</strong>
           <span>
-            ベース（{SIMPLE.baseline.tradesPerDay}回 · 日次+
-            {SIMPLE.baseline.dailyPips}p）超え · 実績約
-            {SIMPLE.verified.tradesPerDay}回/日 · EV +{SIMPLE.verified.evPips}
-            p · 日次約+{SIMPLE.verified.dailyPips}p
+            Heavy {SIMPLE.lots}枚 · 1日{SIMPLE.maxTradesPerDay}本 · EV +
+            {SIMPLE.verified.evPips}p · 日次約+{SIMPLE.verified.dailyPips}p（約
+            {Math.round(SIMPLE.verified.yenDailyApprox / 10000)}万円）·
+            銘柄はATR最大のFXを自動選択（ドル円限定なし）
           </span>
         </li>
         <li>
           <strong>サイン</strong>
           <span>
             UTフリップ + SSL + WT + DI + RSI · ADX≥{SIMPLE.adxMin}/
-            {SIMPLE.adxPrime}（HTFのみオフ）· 進捗%はゲート達成率（100%のみエントリー）
+            {SIMPLE.adxPrime} · cool{SIMPLE.entryCooldownBars} · ATR≥
+            {SIMPLE.minAtrPips}p · 進捗100%のみエントリー
           </span>
         </li>
         <li>
@@ -37,7 +38,7 @@ export function RulesPanel() {
           <span>
             SL{SIMPLE.slPips} / TP{SIMPLE.tpPips} · 最大{SIMPLE.maxHoldBars}
             本 · +{SIMPLE.beTriggerPips}pで建値+{SIMPLE.beLockPips}pにSL引上げ ·
-            上限−{SIMPLE.maxLossPips}p · 出口グリッド再探索でロック維持
+            上限−{SIMPLE.maxLossPips}p
           </span>
         </li>
         <li>
@@ -49,7 +50,9 @@ export function RulesPanel() {
         <li>
           <strong>日次ロス上限</strong>
           <span>
-            本日ネット−{SIMPLE.dailyLossCapPips}pで新規停止（約3R · −96p放置禁止）
+            本日ネット−{SIMPLE.dailyLossCapPips}pで新規停止（1R · 約
+            {(SIMPLE.dailyLossCapPips * SIMPLE.yenPerPip) / 10000}
+            万円 · 2本目禁止）
           </span>
         </li>
         <li>
@@ -69,8 +72,8 @@ export function RulesPanel() {
         <li>
           <strong>関連チャート</strong>
           <span>
-            原油・日経・ダウ・VIX・DXY・米10年・金はティッカー常時監視·
-            チャートは関連時のみ（Peak待機ボードを覆わない）
+            レート右に常時ミニチャート（関連銘柄を強調）·
+            Peak下はティック一覧のみ（ボードを覆わない）
           </span>
         </li>
         <li>

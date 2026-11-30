@@ -37,7 +37,12 @@ interface QueueItem {
 
 const queue: QueueItem[] = []
 let speaking = false
+/** Priority of the utterance currently being spoken (if any). */
+let speakingPriority: Priority | null = null
 let voicesReady = false
+/** Manual 「まとめ」 session — second click stops. */
+let briefActive = false
+let utterWatchdog: number | null = null
 
 export function isVoiceUnlocked() {
   return unlocked
@@ -86,10 +91,62 @@ export function setVoiceVolume(v: number) {
   } catch {
     /* ignore */
   }
+  // Chromium often ignores mid-utterance volume; restart soft speech so the
+  // next line picks up the new level immediately.
+  if (
+    typeof window !== 'undefined' &&
+    'speechSynthesis' in window &&
+    (speaking || queue.length > 0)
+  ) {
+    try {
+      window.speechSynthesis.cancel()
+    } catch {
+      /* ignore */
+    }
+    speaking = false
+    speakingPriority = null
+    clearUtterWatchdog()
+    window.setTimeout(drainQueue, 40)
+  }
+}
+
+export function isSpeechBusy(): boolean {
+  return speaking || queue.length > 0 || briefActive
+}
+
+function clearUtterWatchdog(): void {
+  if (utterWatchdog != null && typeof window !== 'undefined') {
+    window.clearTimeout(utterWatchdog)
+    utterWatchdog = null
+  } else {
+    utterWatchdog = null
+  }
+}
+
+/** Hard stop — clears queue and cancels browser TTS. */
+export function stopSpeech(): void {
+  queue.length = 0
+  speaking = false
+  speakingPriority = null
+  briefActive = false
+  clearUtterWatchdog()
+  if (typeof window !== 'undefined' && 'speechSynthesis' in window) {
+    try {
+      window.speechSynthesis.cancel()
+    } catch {
+      /* ignore */
+    }
+  }
 }
 
 function beepGain(peak: number): number {
   return Math.max(0.0001, peak * voiceVolume)
+}
+
+/** Chromium sometimes ignores volume=0 or extreme values. */
+function utterVolume(): number {
+  if (voiceVolume <= 0) return 0
+  return Math.min(1, Math.max(0.05, voiceVolume))
 }
 
 function refreshVoices(): void {
@@ -190,7 +247,18 @@ function resultVerdict(e: CalendarEvent): string {
 function drainQueue(): void {
   if (speaking) return
   if (!('speechSynthesis' in window)) return
-  if (queue.length === 0) return
+  if (queue.length === 0) {
+    briefActive = false
+    return
+  }
+  if (utterVolume() <= 0) {
+    // Volume muted — drop soft lines, keep critical briefly then stop.
+    while (queue.length && queue[0]!.priority >= 2) queue.shift()
+    if (!queue.length) {
+      briefActive = false
+      return
+    }
+  }
 
   // 優先度の高いものから
   queue.sort((a, b) => a.priority - b.priority)
@@ -201,26 +269,47 @@ function drainQueue(): void {
   }
 
   speaking = true
+  speakingPriority = next.priority
   try {
+    // Chrome can freeze speechSynthesis in "paused" — poke it.
+    try {
+      window.speechSynthesis.resume()
+    } catch {
+      /* ignore */
+    }
     const u = new SpeechSynthesisUtterance(forSpeech(next.text))
     u.lang = 'ja-JP'
     u.rate = next.priority <= 1 ? 1.0 : 1.08
     u.pitch = 1
-    u.volume = voiceVolume
     const voice = ensureVoices()
     if (voice) u.voice = voice
-    u.onend = () => {
+    // Set volume AFTER voice — Chromium often ignores volume if set before.
+    u.volume = utterVolume()
+    const finish = (delay: number) => {
+      clearUtterWatchdog()
       speaking = false
-      // 短い間を空けて次へ
-      window.setTimeout(drainQueue, 180)
+      speakingPriority = null
+      window.setTimeout(drainQueue, delay)
     }
-    u.onerror = () => {
-      speaking = false
-      window.setTimeout(drainQueue, 80)
-    }
+    u.onend = () => finish(180)
+    u.onerror = () => finish(80)
+    // Watchdog: if onend never fires, unblock the queue.
+    clearUtterWatchdog()
+    const approxMs = Math.min(120_000, Math.max(8_000, forSpeech(next.text).length * 180))
+    utterWatchdog = window.setTimeout(() => {
+      if (!speaking) return
+      try {
+        window.speechSynthesis.cancel()
+      } catch {
+        /* ignore */
+      }
+      finish(40)
+    }, approxMs)
     window.speechSynthesis.speak(u)
   } catch {
     speaking = false
+    speakingPriority = null
+    clearUtterWatchdog()
   }
 }
 
@@ -238,8 +327,24 @@ export function speak(
   const force = !!opts?.force
   const interrupt = opts?.interrupt ?? priority === 0
 
-  // レート読み上げは、他が待ち／発話中ならスキップ（邪魔しない）
-  if (priority >= 3 && (speaking || queue.length > 0)) return
+  // レート: まとめ／ニュース待ちは捨てて枠を確保。クリティカル中はスキップ。
+  if (priority >= 3) {
+    if (speaking && speakingPriority != null && speakingPriority <= 1) return
+    for (let i = queue.length - 1; i >= 0; i--) {
+      if (queue[i]!.priority >= 2) queue.splice(i, 1)
+    }
+    if (speaking && speakingPriority != null && speakingPriority >= 2) {
+      try {
+        window.speechSynthesis.cancel()
+      } catch {
+        /* ignore */
+      }
+      speaking = false
+      speakingPriority = null
+      clearUtterWatchdog()
+      briefActive = false
+    }
+  }
 
   if (interrupt) {
     try {
@@ -248,9 +353,11 @@ export function speak(
       /* ignore */
     }
     speaking = false
+    speakingPriority = null
+    clearUtterWatchdog()
     // critical 以外の待ちは残す / critical 時は低優先を落とす
     for (let i = queue.length - 1; i >= 0; i--) {
-      if (queue[i].priority >= 2) queue.splice(i, 1)
+      if (queue[i]!.priority >= 2) queue.splice(i, 1)
     }
   }
 
@@ -633,16 +740,31 @@ export function announceUpcomingBrief(events: CalendarEvent[]): void {
       mins <= 0 ? 'まもなく' : mins < 60 ? `あと${mins}分` : `あと${Math.round(mins / 60)}時間`
     return `${kind}、${e.country}、${e.title}、重要度${e.importance}、${when}`
   })
+  briefActive = true
   speak(`本日の注目。${lines.join('。')}。`, { force: true, priority: 2 })
 }
 
-/** 手動で指標まとめを再読み上げ */
-export function announceBriefNow(events: CalendarEvent[]): void {
-  if (!events.length) {
-    speak('直近の高重要度指標はありません。', { force: true, priority: 2 })
-    return
+/**
+ * 手動「まとめ」トグル。再生中なら停止、止まっていれば読み上げ開始。
+ * @returns true if started, false if stopped.
+ */
+export function announceBriefNow(events: CalendarEvent[]): boolean {
+  if (briefActive || speaking || queue.length > 0) {
+    stopSpeech()
+    speak('読み上げを止めました。', { force: true, priority: 1, interrupt: true })
+    return false
   }
+  if (!events.length) {
+    briefActive = true
+    speak('直近の高重要度指標はありません。', { force: true, priority: 2 })
+    return true
+  }
+  // Ensure news channel can speak even if toggle was off for auto alerts.
+  const prev = newsVoiceOn
+  newsVoiceOn = true
   announceUpcomingBrief(events)
+  newsVoiceOn = prev
+  return true
 }
 
 export async function requestNotifyPermission(): Promise<void> {

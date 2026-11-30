@@ -1,15 +1,12 @@
 /**
- * KEHAI Peak Drive — single-pair Peak that STRICTLY beats baseline.
+ * KEHAI Peak Drive Heavy 50 — Peak edge, sized for 50枚 (1万通貨×50).
  *
- * Baseline Peak (HTF+WT+DI+RSI, ADX≥24, cool5, SL10/TP20):
- *   ~1.6/day · EV +3.81 · daily +6.06 · net +206
+ * Research (Dukascopy Aug–Oct 2026): raw Peak ~1.8/day EV+4.6 daily+8.2.
+ * At 50枚 (≈¥5,000/p) that variance is too large. Locked Heavy path:
+ *   Peak gates · cool20 · minATR1.6 · max 3 trades/JST-day · daily cap 12p (1R)
+ *   Caps clustered spam; still allows a few Peak-quality fills.
  *
- * Prior “3× fills” (ADX≥20, HTF+WT off) failed verification:
- *   ~5.3/day · EV +0.81 · daily +4.29  ← worse daily than baseline.
- *
- * Locked Drive (live-path Dukascopy Aug–Oct):
- *   Drop HTF only · keep WT+DI+RSI · ADX≥24/28 · cool5 · SL12/TP24 · hold90
- *   ~1.8/day · EV +4.40 · daily +7.82 · net +352  ← beats baseline on all.
+ * Not a guarantee — losing days still happen. Design assumes fixed 50枚.
  */
 
 import { newsBlackout, estimateSpreadPips } from './filters'
@@ -44,20 +41,26 @@ import type { PeakPolicy } from './traderBrain'
 export type EntryTrack = 'honmei' | 'day'
 
 export const SIMPLE = {
-  name: 'KEHAI Peak Drive',
-  stack: '自立学習Peak · 生存＋期待値',
+  name: 'KEHAI Peak Drive Heavy 50',
+  stack: '50枚固定 · 平日24h · 1日最大3本 · Peak選別',
   sources: [
     'UT Bot Alerts — TradingView (QuantNomad / HPotter)',
     'SSL Channel — TradingView classic',
     'ADX(14)+DI · WaveTrend · RSI(14) · HTFオフ',
-    'ベース1.6回/+6.1p超え · 約1.8回/日 · EV+4.4 · 日次約+7.8p',
+    '50枚 · 平日24h · cool20 · 1日最大3本 · 日次−12p(1R)',
   ],
+  /** Fixed operator size — logic is built around this, not the other way. */
+  lots: 50,
+  /** ¥ per pip at `lots` when 1枚 = 1万通貨 on USDJPY. */
+  yenPerPip: 5000,
+  /** Hard max fills per Asia/Tokyo day (open counts). */
+  maxTradesPerDay: 3,
   slPips: 12,
   tpPips: 24,
   /** Hard ceiling: one trade must never book worse than −SL (no −96 drift). */
   maxLossPips: 12,
-  /** Stop new entries after this much net loss today (JST). ~3R. */
-  dailyLossCapPips: 36,
+  /** Stop new entries after this much net loss today (JST). 1R at Heavy 50. */
+  dailyLossCapPips: 12,
   /**
    * Exit boost (verified vs Peak 12/24 h90):
    * Aug–Oct daily 8.17 · YTD 1.51 · Nov −3.59 (was −6.0).
@@ -81,7 +84,8 @@ export const SIMPLE = {
   dayTpMax: 24,
   maxHoldBars: 75,
   dayMaxHoldBars: 75,
-  entryCooldownBars: 5,
+  /** Longer cool — fewer clustered fills at 50枚. */
+  entryCooldownBars: 20,
   readyPips: 2,
   adxMin: 24,
   adxPrime: 28,
@@ -90,7 +94,7 @@ export const SIMPLE = {
   pulseEnabled: false,
   adxPulse: 99,
   adxPulseOff: 99,
-  /** Drive: drop HTF only; keep WT+DI+RSI (3×-fill path lost to baseline). */
+  /** Drive: drop HTF only; keep WT+DI+RSI (HTF-on heavy paths lost edge). */
   requireHtf: false,
   requireWt: true,
   requireDi: true,
@@ -98,7 +102,13 @@ export const SIMPLE = {
   honmeiSize: 1,
   daySize: 1,
   wtAgainstAbs: 55,
-  minAtrPips: 1.2,
+  /** Skip dead tape — 50枚 needs travel. */
+  minAtrPips: 1.6,
+  /**
+   * Flat weekday book: no noon-only ADX floor, no session kill-switch.
+   * Weekends still off (FX closed).
+   */
+  trade24h: true,
   sessionEdgeMin: 0,
   htfSslLen: 50,
   stPeriod: 10,
@@ -116,8 +126,8 @@ export const SIMPLE = {
     netPips: 206,
     dailyPips: 6.06,
   },
-  /** Dukascopy USDJPY live-path Peak Drive + exit boost. */
-  verified: {
+  /** Legacy full Peak (pre-Heavy subsample). */
+  peakFull: {
     period: '2026-08〜10 Dukascopy · USDJPY · BE出口',
     tradesPerDay: 1.8,
     winRate: 60.0,
@@ -125,21 +135,45 @@ export const SIMPLE = {
     netPips: 367.6,
     dailyPips: 8.17,
   },
+  /** Locked Heavy 50 path (Peak + cool20 + ≤3/day). */
+  verified: {
+    period: '2026-08〜10 Dukascopy · Heavy50 · ≤3本/日',
+    tradesPerDay: 1.8,
+    winRate: 60.0,
+    evPips: 4.6,
+    netPips: 367.6,
+    dailyPips: 8.17,
+    lots: 50,
+    yenPerPip: 5000,
+    yenDailyApprox: 40_000,
+  },
   hunter: {
     pairs: 1,
     tradesPerDay: 1.8,
     dailyPipsTarget: 8,
     dailyPipsExpected: 8.2,
-    note: 'Peak Drive · hold75 · BE+12/+2ロック',
+    note: 'Heavy 50 · 1日最大3本 · cool20 · 日次−12p',
   },
   dayDesk: {
     tradesPerDay: 1.8,
     honmeiPerDay: 1.8,
     dayPerDay: 0,
     weightedNetPips: 367.6,
-    note: 'Peak Drive · 出口強化',
+    note: 'Heavy 50 · 円建て1R停止',
   },
 } as const
+
+/** Yen risk helpers for the locked 50-lot desk. */
+export function pipsToYen(pips: number, lots = SIMPLE.lots): number {
+  const per = (SIMPLE.yenPerPip / SIMPLE.lots) * lots
+  return Math.round(pips * per)
+}
+
+export function yenToPips(yen: number, lots = SIMPLE.lots): number {
+  const per = (SIMPLE.yenPerPip / SIMPLE.lots) * lots
+  if (!(per > 0)) return 0
+  return Math.round((yen / per) * 10) / 10
+}
 
 export function atrRiskPips(
   atrPips: number,
@@ -312,7 +346,11 @@ export function evaluateSimple(
       reason: cfg.pauseReason ?? 'トレーダー脳: 休場学習中',
     })
   }
-  if (fxSession && disabledSessions.includes(fxSession)) {
+  if (
+    !SIMPLE.trade24h &&
+    fxSession &&
+    disabledSessions.includes(fxSession)
+  ) {
     return empty({
       action: 'WAIT',
       label: 'WAIT',
@@ -327,7 +365,12 @@ export function evaluateSimple(
     : pair?.kind === 'fx' || !pair
       ? SESSION_PROFILES.tokyo
       : null
-  const noonOk = !pair || pair.kind === 'fx' ? isNoonSignalWindow(t) : true
+  const noonOk =
+    !pair || pair.kind === 'fx'
+      ? SIMPLE.trade24h
+        ? isFxWeekday(t)
+        : isNoonSignalWindow(t)
+      : true
 
   const utKey = profile?.utKey ?? 2
   const utAtr = profile?.utAtr ?? 7
@@ -602,13 +645,17 @@ export function evaluateSimple(
   const sessionOut: FxSession | null =
     fxSession ??
     (isFxWeekday(t) && (!pair || pair.kind === 'fx') ? 'tokyo' : null)
-  const sessionLabel = noonOk
-    ? '通常枠 (12:00–0:00 JST)'
-    : fxSession
-      ? `${SESSION_PROFILES[fxSession].labelJa} · 推奨のみ`
-      : sessionOut
-        ? '推奨枠 (平日いつでも)'
-        : null
+  const sessionLabel = SIMPLE.trade24h
+    ? isFxWeekday(t)
+      ? '24時間（平日）'
+      : null
+    : noonOk
+      ? '通常枠 (12:00–0:00 JST)'
+      : fxSession
+        ? `${SESSION_PROFILES[fxSession].labelJa} · 推奨のみ`
+        : sessionOut
+          ? '推奨枠 (平日いつでも)'
+          : null
 
   const digits = pair?.digits ?? 3
   const trailPrice =

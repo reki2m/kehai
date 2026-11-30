@@ -31,6 +31,7 @@ export const USDJPY_BETA: Record<
   },
   GBPJPY: { beta: 0, weight: 0, why: '' },
   EURJPY: { beta: 0, weight: 0, why: '' },
+  AUDJPY: { beta: 0, weight: 0, why: '' },
   AUDUSD: { beta: 0, weight: 0, why: '' },
   USDCHF: { beta: 0, weight: 0, why: '' },
   GBPUSD: { beta: 0, weight: 0, why: '' },

@@ -75,6 +75,7 @@ import {
   loadSessionStats,
   openTrade,
   todayNetPips,
+  todayTradeCount,
   toggleSessionDisabled,
   weekCompare,
   type SessionStatsState,
@@ -107,6 +108,11 @@ import {
 import { atr } from './lib/indicators'
 import { evaluateSimple, SIMPLE } from './lib/simpleSignal'
 import {
+  pickVolRotation,
+  rankPairsByVol,
+  type VolRankRow,
+} from './lib/volRotator'
+import {
   defaultBrain,
   learn,
   loadBrain,
@@ -134,6 +140,7 @@ import {
   announceSpeech,
   announceUpcomingBrief,
   getVoicePrefs,
+  isSpeechBusy,
   isVoiceUnlocked,
   requestNotifyPermission,
   setEntrySoundOn,
@@ -159,6 +166,10 @@ export default function App() {
   const [pairId, setPairId] = useState<PairId>(() => {
     return 'USDJPY'
   })
+  /** Auto-pick liveliest FX pair by M1 ATR (flat only). */
+  const [pairAutoVol, setPairAutoVol] = useState(true)
+  const [volRanks, setVolRanks] = useState<VolRankRow[]>([])
+  const [volBestId, setVolBestId] = useState<PairId | null>(null)
   const [contextSeries, setContextSeries] = useState<
     Partial<Record<PairId, Candle[]>>
   >({})
@@ -188,6 +199,7 @@ export default function App() {
   const [newsVoice, setNewsVoice] = useState(true)
   const [shockAlert, setShockAlert] = useState(true)
   const [volume, setVolume] = useState(() => getVoicePrefs().voiceVolume)
+  const [briefSpeaking, setBriefSpeaking] = useState(false)
   const [shockReport, setShockReport] = useState<{
     dir: 'UP' | 'DOWN'
     pips: number
@@ -580,6 +592,7 @@ export default function App() {
     brain.policy.dailyLossCapPips,
   )
   const dayNet = todayNetPips(stats)
+  const dayTrades = todayTradeCount(stats)
   const weekRoll = useMemo(() => weekCompare(stats), [stats.closed.length])
   const newsBlockLabel = entryNewsBlock(events)
   const shockFrozen = shockReport != null
@@ -732,6 +745,39 @@ export default function App() {
     }
   }, [stats.disabledSessions])
 
+  const pairIdRef = useRef(pairId)
+  const openRef = useRef(stats.open)
+  const pairAutoVolRef = useRef(pairAutoVol)
+  pairIdRef.current = pairId
+  openRef.current = stats.open
+  pairAutoVolRef.current = pairAutoVol
+
+  // Vol rotator: pick highest M1 ATR among tradeable FX while flat.
+  useEffect(() => {
+    let cancelled = false
+    async function rotate() {
+      try {
+        const res = await rankPairsByVol()
+        if (cancelled) return
+        setVolRanks(res.rows)
+        setVolBestId(res.bestId)
+        if (!pairAutoVolRef.current) return
+        if (openRef.current) return
+        const cur = pairIdRef.current
+        const next = pickVolRotation(cur, res.rows)
+        if (next && next !== cur) setPairId(next)
+      } catch {
+        /* keep current pair */
+      }
+    }
+    void rotate()
+    const id = window.setInterval(() => void rotate(), 60_000)
+    return () => {
+      cancelled = true
+      window.clearInterval(id)
+    }
+  }, [pairAutoVol])
+
   // Context watch: oil/Nikkei/Dow/VIX/DXY/10Y/gold — only while related.
   useEffect(() => {
     let cancelled = false
@@ -873,6 +919,8 @@ export default function App() {
     spreadWide,
     liveSpread,
     hasEntryOffer: !!entryAction && !!entrySession,
+    todayTrades: dayTrades,
+    maxTradesPerDay: SIMPLE.maxTradesPerDay,
   }
   const { blockReason: entryBlockReason, canMarkEntry } =
     computeEntryGate(gateInput)
@@ -886,6 +934,7 @@ export default function App() {
       inPosition,
       dailyHalted,
       dayNet,
+      dayTrades,
       brain.policy.paused,
       brain.policy.pauseReason,
       extraBlock,
@@ -1177,7 +1226,26 @@ export default function App() {
     inPosition,
   ])
 
-  // 毎分: レート + 1分前比。5分おき: 5分間の変動も追加
+  // Stable 1-minute rate announce — do NOT restart on every tick/mid change.
+  const rateSnapRef = useRef({
+    bid,
+    ask,
+    midText,
+    label: pair.label,
+    pip: pair.pip,
+    action: raw.action,
+    rateVoice,
+  })
+  rateSnapRef.current = {
+    bid,
+    ask,
+    midText,
+    label: pair.label,
+    pip: pair.pip,
+    action: raw.action,
+    rateVoice,
+  }
+
   useEffect(() => {
     if (!voiceOn) return
 
@@ -1190,7 +1258,6 @@ export default function App() {
         if (s.t <= target) best = s
         else break
       }
-      // 目標時刻に近いサンプルが無い／古すぎる場合は先頭でも可（±20秒以内）
       if (best && target - best.t <= 20_000) return best.price
       if (!best && hist[0] && Math.abs(hist[0].t - target) <= 20_000) {
         return hist[0].price
@@ -1199,16 +1266,18 @@ export default function App() {
     }
 
     const speakNow = () => {
-      if (bid === '—' || ask === '—') return
-      if (!Number.isFinite(Number(midText))) return
+      const snap = rateSnapRef.current
+      if (!snap.rateVoice) return
+      if (snap.bid === '—' || snap.ask === '—') return
+      if (!Number.isFinite(Number(snap.midText))) return
       const rateAct =
-        raw.action === 'BUY'
+        snap.action === 'BUY'
           ? 'LONG'
-          : raw.action === 'SELL'
+          : snap.action === 'SELL'
             ? 'SHORT'
-            : raw.action === 'READY_BUY'
+            : snap.action === 'READY_BUY'
               ? 'READY_BUY'
-              : raw.action === 'READY_SELL'
+              : snap.action === 'READY_SELL'
                 ? 'READY_SELL'
                 : 'WAIT'
       const now = Date.now()
@@ -1216,28 +1285,38 @@ export default function App() {
       if (lastSpokenBar.current === minuteKey) return
       lastSpokenBar.current = minuteKey
 
-      const cur = Number(midText)
+      const cur = Number(snap.midText)
       const p1 = priceAgo(60_000)
       const p5 = priceAgo(5 * 60_000)
-      const pips1m =
-        p1 != null ? (cur - p1) / pair.pip : null
-      const pips5m =
-        p5 != null ? (cur - p5) / pair.pip : null
+      const pips1m = p1 != null ? (cur - p1) / snap.pip : null
+      const pips5m = p5 != null ? (cur - p5) / snap.pip : null
 
       const fiveKey = Math.floor(now / (5 * 60_000))
       const include5m = lastFiveSpoken.current !== fiveKey
       if (include5m) lastFiveSpoken.current = fiveKey
 
-      speakRate(pair.label, midText, rateAct, { bid, ask }, {
+      speakRate(snap.label, snap.midText, rateAct, {
+        bid: snap.bid,
+        ask: snap.ask,
+      }, {
         pips1m,
         pips5m,
         include5m,
       })
     }
-    speakNow()
-    const id = window.setInterval(speakNow, 60_000)
-    return () => window.clearInterval(id)
-  }, [voiceOn, bid, ask, midText, pair.label, pair.pip, raw.action, rateVoice])
+
+    // Align to the next wall-clock minute, then every 60s.
+    const delay = 60_000 - (Date.now() % 60_000)
+    let intervalId: number | null = null
+    const timeoutId = window.setTimeout(() => {
+      speakNow()
+      intervalId = window.setInterval(speakNow, 60_000)
+    }, Math.min(delay, 60_000))
+    return () => {
+      window.clearTimeout(timeoutId)
+      if (intervalId != null) window.clearInterval(intervalId)
+    }
+  }, [voiceOn])
 
   async function handleUnlockVoice() {
     unlockAudio()
@@ -1441,19 +1520,37 @@ export default function App() {
             <select
               value={pairId}
               onChange={(e) => {
+                setPairAutoVol(false)
                 setPairId(e.target.value as PairId)
                 setStats((s) => cancelOpen(s))
               }}
             >
               <optgroup label="FX（トレード対象）">
-                {PAIRS.filter((p) => p.kind === 'fx').map((p) => (
-                  <option key={p.id} value={p.id}>
-                    {p.label}
-                  </option>
-                ))}
+                {PAIRS.filter((p) => p.kind === 'fx').map((p) => {
+                  const rank = volRanks.find((r) => r.pairId === p.id)
+                  const atrTag =
+                    rank && rank.atrPips > 0
+                      ? ` · ATR ${rank.atrPips.toFixed(1)}`
+                      : ''
+                  return (
+                    <option key={p.id} value={p.id}>
+                      {p.label}
+                      {atrTag}
+                      {volBestId === p.id ? ' ★' : ''}
+                    </option>
+                  )
+                })}
               </optgroup>
             </select>
           </label>
+          <button
+            type="button"
+            className={`voice-btn${pairAutoVol ? ' active' : ''}`}
+            title="建玉なしのとき ATR最大のFXへ自動切替"
+            onClick={() => setPairAutoVol((v) => !v)}
+          >
+            {pairAutoVol ? 'ボラ自動ON' : 'ボラ自動OFF'}
+          </button>
 
           <div className="segmented" role="group" aria-label="時間足">
             {TIMEFRAMES.filter((t) => t.id === '1m' || t.id === '5m').map((tf) => (
@@ -1609,8 +1706,8 @@ export default function App() {
                 </button>
                 <button
                   type="button"
-                  className="voice-btn"
-                  title="直近の注目指標を今すぐ読み上げ"
+                  className={`voice-btn${briefSpeaking || isSpeechBusy() ? ' active' : ''}`}
+                  title="注目指標まとめ（再生中にもう一度で停止）"
                   onClick={() => {
                     const now = Date.now() / 1000
                     const upcoming = events
@@ -1621,10 +1718,16 @@ export default function App() {
                           e.time <= now + 8 * 3600,
                       )
                       .slice(0, 5)
-                    announceBriefNow(upcoming)
+                    const started = announceBriefNow(upcoming)
+                    setBriefSpeaking(started)
+                    if (started) {
+                      window.setTimeout(() => {
+                        if (!isSpeechBusy()) setBriefSpeaking(false)
+                      }, 90_000)
+                    }
                   }}
                 >
-                  まとめ
+                  {briefSpeaking ? '停止' : 'まとめ'}
                 </button>
                 <label className="voice-volume" title="読み上げ・警告音の音量">
                   <span>音量</span>
@@ -1654,85 +1757,98 @@ export default function App() {
         </div>
 
         <div className="rate-hero" aria-label="買い値と売り値">
-          <div className="rate-hero-pair">
-            <span className="rate-hero-pair-name">{pair.label}</span>
-            <span className="rate-hero-pair-meta">
-              {timeframe} · JST
-              {last
-                ? ` · ${(() => {
-                    const p = toJstParts(last.time)
-                    return `${p.h}:${p.min}`
-                  })()}`
-                : ''}
-            </span>
-          </div>
-          <div className="rate-hero-board">
-            {/* 国内慣例: 売値(Bid) → 買値(Ask)。数値対応はそのまま。 */}
-            <div className="rate-hero-cell bid">
-              <span className="rate-hero-label">売値</span>
-              <p className="rate-hero-price">
-                <span className="rate-hero-main">{bid}</span>
-              </p>
+          <div className="rate-hero-rates">
+            <div className="rate-hero-pair">
+              <span className="rate-hero-pair-name">{pair.label}</span>
+              <span className="rate-hero-pair-meta">
+                {timeframe} · JST
+                {last
+                  ? ` · ${(() => {
+                      const p = toJstParts(last.time)
+                      return `${p.h}:${p.min}`
+                    })()}`
+                  : ''}
+              </span>
             </div>
-            <div className="rate-hero-cell ask">
-              <span className="rate-hero-label">買値</span>
-              <p className="rate-hero-price">
-                <span className="rate-hero-main">{ask}</span>
-              </p>
-            </div>
-            {inPosition && openPips != null && (
-              <div
-                className={`rate-hero-cell open ${openPips >= 0 ? 'up' : 'down'}`}
-              >
-                <span className="rate-hero-label">建玉 {stats.open?.side}</span>
-                <p className="rate-hero-price open-pips">
-                  <span className="rate-hero-main">
-                    {openPips >= 0 ? '+' : ''}
-                    {openPips.toFixed(1)}p
-                  </span>
+            <div className="rate-hero-board">
+              {/* 国内慣例: 売値(Bid) → 買値(Ask)。数値対応はそのまま。 */}
+              <div className="rate-hero-cell bid">
+                <span className="rate-hero-label">売値</span>
+                <p className="rate-hero-price">
+                  <span className="rate-hero-main">{bid}</span>
                 </p>
               </div>
-            )}
-          </div>
-          {openLevels && (
-            <div className="rate-levels" aria-label="利確とロスカット">
-              <div className="rate-level entry">
-                <span className="rate-level-label">建値</span>
-                <strong>{openLevels.entry.toFixed(pair.digits)}</strong>
-              </div>
-              <div className="rate-level tp">
-                <span className="rate-level-label">
-                  利確 TP +{openLevels.tpPips}p
-                </span>
-                <strong>{openLevels.tp.toFixed(pair.digits)}</strong>
-              </div>
-              <div className={`rate-level sl${openLevels.beArmed ? ' be' : ''}`}>
-                <span className="rate-level-label">
-                  {openLevels.beArmed
-                    ? `ロスカット 建値+${beLock}pロック`
-                    : `ロスカット SL −${openLevels.slPips}p`}
-                </span>
-                <strong>{openLevels.sl.toFixed(pair.digits)}</strong>
-              </div>
-              {!openLevels.beArmed && (
-                <p className="rate-level-hint">
-                  +{beTrigger}pで建値+{beLock}pにSL引上げ
+              <div className="rate-hero-cell ask">
+                <span className="rate-hero-label">買値</span>
+                <p className="rate-hero-price">
+                  <span className="rate-hero-main">{ask}</span>
                 </p>
+              </div>
+              {inPosition && openPips != null && (
+                <div
+                  className={`rate-hero-cell open ${openPips >= 0 ? 'up' : 'down'}`}
+                >
+                  <span className="rate-hero-label">建玉 {stats.open?.side}</span>
+                  <p className="rate-hero-price open-pips">
+                    <span className="rate-hero-main">
+                      {openPips >= 0 ? '+' : ''}
+                      {openPips.toFixed(1)}p
+                    </span>
+                  </p>
+                </div>
               )}
             </div>
-          )}
-          <div className="rate-hero-sub">
-            <span className={`quote-chg ${change >= 0 ? 'up' : 'down'}`}>
-              {change >= 0 ? '+' : ''}
-              {change.toFixed(pair.digits)} ({changePct >= 0 ? '+' : ''}
-              {changePct.toFixed(3)}%)
-            </span>
-            <span className="rate-hero-src">
-              仲値 {midText} · スプレッド{' '}
-              {liveSpread != null ? liveSpread.toFixed(1) : '0.2'}p
-              {boardSource === 'broker' ? '（実板）' : '固定'} · {sourceLabel}
-              {signal.sessionLabel ? ` · ${signal.sessionLabel}` : ''}
-            </span>
+            {openLevels && (
+              <div className="rate-levels" aria-label="利確とロスカット">
+                <div className="rate-level entry">
+                  <span className="rate-level-label">建値</span>
+                  <strong>{openLevels.entry.toFixed(pair.digits)}</strong>
+                </div>
+                <div className="rate-level tp">
+                  <span className="rate-level-label">
+                    利確 TP +{openLevels.tpPips}p
+                  </span>
+                  <strong>{openLevels.tp.toFixed(pair.digits)}</strong>
+                </div>
+                <div
+                  className={`rate-level sl${openLevels.beArmed ? ' be' : ''}`}
+                >
+                  <span className="rate-level-label">
+                    {openLevels.beArmed
+                      ? `ロスカット 建値+${beLock}pロック`
+                      : `ロスカット SL −${openLevels.slPips}p`}
+                  </span>
+                  <strong>{openLevels.sl.toFixed(pair.digits)}</strong>
+                </div>
+                {!openLevels.beArmed && (
+                  <p className="rate-level-hint">
+                    +{beTrigger}pで建値+{beLock}pにSL引上げ
+                  </p>
+                )}
+              </div>
+            )}
+            <div className="rate-hero-sub">
+              <span className={`quote-chg ${change >= 0 ? 'up' : 'down'}`}>
+                {change >= 0 ? '+' : ''}
+                {change.toFixed(pair.digits)} ({changePct >= 0 ? '+' : ''}
+                {changePct.toFixed(3)}%)
+              </span>
+              <span className="rate-hero-src">
+                仲値 {midText} · スプレッド{' '}
+                {liveSpread != null ? liveSpread.toFixed(1) : '0.2'}p
+                {boardSource === 'broker' ? '（実板）' : '固定'} · {sourceLabel}
+                {signal.sessionLabel ? ` · ${signal.sessionLabel}` : ''}
+              </span>
+            </div>
+          </div>
+          <div className="rate-hero-context">
+            <ContextCharts
+              variant="hero"
+              links={contextWatch?.links ?? []}
+              series={contextSeries}
+              quotes={contextQuotes}
+              loading={contextLoading}
+            />
           </div>
         </div>
       </header>
@@ -1795,6 +1911,7 @@ export default function App() {
           </div>
           <div className="side-scroll side-scroll-aux">
             <ContextCharts
+              variant="ticker"
               links={contextWatch?.links ?? []}
               series={contextSeries}
               quotes={contextQuotes}

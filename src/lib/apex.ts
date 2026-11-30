@@ -18,7 +18,7 @@ import type { Bias, IndicatorSignal } from './signals'
  * KEHAI Apex — session-tuned UT×SSL
  *
  * Entry policy:
- *  · Primary window JST 12:00–00:00 (12h) → normal + 推奨
+ *  · Peak Heavy: weekday 24h (SIMPLE.trade24h); noon window kept for labs
  *  · Otherwise (weekday) → 推奨 (prime) only
  * Session profiles still tune UT/SSL knobs by time of day.
  */

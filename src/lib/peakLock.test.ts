@@ -13,4 +13,13 @@ describe('Peak Drive exit lock', () => {
     expect(SIMPLE.adxMin).toBe(24)
     expect(SIMPLE.requireHtf).toBe(false)
   })
+
+  it('locks Heavy 50 size path', () => {
+    expect(SIMPLE.lots).toBe(50)
+    expect(SIMPLE.maxTradesPerDay).toBe(3)
+    expect(SIMPLE.dailyLossCapPips).toBe(12)
+    expect(SIMPLE.entryCooldownBars).toBe(20)
+    expect(SIMPLE.minAtrPips).toBe(1.6)
+    expect(SIMPLE.yenPerPip).toBe(5000)
+  })
 })

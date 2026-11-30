@@ -216,19 +216,20 @@ export function SimpleBoard({
 
       <ol className="simple-howto">
         <li>
-          Peak Drive · 約{SIMPLE.verified.tradesPerDay}回/日 · 日次約+
-          {SIMPLE.verified.dailyPips}p（ベース
-          {SIMPLE.baseline.tradesPerDay}回/+{SIMPLE.baseline.dailyPips}p超え）
+          Heavy {SIMPLE.lots}枚固定 · 1日{SIMPLE.maxTradesPerDay}本 · 日次約+
+          {SIMPLE.verified.dailyPips}p · EV +{SIMPLE.verified.evPips}p
         </li>
         <li>
-          HTFオフ · WT+DI+RSI · ADX≥{SIMPLE.adxMin} · SL{SIMPLE.slPips}/TP
+          HTFオフ · WT+DI+RSI · ADX≥{SIMPLE.adxMin} · cool
+          {SIMPLE.entryCooldownBars} · SL{SIMPLE.slPips}/TP
           {SIMPLE.tpPips} · hold{SIMPLE.maxHoldBars} · BE+
           {SIMPLE.beTriggerPips}/+{SIMPLE.beLockPips} · 日次−
-          {SIMPLE.dailyLossCapPips}p停止
+          {SIMPLE.dailyLossCapPips}p（約
+          {(SIMPLE.dailyLossCapPips * SIMPLE.yenPerPip) / 10000}万円）停止
         </li>
         <li>買い値・売り値はチャート上余白に表示</li>
         <li>建玉中は上部に±pips · 切ったらリセット</li>
-        <li>関連銘柄はティック常時（指数/原油/金はWS）・チャートは関連時のみ</li>
+        <li>関連チャートはレート右・ティックはPeak下（指数/原油/金はWS）</li>
       </ol>
     </aside>
   )

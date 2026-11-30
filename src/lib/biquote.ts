@@ -28,6 +28,7 @@ export const BIQUOTE_SYMBOLS: Partial<Record<PairId, string>> = {
   EURUSD: 'EURUSD',
   GBPJPY: 'GBPJPY',
   EURJPY: 'EURJPY',
+  AUDJPY: 'AUDJPY',
   AUDUSD: 'AUDUSD',
   USDCHF: 'USDCHF',
   GBPUSD: 'GBPUSD',
