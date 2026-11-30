@@ -277,6 +277,8 @@ export default function App() {
   } | null>(null)
   const [deskAnomaly, setDeskAnomaly] = useState<DeskAnomaly | null>(null)
   const anomalySpokenIdRef = useRef<string | null>(null)
+  const anomalySpokenCauseRef = useRef<string | null>(null)
+  const deskAnomalyRef = useRef<DeskAnomaly | null>(null)
   const contextHuntSeenRef = useRef<Set<string>>(new Set())
   const [, setAlertIds] = useState<Set<string>>(() => new Set())
   const [stats, setStats] = useState<SessionStatsState>(() => loadSessionStats())
@@ -545,6 +547,7 @@ export default function App() {
     setDeskAnomaly(a)
     if (anomalySpokenIdRef.current !== a.id) {
       anomalySpokenIdRef.current = a.id
+      anomalySpokenCauseRef.current = a.cause.summary
       // 介入警戒はフック側でサイレン＋読み上げ済み
       if (a.label !== '介入警戒') {
         announceAnomalyPanel({
@@ -555,6 +558,7 @@ export default function App() {
           summary: a.cause.summary,
           confidence: a.cause.confidence,
           kind: a.kind,
+          phase: 'start',
         })
       }
     }
@@ -569,9 +573,10 @@ export default function App() {
     }
   }
 
-  function dismissAnomaly() {
-    endAnomalyPanelSpeech()
+  function dismissAnomaly(opts?: { stopVoice?: boolean }) {
+    if (opts?.stopVoice !== false) endAnomalyPanelSpeech()
     anomalySpokenIdRef.current = null
+    anomalySpokenCauseRef.current = null
     setDeskAnomaly(null)
   }
 
@@ -582,26 +587,49 @@ export default function App() {
     onAnomaly: presentAnomaly,
   })
 
+  deskAnomalyRef.current = deskAnomaly
+
   // Re-hunt reason while the window is open (news/calendar refresh).
   useEffect(() => {
     if (!deskAnomaly) return
     if (Date.now() > deskAnomaly.huntUntilMs) {
-      dismissAnomaly()
+      dismissAnomaly({ stopVoice: false })
       return
+    }
+    const applyCause = (cause: DeskAnomaly['cause']) => {
+      setDeskAnomaly((prev) =>
+        prev && prev.id === deskAnomaly.id ? { ...prev, cause } : prev,
+      )
+      if (
+        deskAnomaly.label !== '介入警戒' &&
+        cause.summary &&
+        cause.summary !== anomalySpokenCauseRef.current
+      ) {
+        anomalySpokenCauseRef.current = cause.summary
+        announceAnomalyPanel({
+          pairLabel: deskAnomaly.pairLabel,
+          direction: deskAnomaly.dir,
+          label: deskAnomaly.label,
+          pips: deskAnomaly.movePct ?? deskAnomaly.pips,
+          summary: cause.summary,
+          confidence: cause.confidence,
+          kind: deskAnomaly.kind,
+          phase: 'update',
+        })
+      }
     }
     if (deskAnomaly.kind === 'related' || deskAnomaly.kind === 'mover') {
       const link = contextWatch?.links.find(
         (l) => l.id === deskAnomaly.pairId,
       )
       if (!link) return
-      const cause = investigateContextAnomaly({
-        link,
-        kind: deskAnomaly.kind,
-        events,
-        headlines,
-      })
-      setDeskAnomaly((prev) =>
-        prev && prev.id === deskAnomaly.id ? { ...prev, cause } : prev,
+      applyCause(
+        investigateContextAnomaly({
+          link,
+          kind: deskAnomaly.kind,
+          events,
+          headlines,
+        }),
       )
       return
     }
@@ -613,26 +641,50 @@ export default function App() {
       price: 0,
       thresholdPips: deskAnomaly.label === '10分' ? 50 : 20,
     }
-    const cause = investigateAnomalyCause({
-      hit,
-      events,
-      headlines,
-    })
-    setDeskAnomaly((prev) =>
-      prev && prev.id === deskAnomaly.id ? { ...prev, cause } : prev,
+    applyCause(
+      investigateAnomalyCause({
+        hit,
+        events,
+        headlines,
+      }),
     )
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [events, headlines])
 
-  // Expire hunt panel + speech together.
+  // While hunting, keep reading the move + current cause candidates.
+  useEffect(() => {
+    if (!deskAnomaly || !shockAlert) return
+    if (deskAnomaly.label === '介入警戒') return
+    const id = window.setInterval(() => {
+      const cur = deskAnomalyRef.current
+      if (!cur || Date.now() > cur.huntUntilMs) return
+      if (cur.label === '介入警戒') return
+      announceAnomalyPanel({
+        pairLabel: cur.pairLabel,
+        direction: cur.dir,
+        label: cur.label,
+        pips: cur.movePct ?? cur.pips,
+        summary: cur.cause.summary,
+        confidence: cur.cause.confidence,
+        kind: cur.kind,
+        phase: 'searching',
+      })
+    }, 32_000)
+    return () => window.clearInterval(id)
+  }, [deskAnomaly?.id, shockAlert])
+
+  // Expire hunt panel; let any in-flight hunt speech finish.
   useEffect(() => {
     if (!deskAnomaly) return
     const left = deskAnomaly.huntUntilMs - Date.now()
     if (left <= 0) {
-      dismissAnomaly()
+      dismissAnomaly({ stopVoice: false })
       return
     }
-    const id = window.setTimeout(() => dismissAnomaly(), left)
+    const id = window.setTimeout(
+      () => dismissAnomaly({ stopVoice: false }),
+      left,
+    )
     return () => window.clearTimeout(id)
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [deskAnomaly?.id, deskAnomaly?.huntUntilMs])

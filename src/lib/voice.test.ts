@@ -1,5 +1,11 @@
 import { describe, expect, it } from 'vitest'
-import { forSpeech, getVoiceVolume, setVoiceVolume, stopSpeech } from './voice'
+import {
+  forSpeech,
+  getVoiceVolume,
+  setVoiceVolume,
+  splitSpeechChunks,
+  stopSpeech,
+} from './voice'
 
 describe('voice helpers', () => {
   it('speaks pair names in Japanese', () => {
@@ -18,5 +24,15 @@ describe('voice helpers', () => {
 
   it('stopSpeech does not throw without synthesis', () => {
     expect(() => stopSpeech()).not.toThrow()
+  })
+
+  it('splits long Japanese speech into short chunks', () => {
+    const long =
+      '変動警告。ナスダック、変動で急落、約2。原因候補。要人発言の影響が疑われます。引き続き原因を探しています。' +
+      '関連市場の急変も同時に起きています。ポジションと流動性に注意してください。'
+    const chunks = splitSpeechChunks(long, 40)
+    expect(chunks.length).toBeGreaterThan(1)
+    expect(chunks.join('')).toBe(long.replace(/\s+/g, ' ').trim())
+    expect(chunks.every((c) => c.length <= 60)).toBe(true)
   })
 })

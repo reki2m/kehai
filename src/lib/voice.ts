@@ -92,11 +92,12 @@ export function setVoiceVolume(v: number) {
     /* ignore */
   }
   // Chromium often ignores mid-utterance volume; restart soft speech so the
-  // next line picks up the new level immediately.
+  // next line picks up the new level. Never yank critical (priority 0/1) mid-line.
   if (
     typeof window !== 'undefined' &&
     'speechSynthesis' in window &&
-    (speaking || queue.length > 0)
+    (speaking || queue.length > 0) &&
+    !(speaking && speakingPriority != null && speakingPriority <= 1)
   ) {
     try {
       window.speechSynthesis.cancel()
@@ -244,6 +245,46 @@ function resultVerdict(e: CalendarEvent): string {
   return a > f ? '予想を上回りました。' : '予想を下回りました。'
 }
 
+/**
+ * Chrome cuts off long SpeechSynthesisUtterance (~15s).
+ * Split on Japanese sentence ends so each chunk finishes.
+ */
+export function splitSpeechChunks(text: string, maxLen = 88): string[] {
+  const prepared = text.replace(/\s+/g, ' ').trim()
+  if (!prepared) return []
+  const parts = prepared.split(/(?<=[。．！？!?])/u)
+  const chunks: string[] = []
+  let buf = ''
+  for (const raw of parts) {
+    const piece = raw.trim()
+    if (!piece) continue
+    if (!buf) {
+      buf = piece
+      continue
+    }
+    if (buf.length + piece.length <= maxLen) {
+      buf += piece
+    } else {
+      chunks.push(buf)
+      buf = piece
+    }
+  }
+  if (buf) chunks.push(buf)
+
+  // Hard-split leftovers without punctuation.
+  const out: string[] = []
+  for (const c of chunks) {
+    if (c.length <= Math.ceil(maxLen * 1.35)) {
+      out.push(c)
+      continue
+    }
+    for (let i = 0; i < c.length; i += maxLen) {
+      out.push(c.slice(i, i + maxLen))
+    }
+  }
+  return out
+}
+
 function drainQueue(): void {
   if (speaking) return
   if (!('speechSynthesis' in window)) return
@@ -277,7 +318,8 @@ function drainQueue(): void {
     } catch {
       /* ignore */
     }
-    const u = new SpeechSynthesisUtterance(forSpeech(next.text))
+    const spoken = forSpeech(next.text)
+    const u = new SpeechSynthesisUtterance(spoken)
     u.lang = 'ja-JP'
     u.rate = next.priority <= 1 ? 1.0 : 1.08
     u.pitch = 1
@@ -293,18 +335,31 @@ function drainQueue(): void {
     }
     u.onend = () => finish(180)
     u.onerror = () => finish(80)
-    // Watchdog: if onend never fires, unblock the queue.
+    // Watchdog: generous; extend while the engine is still speaking.
     clearUtterWatchdog()
-    const approxMs = Math.min(120_000, Math.max(8_000, forSpeech(next.text).length * 180))
-    utterWatchdog = window.setTimeout(() => {
-      if (!speaking) return
-      try {
-        window.speechSynthesis.cancel()
-      } catch {
-        /* ignore */
-      }
-      finish(40)
-    }, approxMs)
+    const approxMs = Math.min(
+      180_000,
+      Math.max(22_000, spoken.length * 380),
+    )
+    const armWatchdog = (ms: number) => {
+      utterWatchdog = window.setTimeout(() => {
+        if (!speaking) return
+        try {
+          if (
+            window.speechSynthesis.speaking ||
+            window.speechSynthesis.pending
+          ) {
+            armWatchdog(10_000)
+            return
+          }
+          window.speechSynthesis.cancel()
+        } catch {
+          /* ignore */
+        }
+        finish(40)
+      }, ms)
+    }
+    armWatchdog(approxMs)
     window.speechSynthesis.speak(u)
   } catch {
     speaking = false
@@ -316,6 +371,7 @@ function drainQueue(): void {
 /**
  * 読み上げ。priority が低いほど優先。
  * critical は進行中を中断して即読み。rate(3) はキューが空のときだけ。
+ * 長文はチャンク分割して途中切れを防ぐ。
  */
 export function speak(
   text: string,
@@ -326,6 +382,8 @@ export function speak(
   const priority = opts?.priority ?? 2
   const force = !!opts?.force
   const interrupt = opts?.interrupt ?? priority === 0
+  const chunks = splitSpeechChunks(text)
+  if (!chunks.length) return
 
   // レート: まとめ／ニュース待ちは捨てて枠を確保。クリティカル中はスキップ。
   if (priority >= 3) {
@@ -361,7 +419,9 @@ export function speak(
     }
   }
 
-  queue.push({ text, priority, force })
+  for (const chunk of chunks) {
+    queue.push({ text: chunk, priority, force })
+  }
   drainQueue()
 }
 
@@ -730,7 +790,7 @@ export function announceShock(hit: {
 
 /**
  * 異変パネル用：ポップと同時に読み上げ。
- * 重要なら複数回。終了時は stopSpeech() とポップ閉じを揃える。
+ * 変動/関連は探索中も複数回。更新時は原因だけ差し替え読み。
  * @returns 読み上げ回数
  */
 export function announceAnomalyPanel(opts: {
@@ -741,9 +801,12 @@ export function announceAnomalyPanel(opts: {
   summary: string
   confidence: 'high' | 'medium' | 'low'
   kind?: string
+  /** start=初回 / searching=探索中の再読み / update=原因更新 */
+  phase?: 'start' | 'searching' | 'update'
 }): number {
   if (!shockAlertOn) return 0
-  playShockBeep(opts.direction)
+  const phase = opts.phase ?? 'start'
+  if (phase === 'start') playShockBeep(opts.direction)
   if (!unlocked) return 0
   const dir = opts.direction === 'UP' ? '急騰' : '急落'
   const kind =
@@ -752,20 +815,52 @@ export function announceAnomalyPanel(opts: {
       : opts.kind === 'related'
         ? '関連'
         : '急変'
+  const isMoveKind = opts.kind === 'mover' || opts.kind === 'related'
+  const summary = (opts.summary || '').trim()
+  const causeLine =
+    phase === 'searching'
+      ? summary
+        ? `原因候補。${summary}。引き続き原因を探しています`
+        : '原因を探しています'
+      : phase === 'update'
+        ? summary
+          ? `原因更新。${summary}`
+          : '原因を更新しました'
+        : summary
+          ? `原因候補。${summary}`
+          : '原因を探しています'
+
+  // 変動・関連は常に複数回。探索中も最低2回。
   const repeats =
-    opts.confidence === 'high' ? 3 : opts.confidence === 'medium' ? 2 : 1
-  const line = `${kind}警告。${opts.pairLabel}、${opts.label}で${dir}、約${opts.pips.toFixed(0)}。原因候補。${opts.summary}`
+    phase === 'searching'
+      ? isMoveKind
+        ? 2
+        : 1
+      : phase === 'update'
+        ? opts.confidence === 'high'
+          ? 3
+          : 2
+        : isMoveKind
+          ? 3
+          : opts.confidence === 'high'
+            ? 3
+            : opts.confidence === 'medium'
+              ? 2
+              : 2
+
+  const line = `${kind}警告。${opts.pairLabel}、${opts.label}で${dir}、約${opts.pips.toFixed(0)}。${causeLine}`
   for (let i = 0; i < repeats; i++) {
     speak(line, {
       force: true,
       priority: 0,
-      interrupt: i === 0,
+      // Don't yank the previous hunt line mid-sentence on searching ticks.
+      interrupt: i === 0 && phase !== 'searching',
     })
   }
   return repeats
 }
 
-/** 異変パネルを閉じるとき、読み上げも止める。 */
+/** 異変パネルを手動で閉じるとき、読み上げも止める。 */
 export function endAnomalyPanelSpeech(): void {
   stopSpeech()
 }
