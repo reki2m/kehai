@@ -101,11 +101,13 @@ export function newsBlackout(unixSec: number): NewsWindow | null {
 export const BROKER_SPREAD_PIPS = 0.2
 
 /**
- * Estimated USDJPY spread in pips.
- * Always 0.2 for normal trading; widen only inside high-impact news windows.
+ * Estimated USDJPY spread in pips — always GMO想定 0.2（固定）.
+ * News blackouts gate entry separately; do not inflate spread cost here.
  */
-export function estimateSpreadPips(unixSec: number, _atrPips?: number): number {
-  if (newsBlackout(unixSec)) return Math.max(BROKER_SPREAD_PIPS, 1.5)
+export function estimateSpreadPips(
+  _unixSec?: number,
+  _atrPips?: number,
+): number {
   return BROKER_SPREAD_PIPS
 }
 
