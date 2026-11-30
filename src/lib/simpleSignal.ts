@@ -42,12 +42,12 @@ export type EntryTrack = 'honmei' | 'day'
 
 export const SIMPLE = {
   name: 'KEHAI Peak Drive Heavy 50',
-  stack: '50枚固定 · 1日最大3本 · Peak選別',
+  stack: '50枚固定 · 平日24h · 1日最大3本 · Peak選別',
   sources: [
     'UT Bot Alerts — TradingView (QuantNomad / HPotter)',
     'SSL Channel — TradingView classic',
     'ADX(14)+DI · WaveTrend · RSI(14) · HTFオフ',
-    '50枚 · cool20 · 1日最大3本 · 日次−12p(1R)',
+    '50枚 · 平日24h · cool20 · 1日最大3本 · 日次−12p(1R)',
   ],
   /** Fixed operator size — logic is built around this, not the other way. */
   lots: 50,
@@ -104,6 +104,11 @@ export const SIMPLE = {
   wtAgainstAbs: 55,
   /** Skip dead tape — 50枚 needs travel. */
   minAtrPips: 1.6,
+  /**
+   * Flat weekday book: no noon-only ADX floor, no session kill-switch.
+   * Weekends still off (FX closed).
+   */
+  trade24h: true,
   sessionEdgeMin: 0,
   htfSslLen: 50,
   stPeriod: 10,
@@ -341,7 +346,11 @@ export function evaluateSimple(
       reason: cfg.pauseReason ?? 'トレーダー脳: 休場学習中',
     })
   }
-  if (fxSession && disabledSessions.includes(fxSession)) {
+  if (
+    !SIMPLE.trade24h &&
+    fxSession &&
+    disabledSessions.includes(fxSession)
+  ) {
     return empty({
       action: 'WAIT',
       label: 'WAIT',
@@ -356,7 +365,12 @@ export function evaluateSimple(
     : pair?.kind === 'fx' || !pair
       ? SESSION_PROFILES.tokyo
       : null
-  const noonOk = !pair || pair.kind === 'fx' ? isNoonSignalWindow(t) : true
+  const noonOk =
+    !pair || pair.kind === 'fx'
+      ? SIMPLE.trade24h
+        ? isFxWeekday(t)
+        : isNoonSignalWindow(t)
+      : true
 
   const utKey = profile?.utKey ?? 2
   const utAtr = profile?.utAtr ?? 7
@@ -631,13 +645,17 @@ export function evaluateSimple(
   const sessionOut: FxSession | null =
     fxSession ??
     (isFxWeekday(t) && (!pair || pair.kind === 'fx') ? 'tokyo' : null)
-  const sessionLabel = noonOk
-    ? '通常枠 (12:00–0:00 JST)'
-    : fxSession
-      ? `${SESSION_PROFILES[fxSession].labelJa} · 推奨のみ`
-      : sessionOut
-        ? '推奨枠 (平日いつでも)'
-        : null
+  const sessionLabel = SIMPLE.trade24h
+    ? isFxWeekday(t)
+      ? '24時間（平日）'
+      : null
+    : noonOk
+      ? '通常枠 (12:00–0:00 JST)'
+      : fxSession
+        ? `${SESSION_PROFILES[fxSession].labelJa} · 推奨のみ`
+        : sessionOut
+          ? '推奨枠 (平日いつでも)'
+          : null
 
   const digits = pair?.digits ?? 3
   const trailPrice =

@@ -129,8 +129,10 @@ export function listFusionSignals(
     if (newsBlackout(c.time)) continue
 
     const fx = detectFxSession(c.time)
-    if (!fx) continue
-    const profile = SESSION_PROFILES[fx]
+    if (!SIMPLE.trade24h && !fx) continue
+    const profile = fx
+      ? SESSION_PROFILES[fx]
+      : SESSION_PROFILES.london
     const utMap = utBy.get(`${profile.utKey}/${profile.utAtr}`)
     if (!utMap) continue
     const u = utMap.get(c.time)
@@ -141,7 +143,9 @@ export function listFusionSignals(
     const flipShort = u < 0 && up >= 0
     if (!flipLong && !flipShort) continue
 
-    const noonOk = isNoonSignalWindow(c.time)
+    const noonOk = SIMPLE.trade24h
+      ? isFxWeekday(c.time)
+      : isNoonSignalWindow(c.time)
     const adxV = adxMap.get(c.time)
     if (!adxV || adxV.adx < (noonOk ? g.adxMin : g.adxPrime)) continue
 

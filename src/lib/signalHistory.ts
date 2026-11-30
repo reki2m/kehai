@@ -105,7 +105,11 @@ export function listHistoricalSignals(
     const fxSession =
       !pair || pair.kind === 'fx' ? detectFxSession(c.time) : null
     const noonOk =
-      !pair || pair.kind === 'fx' ? isNoonSignalWindow(c.time) : true
+      !pair || pair.kind === 'fx'
+        ? SIMPLE.trade24h
+          ? isFxWeekday(c.time)
+          : isNoonSignalWindow(c.time)
+        : true
     const profile = fxSession
       ? SESSION_PROFILES[fxSession]
       : !pair || pair.kind === 'fx'
