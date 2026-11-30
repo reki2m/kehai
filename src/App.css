@@ -2089,6 +2089,13 @@
   color: var(--text);
 }
 
+.session-levels-line {
+  margin: 0 0 0.35rem;
+  font-size: 0.72rem;
+  color: var(--muted);
+  line-height: 1.4;
+}
+
 .session-field {
   display: flex;
   flex-direction: column;
