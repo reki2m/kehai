@@ -407,7 +407,6 @@ export function evaluateSimple(
   const requireEma = profile?.requireEma ?? false
   const maxSpread = profile?.maxSpread ?? 0.45
 
-  const atrVal = atrValEarly
   const atrPips = atrPipsEarly
   const spreadPips =
     pair && pair.kind !== 'fx'
