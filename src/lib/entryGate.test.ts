@@ -61,4 +61,12 @@ describe('computeEntryGate', () => {
       false,
     )
   })
+
+  it('blocks when Heavy daily trade quota is full', () => {
+    const input = { ...base, todayTrades: 1, maxTradesPerDay: 1 }
+    const g = computeEntryGate(input)
+    expect(g.canMarkEntry).toBe(false)
+    expect(g.blockReason).toContain('本日上限')
+    expect(deriveBoardSignal(raw, input).action).toBe('WAIT')
+  })
 })

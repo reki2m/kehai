@@ -273,6 +273,16 @@ export function todayNetPips(state: SessionStatsState): number {
   )
 }
 
+/** Closed + open trades that count toward today's fill quota (JST). */
+export function todayTradeCount(state: SessionStatsState): number {
+  const today = jstDateKey()
+  const closed = state.closed.filter((t) => jstDateKey(t.closedAt) === today)
+    .length
+  const open =
+    state.open && jstDateKey(state.open.openedAt) === today ? 1 : 0
+  return closed + open
+}
+
 /** True when today's closed net is at/under the daily loss cap. */
 export function isDailyLossHalted(
   state: SessionStatsState,

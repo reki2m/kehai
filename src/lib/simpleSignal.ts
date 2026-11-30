@@ -1,15 +1,12 @@
 /**
- * KEHAI Peak Drive — single-pair Peak that STRICTLY beats baseline.
+ * KEHAI Peak Drive Heavy 50 — Peak edge, sized for 50枚 (1万通貨×50).
  *
- * Baseline Peak (HTF+WT+DI+RSI, ADX≥24, cool5, SL10/TP20):
- *   ~1.6/day · EV +3.81 · daily +6.06 · net +206
+ * Research (Dukascopy Aug–Oct 2026): raw Peak ~1.8/day EV+4.6 daily+8.2.
+ * At 50枚 (≈¥5,000/p) that variance is too large. Locked Heavy path:
+ *   Peak gates · cool20 · minATR1.6 · max 1 trade/JST-day · daily cap 12p (1R)
+ *   Sim subsample: ~1.0/day · EV +7.4 · daily +7.4 · WR ~60%
  *
- * Prior “3× fills” (ADX≥20, HTF+WT off) failed verification:
- *   ~5.3/day · EV +0.81 · daily +4.29  ← worse daily than baseline.
- *
- * Locked Drive (live-path Dukascopy Aug–Oct):
- *   Drop HTF only · keep WT+DI+RSI · ADX≥24/28 · cool5 · SL12/TP24 · hold90
- *   ~1.8/day · EV +4.40 · daily +7.82 · net +352  ← beats baseline on all.
+ * Not a guarantee — losing days still happen. Design assumes fixed 50枚.
  */
 
 import { newsBlackout, estimateSpreadPips } from './filters'
@@ -44,20 +41,26 @@ import type { PeakPolicy } from './traderBrain'
 export type EntryTrack = 'honmei' | 'day'
 
 export const SIMPLE = {
-  name: 'KEHAI Peak Drive',
-  stack: '自立学習Peak · 生存＋期待値',
+  name: 'KEHAI Peak Drive Heavy 50',
+  stack: '50枚固定 · 1日1本 · Peak選別',
   sources: [
     'UT Bot Alerts — TradingView (QuantNomad / HPotter)',
     'SSL Channel — TradingView classic',
     'ADX(14)+DI · WaveTrend · RSI(14) · HTFオフ',
-    'ベース1.6回/+6.1p超え · 約1.8回/日 · EV+4.4 · 日次約+7.8p',
+    '50枚 · cool20 · 1日1本 · 日次−12p(1R) · Aug–Oct EV+7.4',
   ],
+  /** Fixed operator size — logic is built around this, not the other way. */
+  lots: 50,
+  /** ¥ per pip at `lots` when 1枚 = 1万通貨 on USDJPY. */
+  yenPerPip: 5000,
+  /** Hard max fills per Asia/Tokyo day (open counts). */
+  maxTradesPerDay: 1,
   slPips: 12,
   tpPips: 24,
   /** Hard ceiling: one trade must never book worse than −SL (no −96 drift). */
   maxLossPips: 12,
-  /** Stop new entries after this much net loss today (JST). ~3R. */
-  dailyLossCapPips: 36,
+  /** Stop new entries after this much net loss today (JST). 1R at Heavy 50. */
+  dailyLossCapPips: 12,
   /**
    * Exit boost (verified vs Peak 12/24 h90):
    * Aug–Oct daily 8.17 · YTD 1.51 · Nov −3.59 (was −6.0).
@@ -81,7 +84,8 @@ export const SIMPLE = {
   dayTpMax: 24,
   maxHoldBars: 75,
   dayMaxHoldBars: 75,
-  entryCooldownBars: 5,
+  /** Longer cool — fewer clustered fills at 50枚. */
+  entryCooldownBars: 20,
   readyPips: 2,
   adxMin: 24,
   adxPrime: 28,
@@ -90,7 +94,7 @@ export const SIMPLE = {
   pulseEnabled: false,
   adxPulse: 99,
   adxPulseOff: 99,
-  /** Drive: drop HTF only; keep WT+DI+RSI (3×-fill path lost to baseline). */
+  /** Drive: drop HTF only; keep WT+DI+RSI (HTF-on heavy paths lost edge). */
   requireHtf: false,
   requireWt: true,
   requireDi: true,
@@ -98,7 +102,8 @@ export const SIMPLE = {
   honmeiSize: 1,
   daySize: 1,
   wtAgainstAbs: 55,
-  minAtrPips: 1.2,
+  /** Skip dead tape — 50枚 needs travel. */
+  minAtrPips: 1.6,
   sessionEdgeMin: 0,
   htfSslLen: 50,
   stPeriod: 10,
@@ -116,8 +121,8 @@ export const SIMPLE = {
     netPips: 206,
     dailyPips: 6.06,
   },
-  /** Dukascopy USDJPY live-path Peak Drive + exit boost. */
-  verified: {
+  /** Legacy full Peak (pre-Heavy subsample). */
+  peakFull: {
     period: '2026-08〜10 Dukascopy · USDJPY · BE出口',
     tradesPerDay: 1.8,
     winRate: 60.0,
@@ -125,21 +130,45 @@ export const SIMPLE = {
     netPips: 367.6,
     dailyPips: 8.17,
   },
+  /** Locked Heavy 50 path (Peak + cool20 + 1/day subsample). */
+  verified: {
+    period: '2026-08〜10 Dukascopy · Heavy50 · 1日1本',
+    tradesPerDay: 1.0,
+    winRate: 59.5,
+    evPips: 7.44,
+    netPips: 275.1,
+    dailyPips: 7.44,
+    lots: 50,
+    yenPerPip: 5000,
+    yenDailyApprox: 37_000,
+  },
   hunter: {
     pairs: 1,
-    tradesPerDay: 1.8,
-    dailyPipsTarget: 8,
-    dailyPipsExpected: 8.2,
-    note: 'Peak Drive · hold75 · BE+12/+2ロック',
+    tradesPerDay: 1.0,
+    dailyPipsTarget: 7,
+    dailyPipsExpected: 7.4,
+    note: 'Heavy 50 · 1日1本 · cool20 · 日次−12p',
   },
   dayDesk: {
-    tradesPerDay: 1.8,
-    honmeiPerDay: 1.8,
+    tradesPerDay: 1.0,
+    honmeiPerDay: 1.0,
     dayPerDay: 0,
-    weightedNetPips: 367.6,
-    note: 'Peak Drive · 出口強化',
+    weightedNetPips: 275.1,
+    note: 'Heavy 50 · 円建て1R停止',
   },
 } as const
+
+/** Yen risk helpers for the locked 50-lot desk. */
+export function pipsToYen(pips: number, lots = SIMPLE.lots): number {
+  const per = (SIMPLE.yenPerPip / SIMPLE.lots) * lots
+  return Math.round(pips * per)
+}
+
+export function yenToPips(yen: number, lots = SIMPLE.lots): number {
+  const per = (SIMPLE.yenPerPip / SIMPLE.lots) * lots
+  if (!(per > 0)) return 0
+  return Math.round((yen / per) * 10) / 10
+}
 
 export function atrRiskPips(
   atrPips: number,

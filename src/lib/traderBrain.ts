@@ -181,13 +181,19 @@ export function learn(ctx: LearnContext, prev: BrainState = loadBrain()): BrainS
 
   const streakLoss = last3.length >= 3 && last3.every((t) => t.pnlPips <= 0)
   if (streakLoss) {
-    next.dailyLossCapPips = Math.min(next.dailyLossCapPips, 24)
+    next.dailyLossCapPips = Math.min(
+      next.dailyLossCapPips,
+      SIMPLE.dailyLossCapPips,
+    )
     lessons.push('3連敗→日次キャップ厳格')
     mode = 'defend'
   }
 
   if (last5.length >= 5 && rollingNet <= -24) {
-    next.dailyLossCapPips = Math.min(next.dailyLossCapPips, 24)
+    next.dailyLossCapPips = Math.min(
+      next.dailyLossCapPips,
+      SIMPLE.dailyLossCapPips,
+    )
     lessons.push(`直近ネット${rollingNet}p→日次キャップ厳格`)
     mode = 'defend'
   }
