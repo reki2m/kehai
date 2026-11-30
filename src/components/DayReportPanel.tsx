@@ -1,3 +1,4 @@
+import type { ReactNode } from 'react'
 import { BROKER_SPREAD_PIPS } from '../lib/filters'
 import {
   exportFillLogCsv,
@@ -16,6 +17,8 @@ interface Props {
   heroTrades?: number
   /** `hero` = pinned score · `detail` = scroll body · `full` = both. */
   variant?: 'full' | 'hero' | 'detail'
+  /** Nested content inside 本日の成績 (e.g. Session Score). */
+  children?: ReactNode
 }
 
 function download(content: string, name: string, type: string) {
@@ -50,6 +53,7 @@ export function DayReportPanel({
   heroNetPips,
   heroTrades,
   variant = 'full',
+  children,
 }: Props) {
   const { today, d, spreadCost } = useTodayRollup(refreshKey, spreadCostPips)
   const fillRate =
@@ -151,6 +155,9 @@ export function DayReportPanel({
               約定JSON
             </button>
           </div>
+          {children ? (
+            <div className="day-report-session">{children}</div>
+          ) : null}
         </div>
       )}
     </section>

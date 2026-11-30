@@ -70,18 +70,47 @@ export function impactToImportance(
   return 2
 }
 
+/** Strict desk tiers — most FX blurbs stay white; red is rare. */
+const HEADLINE_CRIT_RE =
+  /為替介入|円買い介入|介入実施|介入観測が強|政策金利決定|Interest Rate Decision|Non-?Farm|NFP|雇用統計の結果|FOMC声明|FOMC決定|戦争|ミサイル|停戦決裂|制裁強化|暴落|急落|フラッシュクラッシュ|デフォルト/i
 const HEADLINE_HI_RE =
-  /金利|利上げ|利下げ|介入|日銀|FRB|FOMC|ECB|CPI|雇用|NFP|戦争|停戦|制裁|原油急|暴落|急騰|パウエル|植田|ラガルド|Interest Rate|intervention|war|ceasefire|NFP|FOMC|BoJ|BOJ|Powell|Ueda|Lagarde/i
+  /パウエル.{0,8}(発言|講演|会見|証言)|植田.{0,8}(発言|講演|会見)|ラガルド.{0,8}(発言|講演|会見)|日銀(金融政策|決定会合)|ECB理事会|Core PCE|CPI(速報|結果)|PPI(速報|結果)|地政学リスク|停戦合意|制裁(発動|拡大)|介入警戒|円急(騰|落)|ドル急(騰|落)/i
 const HEADLINE_MID_RE =
-  /ドル|円|為替|FX|国債|株|ナスダック|原油|金価格|ビットコイン|GDP|PMI|ISM|物価|インフレ|USD|JPY|EUR|GBP|yield|inflation|retail/i
+  /パウエル|植田総裁|ラガルド|FOMC|日銀|FRB議長|ECB|金利見通し|利上げ|利下げ|インフレ鈍化|インフレ加速|雇用統計|GDP速報|ISM|PMI|ドル円|円安進行|円高進行/i
 
-/** Score a Reuters/Investing headline for desk color (1–5). */
+/** Score a Reuters/Investing headline for desk color (1–5). Default = low. */
 export function scoreHeadlineImportance(title: string): Importance {
   const t = title.replace(/^Reuters ·\s*/i, '')
-  if (TIER5_RE.test(t) || HEADLINE_HI_RE.test(t)) return 5
-  if (TIER4_RE.test(t) || SPEECH_RE.test(t)) return 4
-  if (HEADLINE_MID_RE.test(t)) return 3
+  if (HEADLINE_CRIT_RE.test(t) || TIER5_RE.test(t)) return 5
+  if (HEADLINE_HI_RE.test(t)) return 4
+  if (HEADLINE_MID_RE.test(t) || TIER4_RE.test(t)) return 3
   return 2
+}
+
+/** Desk-side summary from RSS blurb (no off-site navigation). */
+export function summarizeHeadline(input: {
+  title: string
+  summary?: string
+  source?: string
+}): string {
+  const title = input.title
+    .replace(/^Reuters ·\s*/i, '')
+    .replace(/\s*[-–—]\s*Reuters\s*$/i, '')
+    .trim()
+  const raw = (input.summary ?? '').trim()
+  if (raw) {
+    let s = raw
+      .replace(/^Reuters\s*[-–—]\s*/i, '')
+      .replace(/\s+/g, ' ')
+      .trim()
+    // Drop near-duplicate title-only blurbs.
+    if (s.length >= 24 && s !== title && !title.startsWith(s.slice(0, 18))) {
+      if (s.length > 220) s = `${s.slice(0, 217).replace(/\s+\S*$/, '')}…`
+      return s
+    }
+  }
+  const src = input.source ? `${input.source}配信。` : ''
+  return `${title}。${src}詳細本文は未取得のため見出し要約のみ。`.trim()
 }
 
 function stripHtml(s: string): string {
@@ -193,7 +222,16 @@ function parseRssItems(
       pick(block, 'description') ||
       pick(block, 'content:encoded') ||
       pick(block, 'summary')
-    const summary = rawDesc ? stripHtml(rawDesc).slice(0, 480) : undefined
+    let summary = rawDesc ? stripHtml(rawDesc) : undefined
+    if (summary) {
+      // Google News often prefixes with source crumbs / media captions.
+      summary = summary
+        .replace(/^.*?続きを読む\s*/u, '')
+        .replace(/^.*?Read full article\s*/i, '')
+        .replace(/\s+/g, ' ')
+        .trim()
+        .slice(0, 480)
+    }
     const t = Date.parse(pub)
     if (!title) continue
     const time = Number.isFinite(t) ? Math.floor(t / 1000) : Date.now() / 1000

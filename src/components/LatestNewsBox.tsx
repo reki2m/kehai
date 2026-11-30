@@ -1,6 +1,7 @@
 import { useMemo, useState } from 'react'
 import {
   scoreHeadlineImportance,
+  summarizeHeadline,
   type Headline,
   type Importance,
 } from '../lib/newsFeed'
@@ -12,14 +13,20 @@ interface Props {
   nowMs?: number
 }
 
-function fmt(ts: number) {
+function fmtTime(ts: number) {
   return new Intl.DateTimeFormat('ja-JP', {
     timeZone: 'Asia/Tokyo',
     hour: '2-digit',
     minute: '2-digit',
+    hour12: false,
+  }).format(new Date(ts * 1000))
+}
+
+function fmtDay(ts: number) {
+  return new Intl.DateTimeFormat('ja-JP', {
+    timeZone: 'Asia/Tokyo',
     month: 'numeric',
     day: 'numeric',
-    hour12: false,
   }).format(new Date(ts * 1000))
 }
 
@@ -31,8 +38,9 @@ function cleanTitle(title: string): string {
     .trim()
 }
 
+/** Always re-score — ignore stale snapshot importance. */
 function impOf(h: Headline): Importance {
-  return h.importance ?? scoreHeadlineImportance(h.title)
+  return scoreHeadlineImportance(h.title)
 }
 
 function impClass(n: Importance): string {
@@ -49,8 +57,8 @@ function impLabel(n: Importance): string {
 }
 
 /**
- * Slim left rail: latest headlines colored by importance.
- * Click a row to expand summary / open source.
+ * Slim left rail: latest headlines with strict importance colors.
+ * Click expands an on-desk summary (no external navigation).
  */
 export function LatestNewsBox({ headlines, loading, error, nowMs }: Props) {
   const [openId, setOpenId] = useState<string | null>(null)
@@ -58,10 +66,7 @@ export function LatestNewsBox({ headlines, loading, error, nowMs }: Props) {
     const cutoff = (nowMs ?? Date.now()) / 1000 - 36 * 3600
     return [...headlines]
       .filter((h) => h.time >= cutoff)
-      .sort(
-        (a, b) =>
-          impOf(b) - impOf(a) || b.time - a.time,
-      )
+      .sort((a, b) => b.time - a.time || impOf(b) - impOf(a))
       .slice(0, 18)
   }, [headlines, nowMs])
 
@@ -69,7 +74,7 @@ export function LatestNewsBox({ headlines, loading, error, nowMs }: Props) {
     <aside className="latest-news-box" aria-label="最新ニュース">
       <div className="latest-news-head">
         <h2>最新ニュース</h2>
-        <p className="latest-news-lead">重要度色分け · クリックで内容</p>
+        <p className="latest-news-lead">厳しめ重要度 · クリックで要約</p>
       </div>
 
       {loading && <p className="latest-news-status">読み込み中…</p>}
@@ -81,38 +86,40 @@ export function LatestNewsBox({ headlines, loading, error, nowMs }: Props) {
           const open = openId === h.id
           const title = cleanTitle(h.title)
           return (
-            <li key={h.id} className={`latest-news-item ${impClass(n)}${open ? ' is-open' : ''}`}>
+            <li
+              key={h.id}
+              className={`latest-news-item ${impClass(n)}${open ? ' is-open' : ''}`}
+            >
               <button
                 type="button"
                 className="latest-news-row"
                 onClick={() => setOpenId(open ? null : h.id)}
                 aria-expanded={open}
               >
-                <span className="latest-news-imp">{impLabel(n)}</span>
-                <span className="latest-news-time">{fmt(h.time)}</span>
                 <span className="latest-news-title">{title}</span>
+                <span className="latest-news-sub">
+                  <span className={`latest-news-imp ${impClass(n)}`}>
+                    {impLabel(n)}
+                  </span>
+                  <span className="latest-news-time">
+                    <span className="latest-news-day">{fmtDay(h.time)}</span>
+                    <span className="latest-news-hm">{fmtTime(h.time)}</span>
+                  </span>
+                </span>
               </button>
               {open && (
                 <div className="latest-news-detail">
                   <p className="latest-news-body">
-                    {h.summary?.trim() ||
-                      '要約なし。元記事を開いて全文を確認してください。'}
+                    {summarizeHeadline({
+                      title: h.title,
+                      summary: h.summary,
+                      source: h.source,
+                    })}
                   </p>
                   <div className="latest-news-meta">
                     <span>{h.source ?? 'News'}</span>
                     <span>重要度 {n}/5</span>
                   </div>
-                  {h.link && (
-                    <a
-                      className="latest-news-link"
-                      href={h.link}
-                      target="_blank"
-                      rel="noreferrer"
-                      onClick={(e) => e.stopPropagation()}
-                    >
-                      元記事を開く
-                    </a>
-                  )}
                 </div>
               )}
             </li>

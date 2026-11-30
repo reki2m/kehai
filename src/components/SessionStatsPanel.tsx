@@ -25,6 +25,8 @@ interface Props {
   onClose: (kind: 'TP' | 'SL' | 'OTHER') => void
   otherPnl: string
   onOtherPnl: (v: string) => void
+  /** Nest inside 本日の成績 — drop outer card chrome. */
+  embedded?: boolean
 }
 
 export function SessionStatsPanel({
@@ -45,6 +47,7 @@ export function SessionStatsPanel({
   onClose,
   otherPnl,
   onOtherPnl,
+  embedded = false,
 }: Props) {
   const since = rangeDays ? Date.now() - rangeDays * 86400_000 : undefined
   const rows = summarizeBySession(stats, since)
@@ -60,7 +63,10 @@ export function SessionStatsPanel({
   const anyDisabled = rows.some((r) => r.disabled)
 
   return (
-    <section className="session-stats" aria-label="セッション別成績">
+    <section
+      className={`session-stats${embedded ? ' session-stats-embedded' : ''}`}
+      aria-label="セッション別成績"
+    >
       <div className="session-stats-head">
         <h2>Session Score</h2>
         <p className="session-stats-lead">
