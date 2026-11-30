@@ -11,8 +11,7 @@ import { FusionPanel } from './components/FusionPanel'
 import { LearnPanel } from './components/LearnPanel'
 import { DayReportPanel } from './components/DayReportPanel'
 import { DeskOpsPanel } from './components/DeskOpsPanel'
-import { FillLogPanel } from './components/FillLogPanel'
-import { RulesPanel } from './components/RulesPanel'
+import { DeskRatesPanel } from './components/DeskRatesPanel'
 import { SessionStatsPanel } from './components/SessionStatsPanel'
 import { SimpleBoard } from './components/SimpleBoard'
 import {
@@ -2458,16 +2457,10 @@ export default function App() {
           </div>
         </div>
 
-        {/* fill-log | picks | WAIT+bid/ask | 本日の成績 + 自立トレーダー */}
+        {/* rates | picks | WAIT+bid/ask | 本日の成績 + 自立トレーダー */}
         <div className="desk-strip" aria-label="デスク上段">
-          <div className="desk-strip-fill" aria-label="約定ログとルール">
-            <FillLogPanel
-              closed={stats.closed}
-              boardSource={boardSource}
-              boardSpreadPips={liveSpread ?? brokerSpreadPips(pairId)}
-              refreshKey={fillLogTick}
-            />
-            <RulesPanel compact />
+          <div className="desk-strip-fill" aria-label="主要5銘柄レート">
+            <DeskRatesPanel activeId={pairId} onSelect={setPairId} />
           </div>
           <div className="desk-strip-picks">
             <DeskPicksPanel

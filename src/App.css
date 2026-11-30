@@ -411,7 +411,7 @@
 /* Full-width balance: rates | picks | WAIT | ops. Related charts sit on the right rail. */
 .desk-strip {
   display: grid;
-  /* 約定ログ+ルール | picks | WAIT+rates | 本日の成績 + 自立トレーダー */
+  /* 主要5レート | picks | WAIT+rates | 本日の成績 + 自立トレーダー */
   grid-template-columns:
     minmax(10.5rem, 13.5rem)
     minmax(11rem, 14rem)
@@ -445,77 +445,98 @@
   box-sizing: border-box;
 }
 
-.desk-strip-fill .fill-log {
-  border: none;
-  background: transparent;
-  backdrop-filter: none;
-  padding: 0;
-}
-
-.desk-strip-fill .fill-log h2 {
-  margin: 0;
-  font-size: 0.68rem;
-  letter-spacing: 0.08em;
-}
-
-.desk-strip-fill .fill-log-lead,
-.desk-strip-fill .fill-log-day,
-.desk-strip-fill .fill-log-empty {
-  margin: 0.15rem 0 0;
-  font-size: 0.54rem;
-  line-height: 1.35;
-}
-
-.desk-strip-fill .fill-log-actions {
-  margin-top: 0.25rem;
+.desk-rates {
+  display: flex;
+  flex-direction: column;
   gap: 0.2rem;
+  min-height: 0;
+  height: 100%;
 }
 
-.desk-strip-fill .fill-log-actions button {
-  font-size: 0.54rem;
-  padding: 0.16rem 0.28rem;
+.desk-rates-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 0.35rem;
+  flex-shrink: 0;
 }
 
-.desk-strip-fill .fill-log-list {
-  margin-top: 0.2rem;
-  font-size: 0.54rem;
-}
-
-.desk-strip-fill .rules-panel,
-.desk-strip-fill .rules-panel-compact {
-  margin-top: 0.45rem;
-  padding: 0.35rem 0 0;
-  border: none;
-  border-top: 1px solid rgba(148, 185, 198, 0.18);
-  background: transparent;
-  backdrop-filter: none;
-}
-
-.desk-strip-fill .rules-panel h2 {
+.desk-rates-head h2 {
   margin: 0;
   font-size: 0.68rem;
   letter-spacing: 0.08em;
+  font-weight: 600;
+  color: var(--text);
 }
 
-.desk-strip-fill .rules-lead {
-  margin: 0.2rem 0 0.35rem;
-  font-size: 0.54rem;
-  line-height: 1.35;
-  opacity: 0.88;
+.desk-rates-lead {
+  margin: 0;
+  font-size: 0.5rem;
+  letter-spacing: 0.04em;
+  color: var(--muted);
+  white-space: nowrap;
 }
 
-.desk-strip-fill .rules-list {
-  gap: 0.28rem;
-}
-
-.desk-strip-fill .rules-list li {
-  padding-bottom: 0.28rem;
+.desk-rates-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
   gap: 0.08rem;
+  min-height: 0;
+  flex: 1;
 }
 
-.desk-strip-fill .rules-list strong {
-  font-size: 0.52rem;
-  letter-spacing: 0.06em;
+.desk-rate-row {
+  width: 100%;
+  display: grid;
+  grid-template-columns: 1fr auto;
+  align-items: baseline;
+  gap: 0.35rem;
+  margin: 0;
+  padding: 0.14rem 0.28rem;
+  border: 1px solid transparent;
+  background: transparent;
+  color: var(--text);
+  font: inherit;
+  font-size: 0.62rem;
+  letter-spacing: 0.02em;
+  text-align: left;
+  cursor: pointer;
+  transition:
+    color 160ms var(--ease),
+    background 160ms var(--ease),
+    border-color 160ms var(--ease);
+}
+
+.desk-rate-row:hover {
+  border-color: rgba(94, 234, 212, 0.28);
+  background: rgba(94, 234, 212, 0.06);
+}
+
+.desk-rate-row.is-active {
+  border-color: rgba(232, 196, 124, 0.4);
+  background: rgba(232, 196, 124, 0.12);
+}
+
+.desk-rate-name {
+  color: var(--muted);
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.desk-rate-row.is-active .desk-rate-name {
+  color: var(--gold);
+}
+
+.desk-rate-mid {
+  font-variant-numeric: tabular-nums;
+  font-weight: 600;
+  color: var(--text);
+  letter-spacing: 0.02em;
 }
 
 .desk-strip-fill .rules-list span {
