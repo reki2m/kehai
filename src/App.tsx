@@ -1321,16 +1321,17 @@ export default function App() {
             </span>
           </div>
           <div className="rate-hero-board">
-            <div className="rate-hero-cell ask">
-              <span className="rate-hero-label">買値</span>
-              <p className="rate-hero-price">
-                <span className="rate-hero-main">{ask}</span>
-              </p>
-            </div>
+            {/* 国内慣例: 売値(Bid) → 買値(Ask)。数値対応はそのまま。 */}
             <div className="rate-hero-cell bid">
               <span className="rate-hero-label">売値</span>
               <p className="rate-hero-price">
                 <span className="rate-hero-main">{bid}</span>
+              </p>
+            </div>
+            <div className="rate-hero-cell ask">
+              <span className="rate-hero-label">買値</span>
+              <p className="rate-hero-price">
+                <span className="rate-hero-main">{ask}</span>
               </p>
             </div>
             {inPosition && openPips != null && (
