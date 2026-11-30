@@ -159,6 +159,8 @@ mkdirSync(OUT, { recursive: true })
 const fetchedAt = Math.floor(Date.now() / 1000)
 let ok = 0
 let fail = 0
+const ticks = {}
+const failures = []
 
 // FX ticks first (Swissquote BBO) — browser polls these every second
 for (const [pairId, path] of Object.entries(SQ_SYMBOLS)) {
@@ -175,11 +177,18 @@ for (const [pairId, path] of Object.entries(SQ_SYMBOLS)) {
       profile: q.profile,
     }
     writeFileSync(join(OUT, `tick_${pairId}.json`), JSON.stringify(payload))
+    ticks[pairId] = {
+      fetchedAt,
+      bid: q.bid,
+      ask: q.ask,
+      mid: q.mid,
+    }
     ok++
     console.log('tick', pairId, q.bid, q.ask)
     await new Promise((r) => setTimeout(r, 120))
   } catch (e) {
     fail++
+    failures.push(`tick:${pairId}:${e.message || e}`)
     console.error('tick fail', pairId, e.message || e)
   }
 }
@@ -204,14 +213,29 @@ for (const [pairId, symbol] of Object.entries(SYMBOLS)) {
       await new Promise((r) => setTimeout(r, 200))
     } catch (e) {
       fail++
+      failures.push(`chart:${pairId}:${tf}:${e.message || e}`)
       console.error('fail', pairId, tf, e.message || e)
     }
   }
 }
 
-writeFileSync(
-  join(OUT, 'meta.json'),
-  JSON.stringify({ fetchedAt, ok, fail }, null, 2),
-)
-console.log('done', { ok, fail, fetchedAt })
-if (ok === 0) process.exit(1)
+const total = ok + fail
+const failRate = total ? Math.round((fail / total) * 1000) / 1000 : 1
+const usdjpyTickOk = !!ticks.USDJPY
+const meta = {
+  fetchedAt,
+  ok,
+  fail,
+  failRate,
+  ticks,
+  failures: failures.slice(0, 20),
+  health: {
+    usdjpyTickOk,
+    failRate,
+    ok,
+    fail,
+  },
+}
+writeFileSync(join(OUT, 'meta.json'), JSON.stringify(meta, null, 2))
+console.log('done', { ok, fail, failRate, usdjpyTickOk, fetchedAt })
+if (ok === 0 || !usdjpyTickOk) process.exit(1)

@@ -41,6 +41,8 @@ export function useLiveQuotes(opts: {
     until: number
   }) => void
   onShockClear: () => void
+  /** Fired on every successful quote (freshness clock). */
+  onQuote?: () => void
 }) {
   const {
     pairId,
@@ -58,6 +60,7 @@ export function useLiveQuotes(opts: {
     setCandles,
     onShock,
     onShockClear,
+    onQuote,
   } = opts
 
   const pendingTickRef = useRef<number | null>(null)
@@ -65,8 +68,10 @@ export function useLiveQuotes(opts: {
   const shockClearTimer = useRef<number | null>(null)
   const onShockRef = useRef(onShock)
   const onShockClearRef = useRef(onShockClear)
+  const onQuoteRef = useRef(onQuote)
   onShockRef.current = onShock
   onShockClearRef.current = onShockClear
+  onQuoteRef.current = onQuote
 
   useEffect(() => {
     let cancelled = false
@@ -89,6 +94,7 @@ export function useLiveQuotes(opts: {
       if (cancelled) return
       const px = q.price
       setLivePrice(px)
+      onQuoteRef.current?.()
       if (q.bid != null && Number.isFinite(q.bid)) setLiveBid(q.bid)
       if (q.ask != null && Number.isFinite(q.ask)) setLiveAsk(q.ask)
       if (document.visibilityState === 'hidden') {
