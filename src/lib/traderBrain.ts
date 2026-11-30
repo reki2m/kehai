@@ -20,6 +20,11 @@ export interface PeakPolicy {
   adxPrime: number
   minAtrPips: number
   entryCooldownBars: number
+  /**
+   * Adaptive day fill cap. 0 = unlimited (Peak+cool+daily loss govern).
+   * Only defend mode should set a positive soft cap.
+   */
+  maxTradesPerDay: number
   maxHoldBars: number
   beTriggerPips: number
   beLockPips: number
@@ -58,6 +63,7 @@ function basePolicy(): PeakPolicy {
     adxPrime: SIMPLE.adxPrime,
     minAtrPips: SIMPLE.minAtrPips,
     entryCooldownBars: SIMPLE.entryCooldownBars,
+    maxTradesPerDay: SIMPLE.maxTradesPerDay,
     maxHoldBars: SIMPLE.maxHoldBars,
     beTriggerPips: SIMPLE.beTriggerPips,
     beLockPips: SIMPLE.beLockPips,
@@ -140,7 +146,8 @@ export interface LearnContext {
  * Recompute policy from outcomes + regime.
  * Forward WF (2026 Jan–Oct Dukascopy): aggressive ADX/session pruning
  * underperformed locked Peak — so learning is a *risk governor*:
- * mild cooldown / daily cap / pause / rare session prune. Never widen SL.
+ * cool / optional day-count only in defend / daily loss / pause.
+ * Never widen SL. Never invent a fixed “3 trades/day” product rule.
  */
 export function learn(ctx: LearnContext, prev: BrainState = loadBrain()): BrainState {
   const asOf = ctx.asOfMs ?? Date.now()
@@ -163,12 +170,15 @@ export function learn(ctx: LearnContext, prev: BrainState = loadBrain()): BrainS
   next.rollingNet = rollingNet
   next.rollingWr = rollingWr
   next.updatedAt = asOf
+  // Default: Peak natural pace (~1.8/day hist) — no fixed count.
+  next.maxTradesPerDay = 0
+  next.entryCooldownBars = SIMPLE.entryCooldownBars
 
   const lessons: string[] = []
   let mode: TraderMode = 'normal'
 
   // Peak entry filters stay locked (WF: mutating them underperformed static Peak).
-  // Learning = risk governor: BE timing, daily cap, pause, rare session prune.
+  // Learning = risk governor: pace, BE, daily loss, pause.
 
   if (ctx.atrPips > 0 && ctx.atrPips < 1.2) {
     lessons.push(`低ボラATR${ctx.atrPips.toFixed(2)}→警戒（Peak閾値は維持）`)
@@ -185,7 +195,7 @@ export function learn(ctx: LearnContext, prev: BrainState = loadBrain()): BrainS
       next.dailyLossCapPips,
       SIMPLE.dailyLossCapPips,
     )
-    lessons.push('3連敗→日次キャップ厳格')
+    lessons.push('3連敗→守勢（本数抑制）')
     mode = 'defend'
   }
 
@@ -194,7 +204,7 @@ export function learn(ctx: LearnContext, prev: BrainState = loadBrain()): BrainS
       next.dailyLossCapPips,
       SIMPLE.dailyLossCapPips,
     )
-    lessons.push(`直近ネット${rollingNet}p→日次キャップ厳格`)
+    lessons.push(`直近ネット${rollingNet}p→守勢`)
     mode = 'defend'
   }
 
@@ -237,7 +247,9 @@ export function learn(ctx: LearnContext, prev: BrainState = loadBrain()): BrainS
   ) {
     next.beTriggerPips = 10
     next.beLockPips = 2
-    lessons.push(`好調ネット+${rollingNet}p→攻勢(BE早め)`)
+    next.entryCooldownBars = 12
+    next.maxTradesPerDay = 0
+    lessons.push(`好調ネット+${rollingNet}p→攻勢(cool短縮・本数制限なし)`)
     mode = 'attack'
   }
 
@@ -250,11 +262,20 @@ export function learn(ctx: LearnContext, prev: BrainState = loadBrain()): BrainS
     mode = 'normal'
     next.beTriggerPips = SIMPLE.beTriggerPips
     next.beLockPips = SIMPLE.beLockPips
+    next.entryCooldownBars = SIMPLE.entryCooldownBars
+    next.maxTradesPerDay = 0
     lessons.push(`ヒスト日次${ctx.histDailyPips.toFixed(1)}p→攻勢キャンセル`)
   }
 
+  if (mode === 'defend' && !next.paused) {
+    // Soft pace brake only when edge is cold — not a product “3本” dogma.
+    next.entryCooldownBars = Math.max(SIMPLE.entryCooldownBars, 30)
+    next.maxTradesPerDay = 2
+    lessons.push('守勢: cool30 · 本日最大2本')
+  }
+
   if (lessons.length === 0) {
-    lessons.push('基準Peakを維持 · 成績収集中')
+    lessons.push('基準Peakを維持 · 本数は品質+cool+日次ロスで制御')
   }
 
   next.mode = mode
@@ -268,6 +289,7 @@ export function learn(ctx: LearnContext, prev: BrainState = loadBrain()): BrainS
     next.adxPrime,
     next.minAtrPips,
     next.entryCooldownBars,
+    next.maxTradesPerDay,
     next.maxHoldBars,
     next.beTriggerPips,
     next.beLockPips,
@@ -283,6 +305,7 @@ export function learn(ctx: LearnContext, prev: BrainState = loadBrain()): BrainS
     prev.policy.adxPrime,
     prev.policy.minAtrPips,
     prev.policy.entryCooldownBars,
+    prev.policy.maxTradesPerDay ?? 0,
     prev.policy.maxHoldBars,
     prev.policy.beTriggerPips,
     prev.policy.beLockPips,

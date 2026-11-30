@@ -3,8 +3,8 @@
  *
  * Research (Dukascopy Aug–Oct 2026): raw Peak ~1.8/day EV+4.6 daily+8.2.
  * At 50枚 (≈¥5,000/p) that variance is too large. Locked Heavy path:
- *   Peak gates · cool20 · minATR1.6 · max 3 trades/JST-day · daily cap 12p (1R)
- *   Caps clustered spam; still allows a few Peak-quality fills.
+ *   Peak gates · cool20 · minATR1.6 · daily cap 12p (1R)
+ *   No fixed daily count — Peak quality + cool + brain risk govern pace.
  *
  * Not a guarantee — losing days still happen. Design assumes fixed 50枚.
  */
@@ -42,19 +42,23 @@ export type EntryTrack = 'honmei' | 'day'
 
 export const SIMPLE = {
   name: 'KEHAI Peak Drive Heavy 50',
-  stack: '50枚固定 · 平日24h · 1日最大3本 · Peak選別',
+  stack: '50枚固定 · 平日24h · Peak選別 · 学習で本数制御',
   sources: [
     'UT Bot Alerts — TradingView (QuantNomad / HPotter)',
     'SSL Channel — TradingView classic',
     'ADX(14)+DI · WaveTrend · RSI(14) · HTFオフ',
-    '50枚 · 平日24h · cool20 · 1日最大3本 · 日次−12p(1R)',
+    '50枚 · 平日24h · cool20 · 固定本数なし · 日次−12p(1R)',
   ],
   /** Fixed operator size — logic is built around this, not the other way. */
   lots: 50,
   /** ¥ per pip at `lots` when 1枚 = 1万通貨 on USDJPY. */
   yenPerPip: 5000,
-  /** Hard max fills per Asia/Tokyo day (open counts). */
-  maxTradesPerDay: 3,
+  /**
+   * Soft default day quota. 0 = no fixed count (Peak+cool+日次ロス+学習).
+   * Brain may raise a defend cap when rolling edge collapses.
+   * (Old “max 3” was an unbacked relaxation of a ≤1/day research filter.)
+   */
+  maxTradesPerDay: 0,
   slPips: 12,
   tpPips: 24,
   /** Hard ceiling: one trade must never book worse than −SL (no −96 drift). */
@@ -135,31 +139,31 @@ export const SIMPLE = {
     netPips: 367.6,
     dailyPips: 8.17,
   },
-  /** Locked Heavy 50 path (Peak + cool20 + ≤3/day). */
+  /** Locked Heavy 50 path (Peak · cool20 · no fixed day count). */
   verified: {
-    period: '2026-08〜10 Dukascopy · Heavy50 · ≤3本/日',
+    period: '2026-08〜10 Dukascopy · Heavy50 · Peak自然本数',
     tradesPerDay: 1.8,
-    winRate: 60.0,
-    evPips: 4.6,
-    netPips: 367.6,
-    dailyPips: 8.17,
+    winRate: 51.9,
+    evPips: 2.51,
+    netPips: 203.4,
+    dailyPips: 4.42,
     lots: 50,
     yenPerPip: 5000,
-    yenDailyApprox: 40_000,
+    yenDailyApprox: 22_000,
   },
   hunter: {
     pairs: 1,
     tradesPerDay: 1.8,
     dailyPipsTarget: 8,
-    dailyPipsExpected: 8.2,
-    note: 'Heavy 50 · 1日最大3本 · cool20 · 日次−12p',
+    dailyPipsExpected: 4.4,
+    note: 'Heavy 50 · 固定本数なし · cool20 · 日次−12p · 学習守勢時のみ本数キャップ',
   },
   dayDesk: {
     tradesPerDay: 1.8,
     honmeiPerDay: 1.8,
     dayPerDay: 0,
-    weightedNetPips: 367.6,
-    note: 'Heavy 50 · 円建て1R停止',
+    weightedNetPips: 203.4,
+    note: 'Heavy 50 · Peak品質+学習 · 円建て1R停止',
   },
 } as const
 

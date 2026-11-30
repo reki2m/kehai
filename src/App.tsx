@@ -705,6 +705,7 @@ export default function App() {
             adxMin: p.adxMin,
             adxPrime: p.adxPrime,
             entryCooldownBars: p.entryCooldownBars,
+            maxTradesPerDay: p.maxTradesPerDay,
             maxHoldBars: p.maxHoldBars,
             beTriggerPips: p.beTriggerPips,
             beLockPips: p.beLockPips,
@@ -920,7 +921,7 @@ export default function App() {
     liveSpread,
     hasEntryOffer: !!entryAction && !!entrySession,
     todayTrades: dayTrades,
-    maxTradesPerDay: SIMPLE.maxTradesPerDay,
+    maxTradesPerDay: brain.policy.maxTradesPerDay ?? SIMPLE.maxTradesPerDay,
   }
   const { blockReason: entryBlockReason, canMarkEntry } =
     computeEntryGate(gateInput)
@@ -935,6 +936,7 @@ export default function App() {
       dailyHalted,
       dayNet,
       dayTrades,
+      brain.policy.maxTradesPerDay,
       brain.policy.paused,
       brain.policy.pauseReason,
       extraBlock,

@@ -18,8 +18,9 @@ export interface EntryGateInput {
   /** Optional extra hard blocks (slip / freshness). */
   extraBlock?: string | null
   hasEntryOffer: boolean
-  /** JST fills today (closed + open). Heavy 50: max 3. */
+  /** JST fills today (closed + open). */
   todayTrades?: number
+  /** 0 / omit = no fixed day count (brain may set a defend soft cap). */
   maxTradesPerDay?: number
 }
 
@@ -39,7 +40,7 @@ export function computeEntryGate(input: EntryGateInput): EntryGate {
   else if (input.dailyHalted)
     blockReason = `日次ロス上限（本日${input.dayNet}p）`
   else if (dayQuotaFull)
-    blockReason = `本日上限 ${usedDay}/${maxDay}本（Heavy）`
+    blockReason = `本日上限 ${usedDay}/${maxDay}本（学習守勢）`
   else if (input.paused)
     blockReason = input.pauseReason ?? '学習休場中'
   else if (input.extraBlock) blockReason = input.extraBlock
@@ -99,7 +100,7 @@ export function deriveBoardSignal(
       ...raw,
       action: 'WAIT',
       label: 'WAIT',
-      reason: `本日${usedDay}/${maxDay}本消化 · Heavy停止`,
+      reason: `本日${usedDay}/${maxDay}本消化 · 学習守勢`,
     }
   }
   if (gate.extraBlock) {

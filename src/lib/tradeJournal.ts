@@ -25,6 +25,7 @@ export interface JournalEntry {
     | 'adxMin'
     | 'adxPrime'
     | 'entryCooldownBars'
+    | 'maxTradesPerDay'
     | 'maxHoldBars'
     | 'beTriggerPips'
     | 'beLockPips'

@@ -62,11 +62,22 @@ describe('computeEntryGate', () => {
     )
   })
 
-  it('blocks when Heavy daily trade quota is full', () => {
-    const input = { ...base, todayTrades: 3, maxTradesPerDay: 3 }
+  it('blocks when brain soft day quota is full', () => {
+    const input = { ...base, todayTrades: 2, maxTradesPerDay: 2 }
     const g = computeEntryGate(input)
     expect(g.canMarkEntry).toBe(false)
     expect(g.blockReason).toContain('本日上限')
     expect(deriveBoardSignal(raw, input).action).toBe('WAIT')
   })
+
+  it('allows unlimited day count when maxTradesPerDay is 0', () => {
+    const g = computeEntryGate({
+      ...base,
+      todayTrades: 9,
+      maxTradesPerDay: 0,
+    })
+    expect(g.canMarkEntry).toBe(true)
+    expect(g.blockReason).toBeNull()
+  })
 })
+

@@ -115,7 +115,10 @@ export function LearnPanel({
       <ul className="learn-policy">
         <li>
           ADX ≥{p.adxMin}/{p.adxPrime} · cool{p.entryCooldownBars} · hold
-          {p.maxHoldBars}
+          {p.maxHoldBars} · 本日
+          {(p.maxTradesPerDay ?? 0) > 0
+            ? `最大${p.maxTradesPerDay}本`
+            : '本数制限なし'}
         </li>
         <li>
           SL{p.slPips}/TP{p.tpPips} · BE+{p.beTriggerPips}/+{p.beLockPips} ·

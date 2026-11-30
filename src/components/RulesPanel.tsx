@@ -19,7 +19,7 @@ export function RulesPanel() {
         <li>
           <strong>目標</strong>
           <span>
-            Heavy {SIMPLE.lots}枚 · 1日{SIMPLE.maxTradesPerDay}本 · EV +
+            Heavy {SIMPLE.lots}枚 · 固定本数なし（Peak品質+cool+学習）· EV +
             {SIMPLE.verified.evPips}p · 日次約+{SIMPLE.verified.dailyPips}p（約
             {Math.round(SIMPLE.verified.yenDailyApprox / 10000)}万円）·
             銘柄はATR最大のFXを自動選択（ドル円限定なし）
@@ -52,7 +52,7 @@ export function RulesPanel() {
           <span>
             本日ネット−{SIMPLE.dailyLossCapPips}pで新規停止（1R · 約
             {(SIMPLE.dailyLossCapPips * SIMPLE.yenPerPip) / 10000}
-            万円 · 2本目禁止）
+            万円）。本数キャップは学習の守勢時のみ
           </span>
         </li>
         <li>
