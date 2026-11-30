@@ -31,12 +31,19 @@ body,
   height: 100%;
 }
 
+html {
+  /* Kill any browser / PWA inset above the brand. */
+  padding-top: 0;
+}
+
 body {
   font-family: var(--font-ui);
   color: var(--text);
   background: var(--ink);
   -webkit-font-smoothing: antialiased;
   text-rendering: optimizeLegibility;
+  padding-top: 0;
+  margin-top: 0;
 }
 
 button,

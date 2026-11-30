@@ -2015,7 +2015,7 @@ export default function App() {
       )}
 
       <header className="site-head">
-        <div className="head-strip head-strip-speech" aria-label="要人発言帯">
+        <div className="head-strip head-strip-main" aria-label="ヘッダー">
           <p className="brand">FX Plus</p>
           <SpeechMarquee
             events={events}
@@ -2026,8 +2026,6 @@ export default function App() {
             <span>JST</span>
             <strong>{jstClock}</strong>
           </div>
-        </div>
-        <div className="head-strip head-strip-controls">
           <div className="desk-mode-toggle" role="group" aria-label="画面モード">
             <button
               type="button"
@@ -2050,10 +2048,6 @@ export default function App() {
               ラボ
             </button>
           </div>
-          <p className="tagline">
-            自立トレーダー · {modeLabel(brain.policy.mode)} · SL
-            {brain.policy.slPips}/TP{brain.policy.tpPips}
-          </p>
           <div className="controls" role="toolbar" aria-label="設定">
           <label className="control">
             <span>銘柄</span>
