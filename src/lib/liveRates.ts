@@ -82,7 +82,7 @@ interface YahooChart {
           volume?: (number | null)[]
         }>
       }
-      meta?: { regularMarketPrice?: number }
+      meta?: { regularMarketPrice?: number; regularMarketTime?: number }
     }>
     error?: { description?: string }
   }
@@ -268,15 +268,46 @@ async function fetchSnapshotTick(pairId: PairId): Promise<LiveQuote | null> {
   }
 }
 
+/** Yahoo chart meta last — VIX / DXY / US10Y etc. (via Vite proxy / corsproxy). */
+export async function fetchYahooQuote(
+  pairId: PairId,
+): Promise<LiveQuote | null> {
+  const symbol = encodeURIComponent(YAHOO_SYMBOLS[pairId])
+  const url = apiUrl(
+    `/api/yahoo/v8/finance/chart/${symbol}?interval=1m&range=1d`,
+  )
+  const res = await fetch(url)
+  if (!res.ok) throw new Error(`Yahoo quote ${res.status}`)
+  const data = (await res.json()) as YahooChart
+  if (data.chart?.error) {
+    throw new Error(data.chart.error.description ?? 'Yahoo quote error')
+  }
+  const result = data.chart?.result?.[0]
+  const meta = result?.meta
+  const px = meta?.regularMarketPrice
+  if (px == null || !Number.isFinite(px)) return null
+  const atRaw = meta?.regularMarketTime
+  const at =
+    typeof atRaw === 'number' && Number.isFinite(atRaw)
+      ? atRaw
+      : Math.floor(Date.now() / 1000)
+  return {
+    price: px,
+    source: 'Yahoo',
+    at,
+  }
+}
+
 /**
  * 複数ソースを並列に取り、いちばん新しい（同点なら bid/ask 付き）を採用。
- * 優先: biquote（無料・CORS・bid/ask）→ Twelve → CI Swissquote tick。
+ * 優先: biquote（無料・CORS・bid/ask）→ Twelve → Yahoo → CI Swissquote tick。
  */
 export async function fetchLiveQuote(pairId: PairId): Promise<LiveQuote | null> {
   const tasks: Promise<LiveQuote | null>[] = [
     fetchBiquoteQuote(pairId).catch(() => null),
     fetchTwelvePrice(pairId).catch(() => null),
     fetchTwelveQuote(pairId).catch(() => null),
+    fetchYahooQuote(pairId).catch(() => null),
     fetchSnapshotTick(pairId).catch(() => null),
   ]
   const results = (await Promise.all(tasks)).filter((q): q is LiveQuote => !!q)

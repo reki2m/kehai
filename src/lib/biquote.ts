@@ -37,6 +37,15 @@ export const BIQUOTE_SYMBOLS: Partial<Record<PairId, string>> = {
   USOIL: 'USOIL',
   NIKKEI: 'JP225',
   DOW: 'US30',
+  XAU: 'XAUUSD',
+}
+
+const PAIR_BY_BIQUOTE: Record<string, PairId> = Object.fromEntries(
+  Object.entries(BIQUOTE_SYMBOLS).map(([id, sym]) => [sym, id as PairId]),
+) as Record<string, PairId>
+
+export function pairIdFromBiquoteSymbol(symbol: string): PairId | null {
+  return PAIR_BY_BIQUOTE[symbol] ?? null
 }
 
 const OHLC_INTERVAL: Partial<Record<Timeframe, string>> = {
@@ -97,15 +106,22 @@ export function tickToQuote(tick: BiquoteTick): BiquoteQuote | null {
 
 export async function fetchBiquoteQuote(
   pairId: PairId,
+  opts?: { allowStale?: boolean },
 ): Promise<BiquoteQuote | null> {
   const symbol = BIQUOTE_SYMBOLS[pairId]
   if (!symbol) return null
+  const allowStale = opts?.allowStale === true
   const res = await fetch(
-    `${BASE}/api/${encodeURIComponent(symbol)}?allowStale=false&_=${Date.now()}`,
+    `${BASE}/api/${encodeURIComponent(symbol)}?allowStale=${allowStale}&_=${Date.now()}`,
   )
   if (res.status === 404) return null
   if (!res.ok) throw new Error(`biquote ${res.status}`)
   const data = (await res.json()) as BiquoteTick
+  // Context strip: keep slightly stale weekend quotes visible.
+  if (allowStale && data.stale) {
+    const q = tickToQuote({ ...data, stale: false })
+    return q
+  }
   return tickToQuote(data)
 }
 
@@ -154,6 +170,10 @@ export async function fetchBiquoteCandles(
 }
 
 export type BiquoteTickHandler = (quote: BiquoteQuote) => void
+export type BiquoteMultiTickHandler = (
+  pairId: PairId,
+  quote: BiquoteQuote,
+) => void
 
 /**
  * Push ticks over SignalR. Returns a stop() disposer.
@@ -163,9 +183,28 @@ export function subscribeBiquoteTicks(
   pairId: PairId,
   onTick: BiquoteTickHandler,
 ): () => void {
-  const symbol = BIQUOTE_SYMBOLS[pairId]
-  if (!symbol) return () => {}
+  return subscribeBiquoteTicksMany([pairId], (id, q) => {
+    if (id === pairId) onTick(q)
+  })
+}
 
+/**
+ * One SignalR hub for several symbols (related-watch strip).
+ */
+export function subscribeBiquoteTicksMany(
+  pairIds: PairId[],
+  onTick: BiquoteMultiTickHandler,
+): () => void {
+  const symbols = [
+    ...new Set(
+      pairIds
+        .map((id) => BIQUOTE_SYMBOLS[id])
+        .filter((s): s is string => !!s),
+    ),
+  ]
+  if (!symbols.length) return () => {}
+
+  const want = new Set(symbols)
   let stopped = false
   let conn: HubConnection | null = null
 
@@ -181,9 +220,11 @@ export function subscribeBiquoteTicks(
     if (stopped) return
     const ticks = Array.isArray(raw) ? raw : [raw]
     for (const t of ticks) {
-      if (t?.symbol && t.symbol !== symbol) continue
+      if (!t?.symbol || !want.has(t.symbol)) continue
+      const pairId = pairIdFromBiquoteSymbol(t.symbol)
+      if (!pairId) continue
       const q = tickToQuote(t)
-      if (q) onTick(q)
+      if (q) onTick(pairId, q)
     }
   })
 
@@ -194,11 +235,16 @@ export function subscribeBiquoteTicks(
         await connection.stop().catch(() => {})
         return
       }
-      // Hub accepts a single symbol or an array depending on version
       try {
-        await connection.invoke('Subscribe', [symbol])
+        await connection.invoke('Subscribe', symbols)
       } catch {
-        await connection.invoke('Subscribe', symbol)
+        for (const symbol of symbols) {
+          try {
+            await connection.invoke('Subscribe', symbol)
+          } catch {
+            /* keep others */
+          }
+        }
       }
     } catch {
       /* REST poll remains the fallback */

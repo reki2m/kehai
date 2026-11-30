@@ -32,6 +32,7 @@ import {
   preserveLiveTip,
   sanitizeCandles,
 } from './lib/liveRates'
+import { useContextQuotes } from './hooks/useContextQuotes'
 import { useLiveQuotes } from './hooks/useLiveQuotes'
 import { computeEntryGate, deriveBoardSignal } from './lib/entryGate'
 import { resolveManualClose } from './lib/tradeClose'
@@ -434,6 +435,8 @@ export default function App() {
     onShockClear: () => setShockReport(null),
     onQuote: () => setLastQuoteAtMs(Date.now()),
   })
+
+  const contextQuotes = useContextQuotes()
 
   // CI live-data meta freshness (Pages/raw branch health).
   useEffect(() => {
@@ -1794,6 +1797,7 @@ export default function App() {
             <ContextCharts
               links={contextWatch?.links ?? []}
               series={contextSeries}
+              quotes={contextQuotes}
               loading={contextLoading}
             />
             <DeskOpsPanel

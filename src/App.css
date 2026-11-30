@@ -589,7 +589,8 @@
   opacity: 0.75;
 }
 
-.context-ticker-item.is-related {
+.context-ticker-item.is-related,
+.context-ticker-item.is-live {
   opacity: 1;
 }
 
@@ -600,9 +601,20 @@
   flex: 1 1 auto;
 }
 
+.context-ticker-item .context-last {
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
+  font-weight: 600;
+}
+
 .context-ticker-item .context-last.muted {
   color: var(--muted);
   font-weight: 400;
+}
+
+.context-badge-live {
+  color: #5eead4;
+  border-color: color-mix(in srgb, #5eead4 45%, transparent);
 }
 
 .context-charts-grid {
