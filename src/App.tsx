@@ -1738,43 +1738,46 @@ export default function App() {
           </div>
         </section>
 
-        <div className="side-stack">
-          <SimpleBoard
-            signal={signal}
-            pair={pair}
-            inPosition={inPosition}
-            openPips={openPips}
-            openLevels={
-              openLevels
-                ? {
-                    entry: openLevels.entry,
-                    sl: openLevels.sl,
-                    tp: openLevels.tp,
-                    beArmed: openLevels.beArmed,
-                    slPips: openLevels.slPips,
-                    tpPips: openLevels.tpPips,
-                  }
-                : null
-            }
-          />
-          <ContextCharts
-            links={contextWatch?.links ?? []}
-            series={contextSeries}
-            loading={contextLoading}
-          />
-          <DeskOpsPanel
-            entryBlock={entryBlockReason}
-            spreadPips={liveSpread}
-            freshness={freshness}
-            slip={slipStatus}
-          />
-          <FillLogPanel
-            closed={stats.closed}
-            boardSource={boardSource}
-            boardSpreadPips={liveSpread ?? 0.2}
-            refreshKey={fillLogTick}
-          />
-          <LearnPanel
+        <aside className="side-rail" aria-label="デスク右レール">
+          <div className="side-scroll side-scroll-board">
+            <SimpleBoard
+              signal={signal}
+              pair={pair}
+              inPosition={inPosition}
+              openPips={openPips}
+              openLevels={
+                openLevels
+                  ? {
+                      entry: openLevels.entry,
+                      sl: openLevels.sl,
+                      tp: openLevels.tp,
+                      beArmed: openLevels.beArmed,
+                      slPips: openLevels.slPips,
+                      tpPips: openLevels.tpPips,
+                    }
+                  : null
+              }
+            />
+          </div>
+          <div className="side-scroll side-scroll-aux">
+            <ContextCharts
+              links={contextWatch?.links ?? []}
+              series={contextSeries}
+              loading={contextLoading}
+            />
+            <DeskOpsPanel
+              entryBlock={entryBlockReason}
+              spreadPips={liveSpread}
+              freshness={freshness}
+              slip={slipStatus}
+            />
+            <FillLogPanel
+              closed={stats.closed}
+              boardSource={boardSource}
+              boardSpreadPips={liveSpread ?? 0.2}
+              refreshKey={fillLogTick}
+            />
+            <LearnPanel
             brain={brain}
             atrPips={atrPipsLive}
             journal={journal}
@@ -1862,7 +1865,8 @@ export default function App() {
             error={newsError}
             alertIds={alertIds}
           />
-        </div>
+          </div>
+        </aside>
       </main>
     </div>
   )
