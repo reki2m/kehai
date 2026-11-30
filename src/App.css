@@ -455,10 +455,17 @@
 .rate-hero-board.rate-stack {
   display: grid !important;
   grid-template-columns: minmax(0, 1fr) !important;
+  grid-auto-rows: auto !important;
   grid-auto-flow: row !important;
   align-items: stretch;
-  gap: 0.35rem;
+  justify-items: stretch;
+  gap: 0.45rem;
   width: 100%;
+}
+
+.rate-hero-board > .rate-hero-cell {
+  width: 100%;
+  max-width: 100%;
 }
 
 .rate-hero-cell {

@@ -455,7 +455,16 @@ export function PriceChart({
       chart.remove()
       chartRef.current = null
     }
-  }, [pair.digits, pair.pip])
+  }, [pair.id, pair.digits, pair.pip])
+
+  // Pair change: wipe tip-cache so full setData + scale refit always runs.
+  useEffect(() => {
+    lastBarTime.current = null
+    prevLen.current = 0
+    overlayKeyRef.current = ''
+    markersKey.current = ''
+    setResyncEpoch((n) => n + 1)
+  }, [pair.id])
 
   useEffect(() => {
     if (!candleSeries.current || candles.length === 0) return
@@ -472,7 +481,7 @@ export function PriceChart({
     const newBar =
       lastBarTime.current != null && last.time !== lastBarTime.current
     const firstPaint = lastBarTime.current == null
-    const overlayKey = `${overlays.join(',')}|${signalParams?.utKey ?? ''}/${signalParams?.utAtr ?? ''}/${signalParams?.sslLen ?? ''}|r${resyncEpoch}`
+    const overlayKey = `${pair.id}|${overlays.join(',')}|${signalParams?.utKey ?? ''}/${signalParams?.utAtr ?? ''}/${signalParams?.sslLen ?? ''}|r${resyncEpoch}`
     const overlayChanged = overlayKeyRef.current !== overlayKey
     overlayKeyRef.current = overlayKey
 
@@ -650,9 +659,14 @@ export function PriceChart({
 
     volHist.current?.setData(toVolumeBars(overlaySrc, pair.pip))
 
-    // Fit only on first paint / overlay change. Refitting every new bar rewinds the tip.
+    // Fit on first paint / pair / overlay change. Refitting every new bar rewinds the tip.
     if ((firstPaint || overlayChanged) && chartRef.current) {
       fitVisibleBars(chartRef.current, view.length)
+      try {
+        chartRef.current.priceScale('right').applyOptions({ autoScale: true })
+      } catch {
+        /* ignore */
+      }
     } else if (newBar && chartRef.current) {
       try {
         chartRef.current.timeScale().scrollToRealTime()
@@ -660,7 +674,7 @@ export function PriceChart({
         /* ignore */
       }
     }
-  }, [candles, overlays, signalParams, pair.digits, pair.pip, resyncEpoch])
+  }, [candles, overlays, signalParams, pair.id, pair.digits, pair.pip, resyncEpoch])
 
   const markerWindowStart =
     candles.length > 0

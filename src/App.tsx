@@ -1900,6 +1900,7 @@ export default function App() {
             {candles.length >= 30 ? (
               <ErrorBoundary>
                 <PriceChart
+                  key={pairId}
                   candles={candles}
                   pair={pair}
                   overlays={overlays}
