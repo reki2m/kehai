@@ -85,7 +85,7 @@
   margin: 0;
   flex: 0 0 auto;
   font-family: var(--font-display);
-  font-size: clamp(1.25rem, 2vw, 1.7rem);
+  font-size: clamp(1.55rem, 2.6vw, 2.05rem);
   font-weight: 700;
   letter-spacing: 0.04em;
   line-height: 1;
@@ -249,11 +249,12 @@
 .head-strip-speech {
   flex-wrap: nowrap;
   gap: 0.55rem 0.75rem;
-  padding-block: 0.04rem 0.1rem;
+  padding-block: 0.08rem 0.12rem;
 }
 
 .head-strip-speech .brand {
   flex: 0 0 auto;
+  font-size: clamp(1.65rem, 2.8vw, 2.2rem);
 }
 
 .head-strip-speech .head-clock {
@@ -298,8 +299,10 @@
     #000 96%,
     transparent 100%
   );
-  font-size: 0.78rem;
+  font-size: clamp(0.95rem, 1.35vw, 1.12rem);
+  font-weight: 500;
   letter-spacing: 0.02em;
+  line-height: 1.25;
   white-space: nowrap;
   color: #f5f5f5;
 }
@@ -4440,8 +4443,13 @@
 }
 
 @media (max-width: 640px) {
-  .brand {
-    font-size: 2.4rem;
+  .brand,
+  .head-strip-speech .brand {
+    font-size: 1.85rem;
+  }
+
+  .speech-marquee {
+    font-size: 0.92rem;
   }
 
   .segmented.overlays {
