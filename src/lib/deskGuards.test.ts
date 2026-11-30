@@ -20,18 +20,20 @@ describe('parsePriceInput', () => {
 })
 
 describe('spread thresholds', () => {
-  it('warns above 0.5 and blocks above 1.5', () => {
-    expect(spreadWarnsEntry(0.7)).toBe(true)
+  it('never gates on live BBO — desk uses fixed 0.2p', () => {
+    expect(spreadWarnsEntry(0.7)).toBe(false)
     expect(spreadBlocksEntry(0.7)).toBe(false)
-    expect(spreadBlocksEntry(1.6)).toBe(true)
+    expect(spreadBlocksEntry(1.6)).toBe(false)
   })
 })
 
 describe('displayBidAsk', () => {
-  it('falls back to synthetic 0.2 when live inverted', () => {
-    const d = displayBidAsk(150, 0.01, 150.1, 150.0)
+  it('always uses fixed 0.2 around mid (ignores live BBO)', () => {
+    const d = displayBidAsk(150, 0.01, 149.9, 150.1)
     expect(d.fromLive).toBe(false)
     expect(d.spreadPips).toBe(0.2)
+    expect(d.bid).toBeCloseTo(149.999, 5)
+    expect(d.ask).toBeCloseTo(150.001, 5)
   })
 })
 

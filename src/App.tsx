@@ -85,12 +85,7 @@ import {
   type ContextWatchState,
 } from './lib/contextWatch'
 import { formatJstNow, toJstParts } from './lib/jstTime'
-import {
-  displayBidAsk,
-  entryNewsBlock,
-  spreadBlocksEntry,
-  spreadWarnsEntry,
-} from './lib/deskGuards'
+import { displayBidAsk, entryNewsBlock } from './lib/deskGuards'
 import { atr } from './lib/indicators'
 import { evaluateSimple, SIMPLE } from './lib/simpleSignal'
 import {
@@ -798,8 +793,7 @@ export default function App() {
   const bidNum = bbo?.bid ?? NaN
   const askNum = bbo?.ask ?? NaN
   const liveSpread = bbo?.spreadPips ?? null
-  const spreadWide = bbo?.fromLive ? spreadBlocksEntry(liveSpread) : false
-  const spreadWarn = bbo?.fromLive ? spreadWarnsEntry(liveSpread) : false
+  const spreadWide = false
   const bid = Number.isFinite(bidNum) ? bidNum.toFixed(pair.digits) : '—'
   const ask = Number.isFinite(askNum) ? askNum.toFixed(pair.digits) : '—'
   const midText = Number.isFinite(mid) ? mid.toFixed(pair.digits) : '—'
@@ -1657,8 +1651,6 @@ export default function App() {
           <DeskOpsPanel
             entryBlock={entryBlockReason}
             spreadPips={liveSpread}
-            fromLiveSpread={!!bbo?.fromLive}
-            spreadWarn={spreadWarn}
             freshness={freshness}
             slip={slipStatus}
           />
