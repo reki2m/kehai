@@ -17,7 +17,13 @@ import {
 } from './lib/fusionConfluence'
 import type { FxSession } from './lib/apex'
 import { BIQUOTE_SYMBOLS, subscribeBiquoteTicks } from './lib/biquote'
-import { histCandlesUrl, histSignalsUrl } from './lib/http'
+import { histCandlesUrl, histSignalsUrl, liveMetaUrl } from './lib/http'
+import {
+  evaluateFreshness,
+  formatAgeSec,
+  type FreshStatus,
+  type LiveMeta,
+} from './lib/liveFreshness'
 import {
   applyLiveTick,
   fetchLiveCandles,
@@ -193,6 +199,11 @@ export default function App() {
   const [otherPnl, setOtherPnl] = useState('')
   const [liveBid, setLiveBid] = useState<number | null>(null)
   const [liveAsk, setLiveAsk] = useState<number | null>(null)
+  const [lastQuoteAtMs, setLastQuoteAtMs] = useState<number | null>(null)
+  const [metaFetchedAtSec, setMetaFetchedAtSec] = useState<number | null>(null)
+  const [liveMeta, setLiveMeta] = useState<LiveMeta | null>(null)
+  const [freshClock, setFreshClock] = useState(() => Date.now())
+  const staleAnnounced = useRef(false)
   const [book, setBook] = useState<BookScanResult | null>(null)
   const [bookLoading, setBookLoading] = useState(false)
   const lastSpokenBar = useRef<number | null>(null)
@@ -380,6 +391,8 @@ export default function App() {
     setShockReport(null)
     setLiveBid(null)
     setLiveAsk(null)
+    setLastQuoteAtMs(null)
+    staleAnnounced.current = false
     if (shockClearTimer.current) {
       window.clearTimeout(shockClearTimer.current)
       shockClearTimer.current = null
@@ -419,6 +432,7 @@ export default function App() {
       if (cancelled) return
       const px = q.price
       setLivePrice(px)
+      setLastQuoteAtMs(Date.now())
       if (q.bid != null && Number.isFinite(q.bid)) setLiveBid(q.bid)
       if (q.ask != null && Number.isFinite(q.ask)) setLiveAsk(q.ask)
       // Hidden tab: keep mid for board, but don't mutate candle geometry.
@@ -520,6 +534,35 @@ export default function App() {
       }
     }
   }, [pairId, timeframe, pair.label, shockAlert])
+
+  // CI live-data meta freshness (Pages/raw branch health).
+  useEffect(() => {
+    let cancelled = false
+    async function loadMeta() {
+      try {
+        const res = await fetch(liveMetaUrl())
+        if (!res.ok) throw new Error(`meta ${res.status}`)
+        const data = (await res.json()) as LiveMeta
+        if (cancelled) return
+        setLiveMeta(data)
+        if (Number.isFinite(data.fetchedAt)) setMetaFetchedAtSec(data.fetchedAt)
+      } catch {
+        /* keep last good meta */
+      }
+    }
+    void loadMeta()
+    const id = window.setInterval(() => void loadMeta(), 60_000)
+    return () => {
+      cancelled = true
+      window.clearInterval(id)
+    }
+  }, [])
+
+  // Tick age display + stale escalation without waiting for the next quote.
+  useEffect(() => {
+    const id = window.setInterval(() => setFreshClock(Date.now()), 2000)
+    return () => window.clearInterval(id)
+  }, [])
 
   useEffect(() => {
     let cancelled = false
@@ -637,10 +680,29 @@ export default function App() {
   const weekRoll = useMemo(() => weekCompare(stats), [stats.closed.length])
   const newsBlockLabel = entryNewsBlock(events)
   const shockFrozen = shockReport != null
+  const freshness: FreshStatus = useMemo(
+    () =>
+      evaluateFreshness({
+        nowMs: freshClock,
+        lastQuoteAtMs,
+        metaFetchedAtSec,
+      }),
+    [freshClock, lastQuoteAtMs, metaFetchedAtSec],
+  )
   const beTrigger = brain.policy.beTriggerPips
   const beLock = brain.policy.beLockPips
   const autoExitKey = useRef<string | null>(null)
   const beArmedRef = useRef(false)
+
+  useEffect(() => {
+    if (!freshness.blocksEntry) {
+      staleAnnounced.current = false
+      return
+    }
+    if (staleAnnounced.current || !voiceOn) return
+    staleAnnounced.current = true
+    speak(`レートが古いです。新規エントリーを停止しました`, { priority: 1 })
+  }, [freshness.blocksEntry, freshness.level, voiceOn])
 
   useEffect(() => {
     try {
@@ -863,6 +925,7 @@ export default function App() {
     if (dailyHalted) return `日次ロス上限（本日${dayNet}p）`
     if (brain.policy.paused)
       return brain.policy.pauseReason ?? '学習休場中'
+    if (freshness.blocksEntry) return freshness.label
     if (shockFrozen) return '急変凍結中'
     if (newsBlockLabel) return `ニュース回避（${newsBlockLabel}）`
     if (spreadWide)
@@ -874,6 +937,7 @@ export default function App() {
     !inPosition &&
     !dailyHalted &&
     !brain.policy.paused &&
+    !freshness.blocksEntry &&
     !shockFrozen &&
     !newsBlockLabel &&
     !spreadWide &&
@@ -903,6 +967,14 @@ export default function App() {
         action: 'WAIT' as const,
         label: 'WAIT',
         reason: `日次ロス上限 · 本日${dayNet}p · 新規停止`,
+      }
+    }
+    if (freshness.blocksEntry) {
+      return {
+        ...raw,
+        action: 'WAIT' as const,
+        label: 'WAIT',
+        reason: freshness.label,
       }
     }
     if (shockFrozen) {
@@ -936,6 +1008,8 @@ export default function App() {
     dailyHalted,
     dayNet,
     brain.policy,
+    freshness.blocksEntry,
+    freshness.label,
     shockFrozen,
     newsBlockLabel,
     spreadWide,
@@ -1364,13 +1438,35 @@ export default function App() {
       return liveError ? 'レート取得失敗 · 再読み込み' : 'レート待機中'
     }
     const cleaned = liveSource.replace(/^ライブ\s*[·•.\-:]?\s*/u, '').trim()
-    return cleaned ? `ライブ · ${cleaned}` : 'ライブ'
+    const base = cleaned ? `ライブ · ${cleaned}` : 'ライブ'
+    const age = formatAgeSec(freshness.quoteAgeSec)
+    if (freshness.level === 'ok') return `${base} · ${age}`
+    return `${base} · ${freshness.label}`
   })()
 
   return (
     <div className={`app ${booted ? 'is-ready' : ''}`}>
       <div className="atmosphere" aria-hidden />
       <div className="tide" aria-hidden />
+
+      {freshness.level !== 'ok' && freshness.level !== 'unknown' && (
+        <div
+          className={`fresh-top fresh-${freshness.level}`}
+          role="status"
+        >
+          <strong>{freshness.label}</strong>
+          <span>
+            クォート {formatAgeSec(freshness.quoteAgeSec)}
+            {metaFetchedAtSec != null
+              ? ` · CI ${formatAgeSec(freshness.metaAgeSec)}`
+              : ''}
+            {liveMeta?.health?.usdjpyTickOk === false
+              ? ' · USDJPY tick 失敗'
+              : ''}
+            {freshness.blocksEntry ? ' · 新規停止' : ' · 監視中'}
+          </span>
+        </div>
+      )}
 
       {shockReport && (
         <div
@@ -1788,6 +1884,7 @@ export default function App() {
             spreadPips={liveSpread}
             fromLiveSpread={!!bbo?.fromLive}
             spreadWarn={spreadWarn}
+            freshness={freshness}
           />
           <LearnPanel
             brain={brain}

@@ -56,8 +56,9 @@ export function RulesPanel() {
         <li>
           <strong>ガード</strong>
           <span>
-            ニュース±30分 · BBO警告&gt;{MAX_ENTRY_SPREAD_PIPS}p / 停止&gt;1.5p ·
-            急変凍結 · 日次ロス上限 · 学習休場
+            レート鮮度（30秒超で新規停止）· ニュース±30分 · BBO警告&gt;
+            {MAX_ENTRY_SPREAD_PIPS}p / 停止&gt;1.5p · 急変凍結 · 日次ロス上限 ·
+            学習休場
           </span>
         </li>
         <li>

@@ -7,7 +7,9 @@
     "dev": "vite",
     "build": "tsc -b && vite build",
     "lint": "oxlint",
-    "preview": "vite preview"
+    "preview": "vite preview",
+    "fetch:live": "node scripts/fetch_live.mjs",
+    "fetch:news": "node scripts/fetch_news.mjs"
   },
   "dependencies": {
     "@microsoft/signalr": "^8.0.29",

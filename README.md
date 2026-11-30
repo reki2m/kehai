@@ -26,9 +26,11 @@ USDJPY 1分スキャルの**手動執行デスク**。サインは Peak Drive、
 ```bash
 npm install
 npm run dev
+npm run fetch:live   # public/live + meta 鮮度
+npm run fetch:news
 ```
 
-運用手順は [docs/OPERATOR.md](docs/OPERATOR.md)。
+運用手順は [docs/OPERATOR.md](docs/OPERATOR.md)。レートが古いと新規エントリーを自動停止します。
 
 ## ライブレート
 

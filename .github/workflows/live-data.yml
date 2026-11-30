@@ -36,6 +36,12 @@ jobs:
           sleep 12
           node scripts/fetch_live.mjs
           printf '%s\n' '{"git":{"deploymentEnabled":false}}' > public/live/vercel.json
+          node -e "
+            const m=require('./public/live/meta.json');
+            console.log('health', JSON.stringify(m.health||m));
+            if (!m.health?.usdjpyTickOk) { console.error('USDJPY tick missing'); process.exit(1); }
+            if ((m.failRate??1) > 0.5) { console.error('failRate too high', m.failRate); process.exit(1); }
+          "
       - name: Publish to live-data branch
         uses: peaceiris/actions-gh-pages@v4
         with:
