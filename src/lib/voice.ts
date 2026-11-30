@@ -28,6 +28,9 @@ function loadStoredVolume(): number {
 voiceVolume = typeof localStorage !== 'undefined' ? loadStoredVolume() : 0.85
 
 type Priority = 0 | 1 | 2 | 3 // 0=critical(entry) 1=alert 2=news 3=rate
+/** One cadence for every line — matches レート読み上げ. Priority only orders the queue. */
+const UTTER_RATE = 1.28
+const UTTER_PITCH = 1
 
 interface QueueItem {
   text: string
@@ -400,11 +403,15 @@ function drainQueue(): void {
     const spoken = forSpeech(next.text)
     const u = new SpeechSynthesisUtterance(spoken)
     u.lang = 'ja-JP'
-    // Rate lines speak briskly; alerts stay near-normal for clarity.
-    u.rate = next.priority <= 1 ? 1.05 : next.priority >= 3 ? 1.28 : 1.1
-    u.pitch = 1
+    // Every line uses the rate-reading voice settings (no slower alert voice).
+    u.rate = UTTER_RATE
+    u.pitch = UTTER_PITCH
     const voice = ensureVoices()
-    if (voice) u.voice = voice
+    if (voice) {
+      u.voice = voice
+      // Re-assert lang from the pinned voice so Chrome doesn't swap speakers.
+      if (voice.lang) u.lang = voice.lang
+    }
     // Set volume AFTER voice — Chromium often ignores volume if set before.
     u.volume = utterVolume()
     activeUtterance = u
