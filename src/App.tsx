@@ -6,6 +6,7 @@ import { BookPanel } from './components/BookPanel'
 import { ContextCharts } from './components/ContextCharts'
 import { HistPerformancePanel } from './components/HistPerformancePanel'
 import { FusionPanel } from './components/FusionPanel'
+import { LearnPanel } from './components/LearnPanel'
 import { RulesPanel } from './components/RulesPanel'
 import { SessionStatsPanel } from './components/SessionStatsPanel'
 import { SimpleBoard } from './components/SimpleBoard'
@@ -73,7 +74,17 @@ import {
 } from './lib/contextWatch'
 import { formatJstNow, toJstParts } from './lib/jstTime'
 import { BROKER_SPREAD_PIPS } from './lib/filters'
+import { atr } from './lib/indicators'
 import { evaluateSimple, SIMPLE } from './lib/simpleSignal'
+import {
+  defaultBrain,
+  learn,
+  loadBrain,
+  mergeDisabledSessions,
+  modeLabel,
+  saveBrain,
+  type BrainState,
+} from './lib/traderBrain'
 import { investigateShockCause, type ShockCauseReport } from './lib/shockCause'
 import { ShockDetector } from './lib/shockDetect'
 import {
@@ -505,11 +516,27 @@ export default function App() {
     }
   }, [])
 
+  const [brain, setBrain] = useState<BrainState>(() => loadBrain())
+
+  const atrPipsLive = useMemo(() => {
+    if (candles.length < 30) return 0
+    const window = candles.length > 200 ? candles.slice(-200) : candles
+    const a = atr(window, 14)
+    const lastA = a[a.length - 1]?.value
+    if (!(lastA != null && lastA > 0)) return 0
+    return Math.round((lastA / pair.pip) * 100) / 100
+  }, [candles, pair.pip])
+
+  const effectiveDisabled = useMemo(
+    () => mergeDisabledSessions(stats.disabledSessions, brain.policy),
+    [stats.disabledSessions, brain.policy],
+  )
+
   // Live board only needs a recent window — full Nov archive is for markers/chart.
   const raw = useMemo(() => {
     const window = candles.length > 600 ? candles.slice(-500) : candles
-    return evaluateSimple(window, pair, stats.disabledSessions)
-  }, [candles, pair, stats.disabledSessions])
+    return evaluateSimple(window, pair, effectiveDisabled, brain.policy)
+  }, [candles, pair, effectiveDisabled, brain.policy])
 
   // Sticky entry offer: UT flip is 1-bar; keep pressable for 5 minutes.
   useEffect(() => {
@@ -558,10 +585,19 @@ export default function App() {
     raw.action === 'BUY' || raw.action === 'SELL'
       ? raw.session
       : stickyOffer?.session ?? null
-  const dailyHalted = isDailyLossHalted(stats, SIMPLE.dailyLossCapPips)
+  const dailyHalted = isDailyLossHalted(
+    stats,
+    brain.policy.dailyLossCapPips,
+  )
   const dayNet = todayNetPips(stats)
   const canMarkEntry =
-    !inPosition && !dailyHalted && !!entryAction && !!entrySession
+    !inPosition &&
+    !dailyHalted &&
+    !brain.policy.paused &&
+    !!entryAction &&
+    !!entrySession
+  const beTrigger = brain.policy.beTriggerPips
+  const beLock = brain.policy.beLockPips
   const autoExitKey = useRef<string | null>(null)
   const beArmedRef = useRef(false)
 
@@ -595,12 +631,32 @@ export default function App() {
     return simulateHistTrades(candles, histSignals, pair)
   }, [candles, histSignals, pair])
 
+  // Self-learning: retrain Peak policy from outcomes + regime.
+  useEffect(() => {
+    const daily =
+      histPerf && histPerf.days > 0 ? histPerf.netPips / histPerf.days : null
+    const next = learn({
+      stats,
+      atrPips: atrPipsLive,
+      histEvPips: histPerf?.evPips ?? null,
+      histDailyPips: daily,
+    })
+    setBrain(next)
+  }, [
+    stats.closed.length,
+    stats.disabledSessions.join(','),
+    atrPipsLive,
+    histPerf?.evPips,
+    histPerf?.netPips,
+    histPerf?.days,
+  ])
+
   useEffect(() => {
     let cancelled = false
     async function scan() {
       setBookLoading(true)
       try {
-        const res = await scanPeakBook(stats.disabledSessions)
+        const res = await scanPeakBook(effectiveDisabled)
         if (!cancelled) setBook(res)
       } catch {
         if (!cancelled) setBook(null)
@@ -687,6 +743,14 @@ export default function App() {
   }, [lastCandleTime])
 
   const signal = useMemo(() => {
+    if (brain.policy.paused && !inPosition) {
+      return {
+        ...raw,
+        action: 'WAIT' as const,
+        label: 'WAIT',
+        reason: brain.policy.pauseReason ?? '自立トレーダー休場中',
+      }
+    }
     if (dailyHalted && !inPosition) {
       return {
         ...raw,
@@ -702,13 +766,13 @@ export default function App() {
       label: 'WAIT',
       reason: '建玉中 · 新規サイン無視',
     }
-  }, [raw, inPosition, dailyHalted, dayNet])
+  }, [raw, inPosition, dailyHalted, dayNet, brain.policy])
 
   function handleEntry() {
     const side = entryAction
     const session = entrySession
     if (!side || !session) return
-    if (dailyHalted) return
+    if (dailyHalted || brain.policy.paused) return
     // BUY pays ask, SELL hits bid
     const expected = side === 'BUY' ? askNum : bidNum
     if (!Number.isFinite(expected)) return
@@ -804,23 +868,26 @@ export default function App() {
       beArmedRef.current = false
       return
     }
-    if (openPips != null && openPips >= SIMPLE.beTriggerPips) {
+    if (openPips != null && openPips >= beTrigger) {
       beArmedRef.current = true
     }
-  }, [openPips, stats.open?.id])
+  }, [openPips, stats.open?.id, beTrigger])
 
   /** Absolute entry / SL / TP for board + chart (SL moves after BE). */
   const openLevels = (() => {
     const o = stats.open
     if (!o) return null
     const entry = o.expectedEntry
-    const slPips = Math.min(o.slPips ?? SIMPLE.slPips, SIMPLE.maxLossPips)
-    const tpPips = o.tpPips ?? SIMPLE.tpPips
+    const slPips = Math.min(
+      o.slPips ?? brain.policy.slPips,
+      SIMPLE.maxLossPips,
+    )
+    const tpPips = o.tpPips ?? brain.policy.tpPips
     const long = o.side === 'BUY'
     const tp = long ? entry + tpPips * pair.pip : entry - tpPips * pair.pip
     let sl = long ? entry - slPips * pair.pip : entry + slPips * pair.pip
-    if (beArmedRef.current || (openPips != null && openPips >= SIMPLE.beTriggerPips)) {
-      const lock = entry + (long ? 1 : -1) * SIMPLE.beLockPips * pair.pip
+    if (beArmedRef.current || (openPips != null && openPips >= beTrigger)) {
+      const lock = entry + (long ? 1 : -1) * beLock * pair.pip
       sl = long ? Math.max(sl, lock) : Math.min(sl, lock)
     }
     return {
@@ -829,8 +896,7 @@ export default function App() {
       tp,
       side: o.side,
       beArmed:
-        beArmedRef.current ||
-        (openPips != null && openPips >= SIMPLE.beTriggerPips),
+        beArmedRef.current || (openPips != null && openPips >= beTrigger),
       slPips,
       tpPips,
     }
@@ -843,15 +909,15 @@ export default function App() {
       autoExitKey.current = null
       return
     }
-    const sl = Math.min(o.slPips ?? SIMPLE.slPips, SIMPLE.maxLossPips)
-    const tp = o.tpPips ?? SIMPLE.tpPips
+    const sl = Math.min(o.slPips ?? brain.policy.slPips, SIMPLE.maxLossPips)
+    const tp = o.tpPips ?? brain.policy.tpPips
     const be = beArmedRef.current
 
-    if (be && openPips <= SIMPLE.beLockPips) {
+    if (be && openPips <= beLock) {
       const key = `${o.id}-BE`
       if (autoExitKey.current === key) return
       autoExitKey.current = key
-      const pnl = Math.round(SIMPLE.beLockPips * 10) / 10
+      const pnl = Math.round(beLock * 10) / 10
       if (voiceOn) speak(`建値ロック決済 プラス${pnl}ピップス`, { priority: 0 })
       setStats((s) =>
         closeTradeWithSlip(s, {
@@ -1144,7 +1210,8 @@ export default function App() {
         <div className="head-strip">
           <p className="brand">KEHAI</p>
           <p className="tagline">
-            {SIMPLE.stack} · SL{SIMPLE.slPips}/TP{SIMPLE.tpPips}
+            自立トレーダー · {modeLabel(brain.policy.mode)} · SL
+            {brain.policy.slPips}/TP{brain.policy.tpPips}
           </p>
           <div className="controls" role="toolbar" aria-label="設定">
           <label className="control">
@@ -1207,7 +1274,7 @@ export default function App() {
                 onClick={handleEntry}
                 title={
                   dailyHalted
-                    ? `日次ロス上限 −${SIMPLE.dailyLossCapPips}p · 本日${dayNet}p`
+                    ? `日次ロス上限 −${brain.policy.dailyLossCapPips}p · 本日${dayNet}p`
                     : canMarkEntry
                       ? stickyOffer &&
                         raw.action !== 'BUY' &&
@@ -1420,14 +1487,14 @@ export default function App() {
               <div className={`rate-level sl${openLevels.beArmed ? ' be' : ''}`}>
                 <span className="rate-level-label">
                   {openLevels.beArmed
-                    ? `ロスカット 建値+${SIMPLE.beLockPips}pロック`
+                    ? `ロスカット 建値+${beLock}pロック`
                     : `ロスカット SL −${openLevels.slPips}p`}
                 </span>
                 <strong>{openLevels.sl.toFixed(pair.digits)}</strong>
               </div>
               {!openLevels.beArmed && (
                 <p className="rate-level-hint">
-                  +{SIMPLE.beTriggerPips}pで建値+{SIMPLE.beLockPips}pにSL引上げ
+                  +{beTrigger}pで建値+{beLock}pにSL引上げ
                 </p>
               )}
             </div>
@@ -1504,6 +1571,21 @@ export default function App() {
                   }
                 : null
             }
+          />
+          <LearnPanel
+            brain={brain}
+            atrPips={atrPipsLive}
+            onReset={() => {
+              if (
+                window.confirm(
+                  '自立トレーダーの学習状態をリセットしますか？（成績記録は残ります）',
+                )
+              ) {
+                const fresh = defaultBrain()
+                saveBrain(fresh)
+                setBrain(fresh)
+              }
+            }}
           />
           <FusionPanel fusion={fusion} />
           <BookPanel

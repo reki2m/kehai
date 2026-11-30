@@ -53,7 +53,7 @@ export function SimpleBoard({
     <aside className="simple-board" aria-label="売買サイン">
       <div className={`simple-hero tone-${tone}`}>
         <p className="simple-kicker">
-          {SIMPLE.name} · {SIMPLE.stack}
+          {SIMPLE.name} · 自立学習
         </p>
         <p className={`simple-action ${actionClass}`}>
           {inPosition ? 'IN TRADE' : signal.label}

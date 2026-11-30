@@ -990,11 +990,131 @@
 
 .rules-panel,
 .news-panel,
-.fusion-panel {
+.fusion-panel,
+.learn-panel {
   padding: 0.9rem 1rem 1rem;
   border: 1px solid var(--line);
   background: var(--panel);
   backdrop-filter: blur(10px);
+}
+
+.learn-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0.45rem 0.75rem;
+}
+
+.learn-mode {
+  font-size: 0.72rem;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  padding: 0.15rem 0.45rem;
+  border: 1px solid var(--line);
+}
+
+.learn-mode.mode-attack {
+  color: #5eead4;
+  border-color: rgba(94, 234, 212, 0.35);
+}
+
+.learn-mode.mode-defend {
+  color: #e8c47c;
+  border-color: rgba(232, 196, 124, 0.4);
+}
+
+.learn-mode.mode-pause {
+  color: #f0a8a8;
+  border-color: rgba(240, 168, 168, 0.4);
+}
+
+.learn-mode.mode-normal {
+  color: var(--muted);
+}
+
+.learn-lead,
+.learn-hint,
+.learn-lesson {
+  margin: 0.35rem 0 0;
+  font-size: 0.75rem;
+  line-height: 1.45;
+  color: var(--muted);
+}
+
+.learn-lesson {
+  color: var(--text);
+  font-size: 0.82rem;
+}
+
+.learn-stats {
+  list-style: none;
+  margin: 0.55rem 0 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0.35rem 0.75rem;
+}
+
+.learn-stats li {
+  display: flex;
+  justify-content: space-between;
+  gap: 0.5rem;
+  font-size: 0.75rem;
+}
+
+.learn-stats span {
+  color: var(--muted);
+}
+
+.learn-stats strong {
+  font-family: var(--font-mono);
+}
+
+.learn-stats .up {
+  color: #5eead4;
+}
+
+.learn-stats .down {
+  color: #f0a8a8;
+}
+
+.learn-policy {
+  list-style: none;
+  margin: 0.55rem 0 0;
+  padding: 0;
+  display: grid;
+  gap: 0.25rem;
+  font-size: 0.72rem;
+  color: var(--muted);
+  font-family: var(--font-mono);
+}
+
+.learn-history {
+  margin: 0.55rem 0 0;
+  padding: 0;
+  list-style: none;
+  display: grid;
+  gap: 0.35rem;
+}
+
+.learn-history li {
+  display: grid;
+  gap: 0.2rem;
+  font-size: 0.7rem;
+  color: var(--muted);
+  padding-left: 0.35rem;
+  border-left: 2px solid var(--line);
+}
+
+.learn-reset {
+  margin-top: 0.65rem;
+  font: inherit;
+  font-size: 0.72rem;
+  padding: 0.35rem 0.55rem;
+  border: 1px solid var(--line);
+  background: transparent;
+  color: var(--muted);
+  cursor: pointer;
 }
 
 .fusion-head {
@@ -1081,6 +1201,7 @@
 
 .rules-panel h2,
 .news-panel h2,
+.learn-panel h2,
 .fusion-panel h2,
 .news-section h3 {
   margin: 0;
