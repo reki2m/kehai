@@ -2120,6 +2120,69 @@
   color: var(--muted);
 }
 
+.entry-progress {
+  margin: 0.45rem 0 0.15rem;
+  text-align: left;
+}
+
+.entry-progress-row {
+  display: grid;
+  grid-template-columns: 2.2rem 1fr 2.6rem;
+  gap: 0.35rem;
+  align-items: center;
+  margin-top: 0.22rem;
+}
+
+.entry-progress-side {
+  font-size: 0.68rem;
+  letter-spacing: 0.04em;
+  color: var(--muted);
+}
+
+.entry-progress-side.buy,
+.entry-progress-pct.buy {
+  color: var(--sea);
+}
+
+.entry-progress-side.sell,
+.entry-progress-pct.sell {
+  color: var(--coral);
+}
+
+.entry-progress-bar {
+  height: 0.45rem;
+  border-radius: 999px;
+  background: rgba(214, 228, 232, 0.1);
+  overflow: hidden;
+}
+
+.entry-progress-fill {
+  height: 100%;
+  border-radius: inherit;
+  transition: width 280ms var(--ease);
+}
+
+.entry-progress-fill.buy {
+  background: var(--sea);
+}
+
+.entry-progress-fill.sell {
+  background: var(--coral);
+}
+
+.entry-progress-pct {
+  font-family: var(--font-mono);
+  font-size: 0.72rem;
+  text-align: right;
+}
+
+.entry-progress-note {
+  margin: 0.35rem 0 0;
+  font-size: 0.62rem;
+  line-height: 1.35;
+  color: var(--muted);
+}
+
 .simple-action.action-buy {
   color: var(--sea);
 }
