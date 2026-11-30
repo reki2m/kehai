@@ -30,7 +30,7 @@ export function RulesPanel({ compact = false }: Props) {
             Heavy {SIMPLE.lots}枚 · Peak品質のみ · EV +
             {SIMPLE.verified.evPips}p · 日次約+{SIMPLE.verified.dailyPips}p（約
             {Math.round(SIMPLE.verified.yenDailyApprox / 10000)}万円）·
-            対象はドル円・ユロ円・ユロドル・オージー円・ポンド円（同一Peak）·
+            対象はドル円・ユロ円・ユロドル・豪ドル円・ポンド円（同一Peak）·
             推奨板から手動でチャート切替
           </span>
         </li>
@@ -77,7 +77,7 @@ export function RulesPanel({ compact = false }: Props) {
           <span>
             レート鮮度（30秒超で新規停止）· ニュース±30分 · スプレッドGMO想定
             （ドル円{brokerSpreadPips('USDJPY')} / ユロ円
-            {brokerSpreadPips('EURJPY')} / オージー円
+            {brokerSpreadPips('EURJPY')} / 豪ドル円
             {brokerSpreadPips('AUDJPY')} / ユロドル
             {brokerSpreadPips('EURUSD')}）· 急変凍結 · 日次ロス上限 · 学習休場
           </span>

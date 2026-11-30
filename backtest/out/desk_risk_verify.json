@@ -331,7 +331,7 @@
     },
     {
       "pairId": "AUDJPY",
-      "label": "オージー円",
+      "label": "豪ドル円",
       "source": "duka_oct",
       "bars": 24304,
       "atrM1": 1.81,

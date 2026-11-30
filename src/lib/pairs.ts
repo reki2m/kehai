@@ -112,7 +112,7 @@ export const PAIRS: PairMeta[] = [
   },
   {
     id: 'AUDJPY',
-    label: 'オージー円',
+    label: '豪ドル円',
     base: 'AUD',
     quote: 'JPY',
     kind: 'fx',

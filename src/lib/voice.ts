@@ -267,7 +267,8 @@ export function forSpeech(raw: string): string {
   s = s.replace(/\bEUR\/USD\b/gi, 'ユーロドル')
   s = s.replace(/\bGBP\/JPY\b/gi, 'ポンド円')
   s = s.replace(/\bEUR\/JPY\b/gi, 'ユーロ円')
-  s = s.replace(/\bAUD\/USD\b/gi, 'オージードル')
+  s = s.replace(/\bAUD\/JPY\b/gi, '豪ドル円')
+  s = s.replace(/\bAUD\/USD\b/gi, '豪ドル')
   s = s.replace(/\bUSD\/CHF\b/gi, 'ドルスイス')
   // 「恐怖指数 VIX」を英語読みさせない
   s = s.replace(/恐怖指数\s*VIX/gi, '恐怖指数')

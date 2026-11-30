@@ -112,7 +112,7 @@ describe('discordNotify builders', () => {
     expect(sl.content).toContain('-12.0p')
 
     const time = buildExitContent({
-      pairLabel: 'オージー円',
+      pairLabel: '豪ドル円',
       side: 'BUY',
       exit: 'TIME',
       pnlPips: 3.5,
