@@ -14,13 +14,16 @@ describe('Peak Drive exit lock', () => {
     expect(SIMPLE.requireHtf).toBe(false)
   })
 
-  it('locks Heavy 50 size path without fixed day count', () => {
+  it('locks Heavy 50 size path without day-count throttle', () => {
     expect(SIMPLE.lots).toBe(50)
-    expect(SIMPLE.maxTradesPerDay).toBe(0)
+    expect(
+      Object.prototype.hasOwnProperty.call(SIMPLE, 'maxTradesPerDay'),
+    ).toBe(false)
     expect(SIMPLE.dailyLossCapPips).toBe(12)
     expect(SIMPLE.entryCooldownBars).toBe(20)
     expect(SIMPLE.minAtrPips).toBe(1.6)
     expect(SIMPLE.yenPerPip).toBe(5000)
   })
 })
+
 

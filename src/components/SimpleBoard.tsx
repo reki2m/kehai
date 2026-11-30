@@ -216,7 +216,7 @@ export function SimpleBoard({
 
       <ol className="simple-howto">
         <li>
-          Heavy {SIMPLE.lots}枚固定 · 本数はPeak+学習 · 日次約+
+          Heavy {SIMPLE.lots}枚固定 · 本数制限なし · 日次約+
           {SIMPLE.verified.dailyPips}p · EV +{SIMPLE.verified.evPips}p
         </li>
         <li>

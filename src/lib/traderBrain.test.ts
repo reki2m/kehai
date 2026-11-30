@@ -25,8 +25,8 @@ function stats(trades: ClosedTrade[]): SessionStatsState {
   }
 }
 
-describe('learn day-count governor', () => {
-  it('keeps unlimited day fills in normal mode', () => {
+describe('learn risk governor', () => {
+  it('stays normal without day-count fields', () => {
     const next = learn(
       {
         stats: stats([closed(5, 1), closed(-3, 2)]),
@@ -35,11 +35,12 @@ describe('learn day-count governor', () => {
       defaultBrain(),
     )
     expect(next.policy.mode).toBe('normal')
-    expect(next.policy.maxTradesPerDay).toBe(0)
+    expect(
+      Object.prototype.hasOwnProperty.call(next.policy, 'maxTradesPerDay'),
+    ).toBe(false)
   })
 
-  it('soft-caps day fills only in defend streak', () => {
-    // Three small losses → streak defend, but not daily-loss pause (−12).
+  it('defend lengthens cool but does not cap fills', () => {
     const losses = [0, 1, 2].map((i) => closed(-3, i))
     const next = learn(
       {
@@ -49,7 +50,6 @@ describe('learn day-count governor', () => {
       defaultBrain(),
     )
     expect(next.policy.mode).toBe('defend')
-    expect(next.policy.maxTradesPerDay).toBe(2)
     expect(next.policy.entryCooldownBars).toBeGreaterThanOrEqual(30)
   })
 })

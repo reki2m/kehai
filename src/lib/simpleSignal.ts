@@ -42,23 +42,17 @@ export type EntryTrack = 'honmei' | 'day'
 
 export const SIMPLE = {
   name: 'KEHAI Peak Drive Heavy 50',
-  stack: '50枚固定 · 平日24h · Peak選別 · 学習で本数制御',
+  stack: '50枚固定 · 平日24h · Peak選別',
   sources: [
     'UT Bot Alerts — TradingView (QuantNomad / HPotter)',
     'SSL Channel — TradingView classic',
     'ADX(14)+DI · WaveTrend · RSI(14) · HTFオフ',
-    '50枚 · 平日24h · cool20 · 固定本数なし · 日次−12p(1R)',
+    '50枚 · 平日24h · cool20 · 日次−12p(1R) · 本数制限なし',
   ],
   /** Fixed operator size — logic is built around this, not the other way. */
   lots: 50,
   /** ¥ per pip at `lots` when 1枚 = 1万通貨 on USDJPY. */
   yenPerPip: 5000,
-  /**
-   * Soft default day quota. 0 = no fixed count (Peak+cool+日次ロス+学習).
-   * Brain may raise a defend cap when rolling edge collapses.
-   * (Old “max 3” was an unbacked relaxation of a ≤1/day research filter.)
-   */
-  maxTradesPerDay: 0,
   slPips: 12,
   tpPips: 24,
   /** Hard ceiling: one trade must never book worse than −SL (no −96 drift). */
@@ -139,9 +133,9 @@ export const SIMPLE = {
     netPips: 367.6,
     dailyPips: 8.17,
   },
-  /** Locked Heavy 50 path (Peak · cool20 · no fixed day count). */
+  /** Locked Heavy 50 path (Peak · cool20 · no day-count throttle). */
   verified: {
-    period: '2026-08〜10 Dukascopy · Heavy50 · Peak自然本数',
+    period: '2026-08〜10 Dukascopy · Heavy50',
     tradesPerDay: 1.8,
     winRate: 51.9,
     evPips: 2.51,
@@ -156,14 +150,14 @@ export const SIMPLE = {
     tradesPerDay: 1.8,
     dailyPipsTarget: 8,
     dailyPipsExpected: 4.4,
-    note: 'Heavy 50 · 固定本数なし · cool20 · 日次−12p · 学習守勢時のみ本数キャップ',
+    note: 'Heavy 50 · cool20 · 日次−12p · 本数制限なし',
   },
   dayDesk: {
     tradesPerDay: 1.8,
     honmeiPerDay: 1.8,
     dayPerDay: 0,
     weightedNetPips: 203.4,
-    note: 'Heavy 50 · Peak品質+学習 · 円建て1R停止',
+    note: 'Heavy 50 · Peak品質 · 円建て1R停止',
   },
 } as const
 

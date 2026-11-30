@@ -18,10 +18,6 @@ export interface EntryGateInput {
   /** Optional extra hard blocks (slip / freshness). */
   extraBlock?: string | null
   hasEntryOffer: boolean
-  /** JST fills today (closed + open). */
-  todayTrades?: number
-  /** 0 / omit = no fixed day count (brain may set a defend soft cap). */
-  maxTradesPerDay?: number
 }
 
 export interface EntryGate {
@@ -30,17 +26,10 @@ export interface EntryGate {
 }
 
 export function computeEntryGate(input: EntryGateInput): EntryGate {
-  const maxDay = input.maxTradesPerDay
-  const usedDay = input.todayTrades ?? 0
-  const dayQuotaFull =
-    maxDay != null && maxDay > 0 && usedDay >= maxDay
-
   let blockReason: string | null = null
   if (input.inPosition) blockReason = '建玉中'
   else if (input.dailyHalted)
     blockReason = `日次ロス上限（本日${input.dayNet}p）`
-  else if (dayQuotaFull)
-    blockReason = `本日上限 ${usedDay}/${maxDay}本（学習守勢）`
   else if (input.paused)
     blockReason = input.pauseReason ?? '学習休場中'
   else if (input.extraBlock) blockReason = input.extraBlock
@@ -53,7 +42,6 @@ export function computeEntryGate(input: EntryGateInput): EntryGate {
   const canMarkEntry =
     !input.inPosition &&
     !input.dailyHalted &&
-    !dayQuotaFull &&
     !input.paused &&
     !input.extraBlock &&
     !input.shockFrozen &&
@@ -91,16 +79,6 @@ export function deriveBoardSignal(
       action: 'WAIT',
       label: 'WAIT',
       reason: `日次ロス上限 · 本日${gate.dayNet}p · 新規停止`,
-    }
-  }
-  const maxDay = gate.maxTradesPerDay
-  const usedDay = gate.todayTrades ?? 0
-  if (maxDay != null && maxDay > 0 && usedDay >= maxDay) {
-    return {
-      ...raw,
-      action: 'WAIT',
-      label: 'WAIT',
-      reason: `本日${usedDay}/${maxDay}本消化 · 学習守勢`,
     }
   }
   if (gate.extraBlock) {

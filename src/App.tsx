@@ -75,7 +75,6 @@ import {
   loadSessionStats,
   openTrade,
   todayNetPips,
-  todayTradeCount,
   toggleSessionDisabled,
   weekCompare,
   type SessionStatsState,
@@ -592,7 +591,6 @@ export default function App() {
     brain.policy.dailyLossCapPips,
   )
   const dayNet = todayNetPips(stats)
-  const dayTrades = todayTradeCount(stats)
   const weekRoll = useMemo(() => weekCompare(stats), [stats.closed.length])
   const newsBlockLabel = entryNewsBlock(events)
   const shockFrozen = shockReport != null
@@ -705,7 +703,6 @@ export default function App() {
             adxMin: p.adxMin,
             adxPrime: p.adxPrime,
             entryCooldownBars: p.entryCooldownBars,
-            maxTradesPerDay: p.maxTradesPerDay,
             maxHoldBars: p.maxHoldBars,
             beTriggerPips: p.beTriggerPips,
             beLockPips: p.beLockPips,
@@ -920,8 +917,6 @@ export default function App() {
     spreadWide,
     liveSpread,
     hasEntryOffer: !!entryAction && !!entrySession,
-    todayTrades: dayTrades,
-    maxTradesPerDay: brain.policy.maxTradesPerDay ?? SIMPLE.maxTradesPerDay,
   }
   const { blockReason: entryBlockReason, canMarkEntry } =
     computeEntryGate(gateInput)
@@ -935,8 +930,6 @@ export default function App() {
       inPosition,
       dailyHalted,
       dayNet,
-      dayTrades,
-      brain.policy.maxTradesPerDay,
       brain.policy.paused,
       brain.policy.pauseReason,
       extraBlock,
