@@ -1338,6 +1338,8 @@
   background: #0a1a20;
   flex: 1 1 auto;
   min-height: 0;
+  /* Keep ticker/cards inside this box — never paint over 約定ログ below. */
+  overflow: hidden;
 }
 
 .context-charts-ticker {
@@ -1356,19 +1358,22 @@
   flex-direction: column;
   gap: 0.35rem;
   min-height: 0;
+  height: 100%;
+  max-height: 100%;
+  overflow: hidden;
 }
 
 .context-charts-grid-rail {
   grid-template-columns: 1fr;
   flex: 1 1 auto;
   max-height: none;
-  min-height: 12rem;
+  min-height: 8rem;
   overflow-y: auto;
   margin-top: 0.15rem;
 }
 
 .context-charts-grid-rail .mini-chart-host {
-  height: 118px;
+  height: 110px;
 }
 
 .context-charts-head {
@@ -1401,23 +1406,31 @@
 
 .context-ticker {
   list-style: none;
-  margin: 0.15rem 0 0;
-  padding: 0;
+  margin: 0.2rem 0 0;
+  padding: 0.15rem 0 0;
   display: flex;
   flex-direction: column;
   gap: 0;
   max-width: 100%;
+  flex: 1 1 auto;
+  min-height: 7.5rem;
+  max-height: none;
+  overflow-x: hidden;
+  overflow-y: auto;
+  border-top: 1px solid color-mix(in srgb, var(--line) 55%, transparent);
+  overscroll-behavior: contain;
 }
 
 .context-ticker-item {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) auto auto;
-  align-items: baseline;
-  column-gap: 0.3rem;
+  grid-template-columns: minmax(0, 1fr) auto minmax(4.2rem, auto);
+  align-items: center;
+  column-gap: 0.35rem;
   font-size: 0.64rem;
-  padding: 0.1rem 0;
+  padding: 0.16rem 0.05rem;
   border-bottom: 1px solid color-mix(in srgb, var(--line) 45%, transparent);
   opacity: 0.72;
+  min-width: 0;
 }
 
 .context-ticker-item.is-related,
@@ -1445,10 +1458,19 @@
   white-space: nowrap;
 }
 
+.context-ticker-item .context-badge {
+  flex: 0 0 auto;
+  white-space: nowrap;
+}
+
 .context-ticker-item .context-last {
   font-family: var(--font-mono);
   font-variant-numeric: tabular-nums;
   font-weight: 600;
+  margin-left: 0;
+  text-align: right;
+  white-space: nowrap;
+  justify-self: end;
 }
 
 .context-ticker-item .context-last.muted {
@@ -1474,7 +1496,8 @@
   grid-template-columns: 1fr;
   flex: 1 1 auto;
   max-height: none;
-  min-height: 12rem;
+  min-height: 8rem;
+  overflow-y: auto;
 }
 
 .context-charts-grid-side {
@@ -1519,10 +1542,12 @@
 }
 
 .context-chart-meta {
-  display: flex;
-  align-items: baseline;
-  gap: 0.45rem;
-  flex-wrap: wrap;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto auto;
+  align-items: center;
+  column-gap: 0.35rem;
+  row-gap: 0.15rem;
+  min-width: 0;
 }
 
 .context-chart-meta h3 {
@@ -1530,6 +1555,10 @@
   font-size: 0.78rem;
   font-weight: 600;
   letter-spacing: 0.04em;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 .context-corr,
@@ -2504,11 +2533,23 @@
   display: flex;
   flex-direction: column;
   gap: 0.55rem;
+  overflow-x: hidden;
+  overflow-y: auto;
 }
 
-.side-scroll-related .context-charts-rail {
+.side-scroll-related .context-charts-rail,
+.side-scroll-related .context-charts-side {
   flex: 1 1 auto;
-  min-height: 0;
+  min-height: 16rem;
+  max-height: min(62vh, 38rem);
+  overflow: hidden;
+}
+
+.side-scroll-related > :not(.context-charts) {
+  flex: 0 0 auto;
+  position: relative;
+  z-index: 1;
+  background: #0a1a20;
 }
 
 .side-scroll {
