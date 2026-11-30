@@ -259,13 +259,16 @@ export function forSpeech(raw: string): string {
     NZD: 'ニュージーランド',
     CNY: '中国',
   }
-  // 通貨ペアを先に（国名置換で壊さない）
+  // 通貨ペア・指数を先に（国名置換で壊さない）
   s = s.replace(/\bUSD\/JPY\b/gi, 'ドル円')
   s = s.replace(/\bEUR\/USD\b/gi, 'ユーロドル')
   s = s.replace(/\bGBP\/JPY\b/gi, 'ポンド円')
   s = s.replace(/\bEUR\/JPY\b/gi, 'ユーロ円')
   s = s.replace(/\bAUD\/USD\b/gi, 'オージードル')
   s = s.replace(/\bUSD\/CHF\b/gi, 'ドルスイス')
+  // 「恐怖指数 VIX」を英語読みさせない
+  s = s.replace(/恐怖指数\s*VIX/gi, '恐怖指数')
+  s = s.replace(/\bVIX\b/gi, 'ヴィックス')
   s = s.replace(/\b(USD|JPY|EUR|GBP|AUD|CAD|CHF|NZD|CNY)\b/g, (m) => country[m] ?? m)
   s = s.replace(/%/g, 'パーセント')
   s = s.replace(/\bpips?\b/gi, 'ピプス')
@@ -884,7 +887,20 @@ export function announceShock(hit: {
   }
 }
 
-/** TTS line for mover % moves — never round to「約0」. */
+/** Speech-friendly asset name (match rate-line diction). */
+export function speechAssetLabel(label: string): string {
+  const t = label.trim()
+  if (/VIX|恐怖指数/i.test(t)) return '恐怖指数'
+  if (/ナスダック|NASDAQ|NDX|USTEC/i.test(t)) return 'ナスダック'
+  if (/日経|NIKKEI|JP225/i.test(t)) return '日経平均'
+  if (/ダウ|DOW|US30/i.test(t)) return 'ダウ'
+  if (/原油|WTI|USOIL/i.test(t)) return '原油'
+  if (/金|ゴールド|XAU/i.test(t)) return '金'
+  if (/ドル指数|DXY/i.test(t)) return 'ドル指数'
+  return t
+}
+
+/** TTS line for mover % moves — never round to「約0」. Rate-like diction. */
 export function formatMoverSpeechLine(opts: {
   pairLabel: string
   direction: 'UP' | 'DOWN'
@@ -892,14 +908,14 @@ export function formatMoverSpeechLine(opts: {
   windowMin?: number
   summary?: string
 }): string {
+  const name = speechAssetLabel(opts.pairLabel)
   const dir = opts.direction === 'UP' ? '急騰' : '急落'
   const mins = Math.max(1, Math.round(opts.windowMin ?? 5))
   const pct = Math.abs(opts.movePct)
   const pctText =
     pct >= 10 ? pct.toFixed(1) : pct >= 0.1 ? pct.toFixed(2) : pct.toFixed(2)
-  const summary = (opts.summary || '').trim()
-  const cause = summary ? `原因候補。${summary}` : '原因を探しています'
-  return `変動警告。${opts.pairLabel}、${mins}分で${pctText}パーセント${dir}。${cause}`
+  // Same cadence as rate lines: short clauses, no「変動警告」prefix.
+  return `${name}。${mins}分で${pctText}パーセント${dir}。`
 }
 
 /**
@@ -927,7 +943,8 @@ export function announceAnomalyPanel(opts: {
   const isMover = opts.kind === 'mover'
   // 変動は初回1回だけ。探索中・更新の再読み上げはしない。
   if (isMover && phase !== 'start') return 0
-  if (phase === 'start') playShockBeep(opts.direction)
+  // Movers use rate-style TTS (no shock siren / no critical voice).
+  if (phase === 'start' && !isMover) playShockBeep(opts.direction)
   if (!unlocked) return 0
 
   if (isMover) {
@@ -940,7 +957,8 @@ export function announceAnomalyPanel(opts: {
       windowMin: opts.windowMin ?? 5,
       summary: opts.summary,
     })
-    speak(line, { force: true, priority: 0, interrupt: true })
+    // Priority 3 = same engine rate / voice path as レート読み上げ.
+    speak(line, { force: true, priority: 3, interrupt: false })
     return 1
   }
 
