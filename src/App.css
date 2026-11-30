@@ -2866,34 +2866,6 @@
   cursor: pointer;
 }
 
-.voice-select {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.35rem;
-  padding: 0.25rem 0.55rem;
-  border: 1px solid var(--line);
-  font-size: 0.7rem;
-  color: var(--text);
-  letter-spacing: 0.04em;
-  max-width: min(18rem, 100%);
-}
-
-.voice-select span {
-  color: var(--muted);
-  flex-shrink: 0;
-}
-
-.voice-select select {
-  font: inherit;
-  font-size: 0.68rem;
-  color: var(--text);
-  background: transparent;
-  border: 0;
-  min-width: 0;
-  max-width: 14rem;
-  cursor: pointer;
-}
-
 @media (max-width: 640px) {
   .voice-volume {
     width: 100%;
@@ -2903,15 +2875,6 @@
     flex: 1;
     width: auto;
     min-width: 0;
-  }
-
-  .voice-select {
-    width: 100%;
-  }
-
-  .voice-select select {
-    flex: 1;
-    max-width: none;
   }
 }
 

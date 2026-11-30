@@ -4,22 +4,10 @@ import {
   formatPipsChange,
   getVoiceVolume,
   midTextFromBidAsk,
-  scoreAnnouncerVoice,
   setVoiceVolume,
   splitSpeechChunks,
   stopSpeech,
 } from './voice'
-
-function fakeVoice(
-  partial: Partial<SpeechSynthesisVoice> & Pick<SpeechSynthesisVoice, 'name' | 'lang'>,
-): SpeechSynthesisVoice {
-  return {
-    default: false,
-    localService: false,
-    voiceURI: partial.name,
-    ...partial,
-  } as SpeechSynthesisVoice
-}
 
 describe('voice helpers', () => {
   it('speaks pair names in Japanese', () => {
@@ -60,31 +48,5 @@ describe('voice helpers', () => {
     expect(midTextFromBidAsk('149.500', '149.520')).toBe('149.510')
     expect(midTextFromBidAsk('1.08500', '1.08520')).toBe('1.08510')
     expect(midTextFromBidAsk('—', '—', '150.000')).toBe('150.000')
-  })
-
-  it('scores neural / news-desk Japanese voices above Google', () => {
-    const neural = fakeVoice({
-      name: 'Microsoft Nanami Online (Natural) - Japanese (Japan)',
-      lang: 'ja-JP',
-      localService: false,
-    })
-    const male = fakeVoice({
-      name: 'Otoya',
-      lang: 'ja-JP',
-      localService: true,
-    })
-    const google = fakeVoice({
-      name: 'Google 日本語',
-      lang: 'ja-JP',
-      localService: false,
-    })
-    const en = fakeVoice({ name: 'Google US English', lang: 'en-US' })
-    expect(scoreAnnouncerVoice(neural)).toBeGreaterThan(
-      scoreAnnouncerVoice(google),
-    )
-    expect(scoreAnnouncerVoice(male)).toBeGreaterThan(
-      scoreAnnouncerVoice(google),
-    )
-    expect(scoreAnnouncerVoice(en)).toBeLessThan(0)
   })
 })

@@ -10,11 +10,8 @@ let shockAlertOn = true
 /** 0〜1。読み上げ・効果音の共通音量 */
 let voiceVolume = 0.85
 let cachedJaVoice: SpeechSynthesisVoice | null | undefined
-/** Exact SpeechSynthesisVoice.name when user picked one; empty = auto announcer. */
-let preferredVoiceName = ''
 
 const VOLUME_KEY = 'kehai.voiceVolume'
-const VOICE_NAME_KEY = 'kehai.ttsVoiceName'
 
 function loadStoredVolume(): number {
   try {
@@ -28,23 +25,12 @@ function loadStoredVolume(): number {
   }
 }
 
-function loadStoredVoiceName(): string {
-  try {
-    return localStorage.getItem(VOICE_NAME_KEY) ?? ''
-  } catch {
-    return ''
-  }
-}
-
 voiceVolume = typeof localStorage !== 'undefined' ? loadStoredVolume() : 0.85
-preferredVoiceName =
-  typeof localStorage !== 'undefined' ? loadStoredVoiceName() : ''
 
 type Priority = 0 | 1 | 2 | 3 // 0=critical(entry) 1=alert 2=news 3=rate
 /** One cadence for every line — matches レート読み上げ. Priority only orders the queue. */
 const UTTER_RATE = 1.15
-/** Slightly firm — news-desk feel without sounding cartoonish. */
-const UTTER_PITCH = 0.92
+const UTTER_PITCH = 1
 
 interface QueueItem {
   text: string
@@ -82,7 +68,6 @@ export function getVoicePrefs() {
     newsVoiceOn,
     shockAlertOn,
     voiceVolume,
-    preferredVoiceName,
     unlocked,
   }
 }
@@ -230,128 +215,37 @@ function utterVolume(): number {
   return Math.min(1, Math.max(0.05, voiceVolume))
 }
 
-function isJapaneseVoice(v: SpeechSynthesisVoice): boolean {
-  const key = `${v.lang} ${v.name}`.toLowerCase()
-  return (
-    key.startsWith('ja') ||
-    key.includes('ja-jp') ||
-    /日本語|japanese/.test(key)
-  )
-}
-
-/**
- * Prefer neural / news-desk Japanese voices over the flat Google default.
- * Exported for unit tests.
- */
-export function scoreAnnouncerVoice(v: SpeechSynthesisVoice): number {
-  if (!isJapaneseVoice(v)) return -1
-  const n = `${v.name} ${v.lang}`.toLowerCase()
-  let s = 10
-  // Edge / Windows neural — closest to announcer quality in-browser.
-  if (/neural|natural|online \(natural\)|online\(natural\)/.test(n)) s += 55
-  if (/nanami|sayaka|keita|naoki/.test(n)) s += 40
-  // Male news-desk (firm).
-  if (/otoya|ichiro|kenji|hiroshi/.test(n)) s += 36
-  // Clear female system voices.
-  if (/kyoko|haruka|ayumi|o-ren|oren/.test(n)) s += 28
-  if (/microsoft/.test(n)) s += 18
-  if (/apple|siri|premium/.test(n)) s += 14
-  // Available everywhere but thinner / less "announcer".
-  if (/google/.test(n)) s += 6
-  if (v.localService) s += 8
-  if (v.default) s += 2
-  return s
-}
-
-function pickAnnouncerVoice(
-  voices: SpeechSynthesisVoice[],
-): SpeechSynthesisVoice | null {
-  const ja = voices.filter(isJapaneseVoice)
-  if (!ja.length) return null
-  if (preferredVoiceName) {
-    const exact = ja.find((v) => v.name === preferredVoiceName)
-    if (exact) return exact
-  }
-  let best: SpeechSynthesisVoice | null = null
-  let bestScore = -1
-  for (const v of ja) {
-    const s = scoreAnnouncerVoice(v)
-    if (s > bestScore) {
-      best = v
-      bestScore = s
-    }
-  }
-  return best
-}
-
 function refreshVoices(): void {
   if (!('speechSynthesis' in window)) return
   const voices = window.speechSynthesis.getVoices()
   if (!voices.length) return
   voicesReady = true
-  // Re-resolve when preference changes or voices finish loading.
-  // Once pinned for a name, keep that object for the session.
-  if (cachedJaVoice) {
-    if (
-      !preferredVoiceName ||
-      cachedJaVoice.name === preferredVoiceName
-    ) {
+  // Pin the first good Japanese voice for the session — swapping mid-run
+  // makes overlapping lines sound like two different people.
+  if (cachedJaVoice) return
+  const preferred = [
+    /google.*(日本語|japanese)/i,
+    /microsoft.*(nanami|haruka|ayumi|ichiro)/i,
+    /kyoko/i,
+    /otoya/i,
+    /haruka/i,
+    /japanese/i,
+  ]
+  for (const re of preferred) {
+    const hit = voices.find((v) => re.test(v.name) || re.test(v.lang))
+    if (hit) {
+      cachedJaVoice = hit
       return
     }
   }
-  cachedJaVoice = pickAnnouncerVoice(voices)
+  cachedJaVoice =
+    voices.find((v) => v.lang.toLowerCase().startsWith('ja')) ?? null
 }
 
 function ensureVoices(): SpeechSynthesisVoice | null {
-  if (cachedJaVoice != null && voicesReady) {
-    if (
-      !preferredVoiceName ||
-      cachedJaVoice.name === preferredVoiceName
-    ) {
-      return cachedJaVoice
-    }
-  }
+  if (cachedJaVoice !== undefined && voicesReady) return cachedJaVoice
   refreshVoices()
   return cachedJaVoice ?? null
-}
-
-export function listJaVoices(): { name: string; lang: string; score: number }[] {
-  if (typeof window === 'undefined' || !('speechSynthesis' in window)) return []
-  refreshVoices()
-  return window.speechSynthesis
-    .getVoices()
-    .filter(isJapaneseVoice)
-    .map((v) => ({
-      name: v.name,
-      lang: v.lang,
-      score: scoreAnnouncerVoice(v),
-    }))
-    .sort((a, b) => b.score - a.score || a.name.localeCompare(b.name))
-}
-
-export function getPreferredVoiceName(): string {
-  return preferredVoiceName
-}
-
-/** Empty string = auto-pick the most announcer-like Japanese voice. */
-export function setPreferredVoiceName(name: string): void {
-  preferredVoiceName = name.trim()
-  try {
-    if (preferredVoiceName) {
-      localStorage.setItem(VOICE_NAME_KEY, preferredVoiceName)
-    } else {
-      localStorage.removeItem(VOICE_NAME_KEY)
-    }
-  } catch {
-    /* ignore */
-  }
-  cachedJaVoice = undefined
-  voicesReady = false
-  refreshVoices()
-}
-
-export function getActiveVoiceName(): string | null {
-  return ensureVoices()?.name ?? null
 }
 
 /** TTS向けに国名・記号・数字を読みやすく整形 */

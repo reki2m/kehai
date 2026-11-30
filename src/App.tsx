@@ -166,16 +166,12 @@ import {
   announceUpcomingBrief,
   endAnomalyPanelSpeech,
   stopSpeech,
-  getActiveVoiceName,
-  getPreferredVoiceName,
   getVoicePrefs,
   isSpeechBusy,
   isVoiceUnlocked,
-  listJaVoices,
   requestNotifyPermission,
   setEntrySoundOn,
   setNewsVoiceOn,
-  setPreferredVoiceName,
   setRateVoiceOn,
   setShockAlertOn,
   setVoiceVolume,
@@ -243,12 +239,6 @@ export default function App() {
   const [newsVoice, setNewsVoice] = useState(true)
   const [shockAlert, setShockAlert] = useState(true)
   const [volume, setVolume] = useState(() => getVoicePrefs().voiceVolume)
-  const [ttsVoiceName, setTtsVoiceName] = useState(
-    () => getPreferredVoiceName(),
-  )
-  const [jaVoices, setJaVoices] = useState<
-    { name: string; lang: string; score: number }[]
-  >([])
   const [discordOn, setDiscordOnState] = useState(
     () => getDiscordPrefs().on && getDiscordPrefs().configured,
   )
@@ -1884,8 +1874,6 @@ export default function App() {
     setShockAlertOn(prefs.shockAlertOn)
     setVolume(prefs.voiceVolume)
     setVoiceVolume(prefs.voiceVolume)
-    setTtsVoiceName(prefs.preferredVoiceName)
-    setJaVoices(listJaVoices())
     briefDone.current = false
   }
 
@@ -2339,43 +2327,6 @@ export default function App() {
                     }}
                   />
                   <em>{Math.round(volume * 100)}</em>
-                </label>
-                <label
-                  className="voice-select"
-                  title="アナウンサー寄りの声を優先。端末に入っている日本語ボイスから選択"
-                >
-                  <span>声</span>
-                  <select
-                    aria-label="読み上げボイス"
-                    value={ttsVoiceName}
-                    onFocus={() => setJaVoices(listJaVoices())}
-                    onClick={() => {
-                      if (!jaVoices.length) setJaVoices(listJaVoices())
-                    }}
-                    onChange={(e) => {
-                      const name = e.target.value
-                      setTtsVoiceName(name)
-                      setPreferredVoiceName(name)
-                      const active = getActiveVoiceName()
-                      if (active) {
-                        speak(`${active.replace(/\(.*?\)/g, '').trim()}に切り替え`, {
-                          priority: 3,
-                        })
-                      }
-                    }}
-                  >
-                    <option value="">自動（アナウンサー寄り）</option>
-                    {(jaVoices.length
-                      ? jaVoices
-                      : ttsVoiceName
-                        ? [{ name: ttsVoiceName, lang: 'ja-JP', score: 0 }]
-                        : []
-                    ).map((v) => (
-                      <option key={v.name} value={v.name}>
-                        {v.name}
-                      </option>
-                    ))}
-                  </select>
                 </label>
               </>
             )}
