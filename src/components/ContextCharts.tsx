@@ -44,7 +44,7 @@ function lastPrice(
 
 /**
  * Related context watch:
- *  - hero: mini-charts beside the rate board (fills the empty header rail)
+ *  - hero: mini-charts beside rates — only while related (active)
  *  - ticker: compact list under Peak (no charts — Peak stays clear)
  */
 export function ContextCharts({
@@ -61,10 +61,8 @@ export function ContextCharts({
       stubLink(id, loading ? '監視中…' : 'データ待ち'),
   )
   const related = rows.filter((l) => l.active)
-  const chartRows =
-    variant === 'hero'
-      ? [...rows].sort((a, b) => Number(b.active) - Number(a.active))
-      : related
+  /** Charts only while related — never dump the full watch list into the hero. */
+  const chartRows = related
   const liveCount = CONTEXT_WATCH_IDS.filter((id) => {
     const q = quotes?.[id]
     return q != null && Number.isFinite(q.price)
@@ -145,10 +143,10 @@ export function ContextCharts({
         <h2>関連チャート</h2>
         <p className="context-charts-lead">
           {related.length > 0
-            ? `${related.length}/${rows.length}件 関連強調`
+            ? `${related.length}/${rows.length}件 関連中 · チャート表示`
             : loading
               ? '監視中…'
-              : `${rows.length}銘柄 · 関連時に強調`}
+              : `${rows.length}銘柄監視 · 関連時のみチャート`}
         </p>
       </div>
 
@@ -180,7 +178,7 @@ export function ContextCharts({
 
       {chartRows.length === 0 ? (
         <p className="context-charts-empty">
-          {loading ? '監視中…' : 'チャート待ち'}
+          {loading ? '監視中…' : 'いま関連なし · チャート非表示'}
         </p>
       ) : (
         <div className="context-charts-grid">
