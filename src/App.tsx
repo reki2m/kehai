@@ -63,6 +63,7 @@ import {
   eventsDueSoon,
   fetchCalendarEvents,
   fetchHeadlines,
+  scoreHeadlineImportance,
   type CalendarEvent,
   type Headline,
 } from './lib/newsFeed'
@@ -1862,17 +1863,6 @@ export default function App() {
         announceSpeech(e, mins)
       }
 
-      if (spokenHeadlines.current.size === 0 && headlines.length > 0) {
-        for (const h of headlines.slice(0, 12)) spokenHeadlines.current.add(h.id)
-      } else {
-        for (const h of headlines.slice(0, 8)) {
-          if (spokenHeadlines.current.has(h.id)) continue
-          spokenHeadlines.current.add(h.id)
-          announceHeadline(h.title)
-          break
-        }
-      }
-
       if (!briefDone.current && events.length > 0) {
         const upcoming = events
           .filter(
@@ -1892,7 +1882,39 @@ export default function App() {
     tick()
     const id = window.setInterval(tick, 20_000)
     return () => window.clearInterval(id)
-  }, [events, headlines, voiceOn, newsVoice])
+  }, [events, voiceOn, newsVoice])
+
+  // 最新ニュースが来たらすぐ読み上げ（5秒ポーリング反映を待つ）
+  useEffect(() => {
+    if (!voiceOn || !newsVoice) return
+    if (!headlines.length) return
+
+    if (spokenHeadlines.current.size === 0) {
+      for (const h of headlines) spokenHeadlines.current.add(h.id)
+      return
+    }
+
+    const nowSec = Date.now() / 1000
+    const fresh = headlines
+      .filter((h) => !spokenHeadlines.current.has(h.id))
+      .filter((h) => h.time >= nowSec - 36 * 3600)
+      .sort(
+        (a, b) =>
+          (b.importance ?? scoreHeadlineImportance(b.title)) -
+            (a.importance ?? scoreHeadlineImportance(a.title)) ||
+          b.time - a.time,
+      )
+
+    // Cap per refresh so a burst doesn't bury rate/alerts.
+    for (const h of fresh.slice(0, 3)) {
+      spokenHeadlines.current.add(h.id)
+      announceHeadline(h.title, {
+        importance: h.importance ?? scoreHeadlineImportance(h.title),
+      })
+    }
+    // Mark the rest seen so we don't dump a backlog later.
+    for (const h of fresh.slice(3)) spokenHeadlines.current.add(h.id)
+  }, [headlines, voiceOn, newsVoice])
 
   return (
     <div className={`app ${booted ? 'is-ready' : ''}`}>

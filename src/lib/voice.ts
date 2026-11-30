@@ -989,11 +989,27 @@ export function announceEventResult(e: CalendarEvent): void {
   )
 }
 
-/** 最新ヘッドライン（長文は短く） */
-export function announceHeadline(title: string): void {
+/** 最新ヘッドライン（長文は短く）。重要度が高いほど先に・警告音付き。 */
+export function announceHeadline(
+  title: string,
+  opts?: { importance?: number },
+): void {
   if (!newsVoiceOn) return
-  const short = title.length > 72 ? `${title.slice(0, 70)}、以下略` : title
-  speak(`為替ニュース。${short}。`, { force: true, priority: 2 })
+  const cleaned = title
+    .replace(/^Reuters ·\s*/i, '')
+    .replace(/\s*[-–—]\s*Reuters\s*$/i, '')
+    .replace(/\s*\|\s*ロイター\s*$/i, '')
+    .trim()
+  const short =
+    cleaned.length > 90 ? `${cleaned.slice(0, 88)}、以下略` : cleaned
+  const imp = opts?.importance ?? 2
+  if (imp >= 4) playAlertBeep(imp)
+  const tag =
+    imp >= 5 ? '最重要ニュース' : imp >= 4 ? '重要ニュース' : imp >= 3 ? '注目ニュース' : '最新ニュース'
+  speak(`${tag}。${short}。`, {
+    force: true,
+    priority: imp >= 4 ? 1 : 2,
+  })
 }
 
 /** 要人発言の予告（当日〜直近） */
