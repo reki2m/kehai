@@ -140,6 +140,7 @@ import {
   announceSpeech,
   announceUpcomingBrief,
   getVoicePrefs,
+  isSpeechBusy,
   isVoiceUnlocked,
   requestNotifyPermission,
   setEntrySoundOn,
@@ -198,6 +199,7 @@ export default function App() {
   const [newsVoice, setNewsVoice] = useState(true)
   const [shockAlert, setShockAlert] = useState(true)
   const [volume, setVolume] = useState(() => getVoicePrefs().voiceVolume)
+  const [briefSpeaking, setBriefSpeaking] = useState(false)
   const [shockReport, setShockReport] = useState<{
     dir: 'UP' | 'DOWN'
     pips: number
@@ -1224,7 +1226,26 @@ export default function App() {
     inPosition,
   ])
 
-  // 毎分: レート + 1分前比。5分おき: 5分間の変動も追加
+  // Stable 1-minute rate announce — do NOT restart on every tick/mid change.
+  const rateSnapRef = useRef({
+    bid,
+    ask,
+    midText,
+    label: pair.label,
+    pip: pair.pip,
+    action: raw.action,
+    rateVoice,
+  })
+  rateSnapRef.current = {
+    bid,
+    ask,
+    midText,
+    label: pair.label,
+    pip: pair.pip,
+    action: raw.action,
+    rateVoice,
+  }
+
   useEffect(() => {
     if (!voiceOn) return
 
@@ -1237,7 +1258,6 @@ export default function App() {
         if (s.t <= target) best = s
         else break
       }
-      // 目標時刻に近いサンプルが無い／古すぎる場合は先頭でも可（±20秒以内）
       if (best && target - best.t <= 20_000) return best.price
       if (!best && hist[0] && Math.abs(hist[0].t - target) <= 20_000) {
         return hist[0].price
@@ -1246,16 +1266,18 @@ export default function App() {
     }
 
     const speakNow = () => {
-      if (bid === '—' || ask === '—') return
-      if (!Number.isFinite(Number(midText))) return
+      const snap = rateSnapRef.current
+      if (!snap.rateVoice) return
+      if (snap.bid === '—' || snap.ask === '—') return
+      if (!Number.isFinite(Number(snap.midText))) return
       const rateAct =
-        raw.action === 'BUY'
+        snap.action === 'BUY'
           ? 'LONG'
-          : raw.action === 'SELL'
+          : snap.action === 'SELL'
             ? 'SHORT'
-            : raw.action === 'READY_BUY'
+            : snap.action === 'READY_BUY'
               ? 'READY_BUY'
-              : raw.action === 'READY_SELL'
+              : snap.action === 'READY_SELL'
                 ? 'READY_SELL'
                 : 'WAIT'
       const now = Date.now()
@@ -1263,28 +1285,38 @@ export default function App() {
       if (lastSpokenBar.current === minuteKey) return
       lastSpokenBar.current = minuteKey
 
-      const cur = Number(midText)
+      const cur = Number(snap.midText)
       const p1 = priceAgo(60_000)
       const p5 = priceAgo(5 * 60_000)
-      const pips1m =
-        p1 != null ? (cur - p1) / pair.pip : null
-      const pips5m =
-        p5 != null ? (cur - p5) / pair.pip : null
+      const pips1m = p1 != null ? (cur - p1) / snap.pip : null
+      const pips5m = p5 != null ? (cur - p5) / snap.pip : null
 
       const fiveKey = Math.floor(now / (5 * 60_000))
       const include5m = lastFiveSpoken.current !== fiveKey
       if (include5m) lastFiveSpoken.current = fiveKey
 
-      speakRate(pair.label, midText, rateAct, { bid, ask }, {
+      speakRate(snap.label, snap.midText, rateAct, {
+        bid: snap.bid,
+        ask: snap.ask,
+      }, {
         pips1m,
         pips5m,
         include5m,
       })
     }
-    speakNow()
-    const id = window.setInterval(speakNow, 60_000)
-    return () => window.clearInterval(id)
-  }, [voiceOn, bid, ask, midText, pair.label, pair.pip, raw.action, rateVoice])
+
+    // Align to the next wall-clock minute, then every 60s.
+    const delay = 60_000 - (Date.now() % 60_000)
+    let intervalId: number | null = null
+    const timeoutId = window.setTimeout(() => {
+      speakNow()
+      intervalId = window.setInterval(speakNow, 60_000)
+    }, Math.min(delay, 60_000))
+    return () => {
+      window.clearTimeout(timeoutId)
+      if (intervalId != null) window.clearInterval(intervalId)
+    }
+  }, [voiceOn])
 
   async function handleUnlockVoice() {
     unlockAudio()
@@ -1674,8 +1706,8 @@ export default function App() {
                 </button>
                 <button
                   type="button"
-                  className="voice-btn"
-                  title="直近の注目指標を今すぐ読み上げ"
+                  className={`voice-btn${briefSpeaking || isSpeechBusy() ? ' active' : ''}`}
+                  title="注目指標まとめ（再生中にもう一度で停止）"
                   onClick={() => {
                     const now = Date.now() / 1000
                     const upcoming = events
@@ -1686,10 +1718,16 @@ export default function App() {
                           e.time <= now + 8 * 3600,
                       )
                       .slice(0, 5)
-                    announceBriefNow(upcoming)
+                    const started = announceBriefNow(upcoming)
+                    setBriefSpeaking(started)
+                    if (started) {
+                      window.setTimeout(() => {
+                        if (!isSpeechBusy()) setBriefSpeaking(false)
+                      }, 90_000)
+                    }
                   }}
                 >
-                  まとめ
+                  {briefSpeaking ? '停止' : 'まとめ'}
                 </button>
                 <label className="voice-volume" title="読み上げ・警告音の音量">
                   <span>音量</span>
