@@ -110,8 +110,12 @@ function recentTrades(closed: ClosedTrade[], n: number): ClosedTrade[] {
   return [...closed].sort((a, b) => b.closedAt - a.closedAt).slice(0, n)
 }
 
-function lastNDaysNet(closed: ClosedTrade[], days: number): number {
-  const cut = Date.now() - days * 86_400_000
+function lastNDaysNet(
+  closed: ClosedTrade[],
+  days: number,
+  asOfMs = Date.now(),
+): number {
+  const cut = asOfMs - days * 86_400_000
   return (
     Math.round(
       closed
@@ -128,13 +132,18 @@ export interface LearnContext {
   /** Optional hist EV from recent board sim. */
   histEvPips?: number | null
   histDailyPips?: number | null
+  /** For walk-forward: treat this instant as "now". */
+  asOfMs?: number
 }
 
 /**
  * Recompute policy from outcomes + regime.
- * Conservative: never widen SL beyond SIMPLE.maxLossPips; never drop ADX below 22.
+ * Forward WF (2026 Jan–Oct Dukascopy): aggressive ADX/session pruning
+ * underperformed locked Peak — so learning is a *risk governor*:
+ * mild cooldown / daily cap / pause / rare session prune. Never widen SL.
  */
 export function learn(ctx: LearnContext, prev: BrainState = loadBrain()): BrainState {
+  const asOf = ctx.asOfMs ?? Date.now()
   const closed = ctx.stats.closed
   const last8 = recentTrades(closed, 8)
   const last5 = recentTrades(closed, 5)
@@ -146,114 +155,96 @@ export function learn(ctx: LearnContext, prev: BrainState = loadBrain()): BrainS
   const rollingWr = last8.length
     ? Math.round((wins / last8.length) * 1000) / 10
     : 0
-  const day3 = lastNDaysNet(closed, 3)
-  const day1 = lastNDaysNet(closed, 1)
+  const day3 = lastNDaysNet(closed, 3, asOf)
+  const day1 = lastNDaysNet(closed, 1, asOf)
 
   const next = basePolicy()
   next.tradesLearned = closed.length
   next.rollingNet = rollingNet
   next.rollingWr = rollingWr
-  next.updatedAt = Date.now()
-  next.version = (prev.policy.version || 1) + 1
+  next.updatedAt = asOf
 
   const lessons: string[] = []
   let mode: TraderMode = 'normal'
 
-  // --- Regime: quiet tape → stricter / pause ---
-  if (ctx.atrPips > 0 && ctx.atrPips < 1.35) {
-    next.minAtrPips = Math.max(next.minAtrPips, 1.8)
-    next.adxMin = Math.max(next.adxMin, 26)
-    next.adxPrime = Math.max(next.adxPrime, 30)
-    next.entryCooldownBars = Math.max(next.entryCooldownBars, 8)
-    lessons.push(`低ボラATR${ctx.atrPips.toFixed(2)}→厳選`)
+  // Peak entry filters stay locked (WF: mutating them underperformed static Peak).
+  // Learning = risk governor: BE timing, daily cap, pause, rare session prune.
+
+  if (ctx.atrPips > 0 && ctx.atrPips < 1.2) {
+    lessons.push(`低ボラATR${ctx.atrPips.toFixed(2)}→警戒（Peak閾値は維持）`)
     mode = 'defend'
-  } else if (ctx.atrPips >= 2.4) {
-    // Volatile: keep SL, slightly faster BE
+  } else if (ctx.atrPips >= 2.8) {
     next.beTriggerPips = 10
     next.beLockPips = 2
     lessons.push(`高ボラATR${ctx.atrPips.toFixed(2)}→BE早め`)
   }
 
-  // --- Streak defense ---
   const streakLoss = last3.length >= 3 && last3.every((t) => t.pnlPips <= 0)
   if (streakLoss) {
-    next.adxMin = Math.max(next.adxMin, 28)
-    next.adxPrime = Math.max(next.adxPrime, 32)
-    next.entryCooldownBars = Math.max(next.entryCooldownBars, 10)
-    next.requireRsi = true
-    next.requireWt = true
-    next.requireDi = true
-    lessons.push('3連敗→ADX引上げ・クール延長')
+    next.dailyLossCapPips = Math.min(next.dailyLossCapPips, 24)
+    lessons.push('3連敗→日次キャップ厳格')
     mode = 'defend'
   }
 
   if (last5.length >= 5 && rollingNet <= -24) {
-    next.adxMin = Math.max(next.adxMin, 28)
     next.dailyLossCapPips = Math.min(next.dailyLossCapPips, 24)
-    next.maxHoldBars = Math.min(next.maxHoldBars, 60)
-    lessons.push(`直近8本ネット${rollingNet}p→守勢`)
+    lessons.push(`直近ネット${rollingNet}p→日次キャップ厳格`)
     mode = 'defend'
   }
 
-  if (last8.length >= 6 && rollingWr < 40) {
-    next.adxMin = Math.max(next.adxMin, 30)
-    next.adxPrime = Math.max(next.adxPrime, 34)
-    next.entryCooldownBars = Math.max(next.entryCooldownBars, 12)
-    lessons.push(`勝率${rollingWr}%→超厳選`)
+  if (last8.length >= 8 && rollingWr < 35) {
+    lessons.push(`勝率${rollingWr}%→守勢（Peakシグナル維持）`)
     mode = 'defend'
   }
 
-  // Cold day / cold 3d → pause new risk
   if (day1 <= -SIMPLE.dailyLossCapPips) {
     next.paused = true
     next.pauseReason = `本日すでに${day1}p · 日次上限`
     lessons.push(next.pauseReason)
     mode = 'pause'
-  } else if (day3 <= -40 && last8.length >= 5) {
+  } else if (day3 <= -48 && last8.length >= 6) {
     next.paused = true
     next.pauseReason = `3日で${day3}p · 一時休場`
     lessons.push(next.pauseReason)
     mode = 'pause'
   }
 
-  // --- Auto session prune when weak ---
+  // Session weakness: suggest only (WF auto-prune cut Peak edge hard).
+  next.autoDisabledSessions = []
   const rows = summarizeBySession(ctx.stats)
-  const autoOff: FxSession[] = []
   for (const r of rows) {
-    if (r.trades >= 6 && (r.netPips <= -18 || (r.winRate < 40 && r.netPips < 0))) {
-      autoOff.push(r.session)
+    if (r.trades >= 12 && r.netPips <= -36 && r.winRate < 40) {
       lessons.push(
-        `${SESSION_PROFILES[r.session].labelJa}弱(${r.netPips.toFixed(0)}p)→自動停止`,
+        `${SESSION_PROFILES[r.session].labelJa}弱(${r.netPips.toFixed(0)}p)·${r.trades}本→手動停止を検討`,
       )
+      if (mode === 'normal') mode = 'defend'
     }
   }
-  next.autoDisabledSessions = autoOff
 
-  // --- Attack only when edge is clear (never loosen SL) ---
   if (
     !next.paused &&
     mode !== 'defend' &&
-    last8.length >= 6 &&
-    rollingNet >= 20 &&
+    last8.length >= 8 &&
+    rollingNet >= 24 &&
     rollingWr >= 55 &&
     day3 >= 0
   ) {
-    next.entryCooldownBars = Math.max(3, SIMPLE.entryCooldownBars - 1)
     next.beTriggerPips = 10
     next.beLockPips = 2
-    lessons.push(`好調ネット+${rollingNet}p→攻勢(クール短縮・BE早め)`)
+    lessons.push(`好調ネット+${rollingNet}p→攻勢(BE早め)`)
     mode = 'attack'
   }
 
-  // Hist board feedback
   if (
     ctx.histDailyPips != null &&
     ctx.histDailyPips < 0 &&
-    last8.length >= 4
+    last8.length >= 4 &&
+    mode === 'attack'
   ) {
-    next.adxMin = Math.max(next.adxMin, 26)
-    if (mode === 'attack') mode = 'normal'
-    lessons.push(`ヒスト日次${ctx.histDailyPips.toFixed(1)}p→慎重`)
+    mode = 'normal'
+    next.beTriggerPips = SIMPLE.beTriggerPips
+    next.beLockPips = SIMPLE.beLockPips
+    lessons.push(`ヒスト日次${ctx.histDailyPips.toFixed(1)}p→攻勢キャンセル`)
   }
 
   if (lessons.length === 0) {
@@ -263,15 +254,54 @@ export function learn(ctx: LearnContext, prev: BrainState = loadBrain()): BrainS
   next.mode = mode
   next.lesson = lessons.slice(0, 3).join(' · ')
 
-  const history = [
-    ...prev.history,
-    {
-      at: next.updatedAt,
-      mode: next.mode,
-      lesson: next.lesson,
-      rollingNet: next.rollingNet,
-    },
-  ].slice(-40)
+  const fingerprint = [
+    next.mode,
+    next.paused,
+    next.pauseReason,
+    next.adxMin,
+    next.adxPrime,
+    next.minAtrPips,
+    next.entryCooldownBars,
+    next.maxHoldBars,
+    next.beTriggerPips,
+    next.beLockPips,
+    next.dailyLossCapPips,
+    next.autoDisabledSessions.join(','),
+    next.lesson,
+  ].join('|')
+  const prevFp = [
+    prev.policy.mode,
+    prev.policy.paused,
+    prev.policy.pauseReason,
+    prev.policy.adxMin,
+    prev.policy.adxPrime,
+    prev.policy.minAtrPips,
+    prev.policy.entryCooldownBars,
+    prev.policy.maxHoldBars,
+    prev.policy.beTriggerPips,
+    prev.policy.beLockPips,
+    prev.policy.dailyLossCapPips,
+    prev.policy.autoDisabledSessions.join(','),
+    prev.policy.lesson,
+  ].join('|')
+
+  const changed = fingerprint !== prevFp
+  next.version = changed
+    ? (prev.policy.version || 1) + 1
+    : prev.policy.version || 1
+  if (!changed) next.updatedAt = prev.policy.updatedAt
+
+  const history = changed
+    ? [
+        ...prev.history,
+        {
+          at: next.updatedAt,
+          mode: next.mode,
+          lesson: next.lesson,
+          rollingNet: next.rollingNet,
+        },
+      ].slice(-40)
+    : prev.history
 
   const state: BrainState = { policy: next, history }
   saveBrain(state)

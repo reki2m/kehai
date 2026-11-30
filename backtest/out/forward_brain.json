@@ -1,0 +1,245 @@
+{
+  "static": {
+    "net": 212.6,
+    "daily": 1.51,
+    "rows": [
+      {
+        "month": "jan",
+        "n": 23,
+        "wr": 39.1,
+        "ev": -3.78,
+        "net": -87,
+        "daily": -6.21,
+        "days": 14,
+        "atr": 2.63
+      },
+      {
+        "month": "feb",
+        "n": 33,
+        "wr": 51.5,
+        "ev": 1.63,
+        "net": 53.9,
+        "daily": 3.17,
+        "days": 17,
+        "atr": 2.7
+      },
+      {
+        "month": "mar",
+        "n": 25,
+        "wr": 40,
+        "ev": -2.81,
+        "net": -70.2,
+        "daily": -4.39,
+        "days": 16,
+        "atr": 2.43
+      },
+      {
+        "month": "apr",
+        "n": 27,
+        "wr": 66.7,
+        "ev": 3.5,
+        "net": 94.4,
+        "daily": 5.9,
+        "days": 16,
+        "atr": 1.89
+      },
+      {
+        "month": "may",
+        "n": 14,
+        "wr": 42.9,
+        "ev": -2.69,
+        "net": -37.7,
+        "daily": -3.77,
+        "days": 10,
+        "atr": 1.53
+      },
+      {
+        "month": "jun",
+        "n": 17,
+        "wr": 23.5,
+        "ev": -3.85,
+        "net": -65.5,
+        "daily": -6.55,
+        "days": 10,
+        "atr": 1.09
+      },
+      {
+        "month": "jul",
+        "n": 22,
+        "wr": 45.5,
+        "ev": -1.95,
+        "net": -42.9,
+        "daily": -3.3,
+        "days": 13,
+        "atr": 1.71
+      },
+      {
+        "month": "aug",
+        "n": 16,
+        "wr": 56.3,
+        "ev": 2.4,
+        "net": 38.4,
+        "daily": 3.2,
+        "days": 12,
+        "atr": 1.73
+      },
+      {
+        "month": "sep",
+        "n": 40,
+        "wr": 62.5,
+        "ev": 6.12,
+        "net": 244.6,
+        "daily": 12.23,
+        "days": 20,
+        "atr": 2.7
+      },
+      {
+        "month": "oct",
+        "n": 24,
+        "wr": 58.3,
+        "ev": 3.53,
+        "net": 84.6,
+        "daily": 6.51,
+        "days": 13,
+        "atr": 2.03
+      }
+    ]
+  },
+  "brain": {
+    "net": 211.8,
+    "daily": 1.5,
+    "rows": [
+      {
+        "month": "jan",
+        "daily": -6.21,
+        "n": 23,
+        "wr": 39.1,
+        "net": -87,
+        "days": 14,
+        "atr": 2.63,
+        "mode": "normal",
+        "lesson": "Peak Drive 基準で待機学習中",
+        "cool": 5,
+        "paused": false
+      },
+      {
+        "month": "feb",
+        "daily": 3.17,
+        "n": 33,
+        "wr": 51.5,
+        "net": 53.9,
+        "days": 17,
+        "atr": 2.7,
+        "mode": "defend",
+        "lesson": "3連敗→日次キャップ厳格 · 直近ネット-48.3p→日次キャップ厳格 · 勝率25%→守勢（Peakシグナル維持）",
+        "cool": 5,
+        "paused": false
+      },
+      {
+        "month": "mar",
+        "daily": -4.71,
+        "n": 25,
+        "wr": 40,
+        "net": -75.3,
+        "days": 16,
+        "atr": 2.43,
+        "mode": "attack",
+        "lesson": "好調ネット+60.3p→攻勢(BE早め)",
+        "cool": 5,
+        "paused": false
+      },
+      {
+        "month": "apr",
+        "daily": 5.9,
+        "n": 27,
+        "wr": 66.7,
+        "net": 94.4,
+        "days": 16,
+        "atr": 1.89,
+        "mode": "defend",
+        "lesson": "直近ネット-34.1p→日次キャップ厳格 · ロンドン時間弱(-171p)·58本→手動停止を検討",
+        "cool": 5,
+        "paused": false
+      },
+      {
+        "month": "may",
+        "daily": -2.63,
+        "n": 14,
+        "wr": 50,
+        "net": -26.3,
+        "days": 10,
+        "atr": 1.53,
+        "mode": "normal",
+        "lesson": "基準Peakを維持 · 成績収集中",
+        "cool": 5,
+        "paused": false
+      },
+      {
+        "month": "jun",
+        "daily": -6.55,
+        "n": 17,
+        "wr": 23.5,
+        "net": -65.5,
+        "days": 10,
+        "atr": 1.09,
+        "mode": "normal",
+        "lesson": "基準Peakを維持 · 成績収集中",
+        "cool": 5,
+        "paused": false
+      },
+      {
+        "month": "jul",
+        "daily": -4.99,
+        "n": 22,
+        "wr": 45.5,
+        "net": -64.9,
+        "days": 13,
+        "atr": 1.71,
+        "mode": "defend",
+        "lesson": "低ボラATR1.09→警戒（Peak閾値は維持） · 3連敗→日次キャップ厳格",
+        "cool": 5,
+        "paused": false
+      },
+      {
+        "month": "aug",
+        "daily": 3.47,
+        "n": 16,
+        "wr": 62.5,
+        "net": 41.6,
+        "days": 12,
+        "atr": 1.73,
+        "mode": "defend",
+        "lesson": "直近ネット-31.1p→日次キャップ厳格",
+        "cool": 5,
+        "paused": false
+      },
+      {
+        "month": "sep",
+        "daily": 12.53,
+        "n": 40,
+        "wr": 67.5,
+        "net": 250.6,
+        "days": 20,
+        "atr": 2.7,
+        "mode": "attack",
+        "lesson": "好調ネット+26p→攻勢(BE早め)",
+        "cool": 5,
+        "paused": false
+      },
+      {
+        "month": "oct",
+        "daily": 6.95,
+        "n": 24,
+        "wr": 62.5,
+        "net": 90.3,
+        "days": 13,
+        "atr": 2.03,
+        "mode": "attack",
+        "lesson": "好調ネット+67.3p→攻勢(BE早め)",
+        "cool": 5,
+        "paused": false
+      }
+    ]
+  },
+  "verdict": "BRAIN_NEAR"
+}
