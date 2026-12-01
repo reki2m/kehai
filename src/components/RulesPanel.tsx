@@ -68,8 +68,8 @@ export function RulesPanel({ compact = false }: Props) {
         <li>
           <strong>操作</strong>
           <span>
-            エントリーした → 銘柄選択（連動GOは1本）· 建玉±pips ·
-            SL/TP/時間切れで自動記録 · 銘柄別集計で学習 · 手動切はリセット可
+            自立トレーダーのサインで参加中／取消 · 銘柄切替は確認用（建玉は消さない）·
+            連動GOは1本 · SL/TP/時間切れで自動記録 · 切るときだけリセット
           </span>
         </li>
         <li>

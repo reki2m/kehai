@@ -8,7 +8,10 @@ import { ContextCharts } from './components/ContextCharts'
 import { SpeechMarquee } from './components/SpeechMarquee'
 import { HistPerformancePanel } from './components/HistPerformancePanel'
 import { FusionPanel } from './components/FusionPanel'
-import { LearnPanel } from './components/LearnPanel'
+import {
+  LearnPanel,
+  type LearnSignalRow,
+} from './components/LearnPanel'
 import { DayReportPanel } from './components/DayReportPanel'
 import { DeskOpsPanel } from './components/DeskOpsPanel'
 import { DeskRatesPanel } from './components/DeskRatesPanel'
@@ -272,6 +275,13 @@ export default function App() {
   }, [])
   const [entryPickerOpen, setEntryPickerOpen] = useState(false)
   const [entryPickBusy, setEntryPickBusy] = useState(false)
+  /** Dismissed desk signal keys (pair:action) until the action changes. */
+  const [dismissedSignals, setDismissedSignals] = useState<Set<string>>(
+    () => new Set(),
+  )
+  const [learnSignalMenuKey, setLearnSignalMenuKey] = useState<string | null>(
+    null,
+  )
   const [briefSpeaking, setBriefSpeaking] = useState(false)
   const [shockReport, setShockReport] = useState<{
     dir: 'UP' | 'DOWN'
@@ -487,6 +497,7 @@ export default function App() {
   }, [pairId, timeframe, pair])
 
   // ペア変更時は足・価格・急変検知を全部捨てる（前銘柄の tip マージで長いヒゲが付くのを防ぐ）
+  // lastQuoteAtMs は残す — クリアすると「新規エントリーを停止」が誤発火し、確認のための銘柄切替が潰れる
   useEffect(() => {
     shockRef.current = new ShockDetector({
       pip: pair.pip,
@@ -503,7 +514,6 @@ export default function App() {
     setShockReport(null)
     setLiveBid(null)
     setLiveAsk(null)
-    setLastQuoteAtMs(null)
     staleAnnounced.current = false
   }, [pairId, timeframe, pair.pip])
 
@@ -1387,6 +1397,88 @@ export default function App() {
     setEntryPickerOpen(true)
   }
 
+  const learnSignals: LearnSignalRow[] = useMemo(() => {
+    const rows: LearnSignalRow[] = []
+    for (const row of deskPicks) {
+      const isGo = row.action === 'BUY' || row.action === 'SELL'
+      const isReady =
+        row.action === 'READY_BUY' || row.action === 'READY_SELL'
+      if (!isGo && !isReady) continue
+      if (row.error) continue
+      const key = `${row.pairId}:${row.action}`
+      if (dismissedSignals.has(key)) continue
+      // Hide GO that is already the open 参加中 trade.
+      if (
+        isGo &&
+        stats.open &&
+        stats.open.pairId === row.pairId &&
+        stats.open.side === row.action
+      ) {
+        continue
+      }
+      const side: 'BUY' | 'SELL' =
+        row.action === 'BUY' || row.action === 'READY_BUY' ? 'BUY' : 'SELL'
+      if (isGo) {
+        rows.push({
+          key,
+          pairId: row.pairId,
+          label: row.label,
+          side,
+          kind: 'GO',
+          pipsText: `+${row.tpPips}/−${row.slPips}p`,
+          pipsTone: row.tpPips,
+          grade: row.grade,
+          sessionLabel: row.sessionLabel,
+        })
+      } else {
+        const trail =
+          row.trailDistancePips != null && Number.isFinite(row.trailDistancePips)
+            ? row.trailDistancePips
+            : null
+        rows.push({
+          key,
+          pairId: row.pairId,
+          label: row.label,
+          side,
+          kind: 'READY',
+          pipsText:
+            trail != null ? `残り${trail.toFixed(1)}p` : 'READY',
+          pipsTone: trail != null ? -Math.abs(trail) : null,
+          grade: row.grade,
+          sessionLabel: row.sessionLabel,
+        })
+      }
+    }
+    rows.sort((a, b) => {
+      if (a.kind !== b.kind) return a.kind === 'GO' ? -1 : 1
+      return a.label.localeCompare(b.label, 'ja')
+    })
+    return rows
+  }, [deskPicks, dismissedSignals, stats.open])
+
+  // Drop dismissals once the underlying action is gone / changed.
+  useEffect(() => {
+    if (dismissedSignals.size === 0) return
+    const live = new Set(
+      deskPicks
+        .filter(
+          (r) =>
+            r.action === 'BUY' ||
+            r.action === 'SELL' ||
+            r.action === 'READY_BUY' ||
+            r.action === 'READY_SELL',
+        )
+        .map((r) => `${r.pairId}:${r.action}`),
+    )
+    let changed = false
+    const next = new Set<string>()
+    for (const k of dismissedSignals) {
+      if (live.has(k)) next.add(k)
+      else changed = true
+    }
+    if (changed) setDismissedSignals(next)
+  }, [deskPicks, dismissedSignals])
+
   function confirmEntryPick(opt: EntryPickOption) {
     if (!canMarkEntry || entryPickBusy) return
     setEntryPickBusy(true)
@@ -1439,9 +1531,56 @@ export default function App() {
       stickyOfferRef.current = null
       bumpSticky((n) => n + 1)
       setEntryPickerOpen(false)
+      setLearnSignalMenuKey(null)
+      setDismissedSignals((prev) => {
+        const next = new Set(prev)
+        next.add(`${opt.pairId}:${opt.side}`)
+        return next
+      })
+      setJournal(
+        appendJournal({
+          at: Date.now(),
+          kind: 'note',
+          text: `参加中 · ${opt.label} ${opt.side} · SL${opt.slPips}/TP${opt.tpPips}`,
+        }),
+      )
     } finally {
       setEntryPickBusy(false)
     }
+  }
+
+  function handleLearnSelectSignal(key: string) {
+    const sig = learnSignals.find((s) => s.key === key)
+    if (!sig) return
+    setPairAutoVol(false)
+    if (sig.pairId !== pairId) setPairId(sig.pairId)
+    setLearnSignalMenuKey((cur) => (cur === key ? null : key))
+  }
+
+  function handleLearnJoinSignal(key: string) {
+    const sig = learnSignals.find((s) => s.key === key)
+    if (!sig || sig.kind !== 'GO') return
+    const opt = entryPickModel.options.find(
+      (o) => o.pairId === sig.pairId && o.side === sig.side,
+    )
+    if (!opt) {
+      window.alert('このGOの建値が取れません。しばらくしてから再度参加してください')
+      return
+    }
+    if (!canMarkEntry) {
+      window.alert(entryBlockReason || 'いまは新規エントリーできません')
+      return
+    }
+    confirmEntryPick(opt)
+  }
+
+  function handleLearnDismissSignal(key: string) {
+    setDismissedSignals((prev) => {
+      const next = new Set(prev)
+      next.add(key)
+      return next
+    })
+    setLearnSignalMenuKey((cur) => (cur === key ? null : cur))
   }
 
   function discordExitForOpen(
@@ -1535,16 +1674,32 @@ export default function App() {
   }
 
   const openMatchesChart = stats.open?.pairId === pairId
-  const openPips =
-    stats.open && openMatchesChart
-      ? floatingOpenPips({
-          side: stats.open.side,
-          expectedEntry: stats.open.expectedEntry,
-          bid: bidNum,
-          ask: askNum,
-          pip: pair.pip,
-        })
-      : null
+  const openPairMeta = stats.open
+    ? getPair(stats.open.pairId as PairId)
+    : null
+  // 銘柄切替で確認中でも参加中の±pipsを追う（チャート一致時は板、それ以外はデスクmid）
+  const openPips = (() => {
+    const o = stats.open
+    if (!o || !openPairMeta) return null
+    if (openMatchesChart) {
+      return floatingOpenPips({
+        side: o.side,
+        expectedEntry: o.expectedEntry,
+        bid: bidNum,
+        ask: askNum,
+        pip: openPairMeta.pip,
+      })
+    }
+    const row = deskPicks.find((r) => r.pairId === o.pairId)
+    if (row?.mid == null || !Number.isFinite(row.mid)) return null
+    return floatingOpenPips({
+      side: o.side,
+      expectedEntry: o.expectedEntry,
+      bid: row.mid,
+      ask: row.mid,
+      pip: openPairMeta.pip,
+    })
+  })()
 
   // Arm breakeven once floating favor hits trigger (stays armed for this trade).
   useEffect(() => {
@@ -1557,19 +1712,20 @@ export default function App() {
     }
   }, [openPips, stats.open?.id, beTrigger])
 
-  const openLevels = stats.open
-    ? computeOpenLevels({
-        side: stats.open.side,
-        entry: stats.open.expectedEntry,
-        slPips: stats.open.slPips ?? brain.policy.slPips,
-        tpPips: stats.open.tpPips ?? brain.policy.tpPips,
-        pip: pair.pip,
-        beTriggerPips: beTrigger,
-        beLockPips: beLock,
-        openPips,
-        beArmed: beArmedRef.current,
-      })
-    : null
+  const openLevels =
+    stats.open && openMatchesChart && openPairMeta
+      ? computeOpenLevels({
+          side: stats.open.side,
+          entry: stats.open.expectedEntry,
+          slPips: stats.open.slPips ?? brain.policy.slPips,
+          tpPips: stats.open.tpPips ?? brain.policy.tpPips,
+          pip: openPairMeta.pip,
+          beTriggerPips: beTrigger,
+          beLockPips: beLock,
+          openPips,
+          beArmed: beArmedRef.current,
+        })
+      : null
 
   // Hard SL/TP (+ BE lock): never let floating PnL drift past risk.
   useEffect(() => {
@@ -2208,8 +2364,8 @@ export default function App() {
               value={pairId}
               onChange={(e) => {
                 setPairAutoVol(false)
+                // 確認のために銘柄を切っても建玉・参加記録は消さない（リセットは別ボタン）
                 setPairId(e.target.value as PairId)
-                setStats((s) => cancelOpen(s))
               }}
             >
               <optgroup label="FX（5銘柄デスク）">
@@ -2326,7 +2482,7 @@ export default function App() {
                     ? ` ${openPips >= 0 ? '+' : ''}${openPips.toFixed(1)}p`
                     : openMatchesChart
                       ? ''
-                      : ' · 銘柄切替で監視'}
+                      : ' · 確認中'}
                 </span>
                 <button
                   type="button"
@@ -2704,6 +2860,21 @@ export default function App() {
                 atrPips={atrPipsLive}
                 journal={journal}
                 week={weekRoll}
+                signals={learnSignals}
+                joined={
+                  stats.open && openPairMeta
+                    ? {
+                        pairId: stats.open.pairId as PairId,
+                        label: openPairMeta.label,
+                        side: stats.open.side,
+                        pips: openPips,
+                      }
+                    : null
+                }
+                menuKey={learnSignalMenuKey}
+                onSelectSignal={handleLearnSelectSignal}
+                onJoinSignal={handleLearnJoinSignal}
+                onDismissSignal={handleLearnDismissSignal}
                 onAddNote={(text) => {
                   setJournal(
                     appendJournal({
