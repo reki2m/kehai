@@ -38,4 +38,6 @@ public/live/*.json
 !public/live/hist_USDJPY_1m.json
 !public/live/signals_USDJPY_1m.json
 backtest/data/duka_multi/
+backtest/data/duka_desk4/
+backtest/data/duka_desk5/
 .cursor/
