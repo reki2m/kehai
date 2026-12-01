@@ -240,9 +240,9 @@ const naiveSumDaily = pairsOut.reduce(
 
 const out = {
   at: new Date().toISOString(),
-  source: 'Dukascopy official datafeed → duka_desk5',
+  source: 'duka_desk5 M1 (HistData ASCII bulk + Dukascopy bi5 where present)',
   range: '2022–2026 (per available months)',
-  note: 'USDJPY Peak lock · other pairs deskPairProfiles · GMO principal vs sim0.2 · year slices then sum',
+  note: 'USDJPY Peak lock · other pairs deskPairProfiles · GMO principal vs sim0.2 · year slices then sum · HistData used to fill years while Dukascopy hourly feed throttled',
   profiles: Object.fromEntries(
     Object.entries(DESK_PAIR_PROFILES).map(([k, v]) => [
       k,

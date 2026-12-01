@@ -1,0 +1,513 @@
+{
+  "at": "2026-12-01T05:18:42.150Z",
+  "source": "duka_desk5 M1 (HistData ASCII bulk + Dukascopy bi5 where present)",
+  "range": "2022–2026 (per available months)",
+  "note": "USDJPY Peak lock · other pairs deskPairProfiles · GMO principal vs sim0.2 · year slices then sum · HistData used to fill years while Dukascopy hourly feed throttled",
+  "profiles": {
+    "EURJPY": {
+      "sl": 16,
+      "tp": 40,
+      "hold": 90,
+      "adx": 24,
+      "atr": 2,
+      "htf": false
+    },
+    "EURUSD": {
+      "sl": 12,
+      "tp": 18,
+      "hold": 90,
+      "adx": 28,
+      "atr": 1.4,
+      "htf": true
+    },
+    "AUDJPY": {
+      "sl": 14,
+      "tp": 35,
+      "hold": 90,
+      "adx": 22,
+      "atr": 1.2,
+      "htf": false
+    },
+    "GBPJPY": {
+      "sl": 8,
+      "tp": 12,
+      "hold": 60,
+      "adx": 22,
+      "atr": 2.4,
+      "htf": false
+    }
+  },
+  "pairs": [
+    {
+      "pairId": "USDJPY",
+      "label": "ドル円",
+      "profile": "USDJPY Peak Heavy50",
+      "gmoSpread": 0.2,
+      "years": [
+        {
+          "year": 2022,
+          "bars": 372177,
+          "skipped": false,
+          "from": "2022-01-03 07:00:00",
+          "to": "2022-12-31 06:58:00",
+          "n": 336,
+          "days": 184,
+          "tpd": 1.8,
+          "wr": 56.8,
+          "evGmo": 0.39,
+          "dailyGmo": 0.72,
+          "netGmo": 132
+        },
+        {
+          "year": 2023,
+          "bars": 322896,
+          "skipped": false,
+          "from": "2023-01-02 07:00:00",
+          "to": "2023-12-30 06:58:00",
+          "n": 312,
+          "days": 192,
+          "tpd": 1.6,
+          "wr": 48.1,
+          "evGmo": -1.58,
+          "dailyGmo": -2.56,
+          "netGmo": -491.9
+        },
+        {
+          "year": 2024,
+          "bars": 372023,
+          "skipped": false,
+          "from": "2024-01-02 07:00:00",
+          "to": "2025-01-01 06:58:00",
+          "n": 371,
+          "days": 208,
+          "tpd": 1.8,
+          "wr": 53.1,
+          "evGmo": -0.78,
+          "dailyGmo": -1.39,
+          "netGmo": -288.9
+        },
+        {
+          "year": 2025,
+          "bars": 371643,
+          "skipped": false,
+          "from": "2025-01-02 07:04:00",
+          "to": "2026-01-01 06:57:00",
+          "n": 344,
+          "days": 207,
+          "tpd": 1.7,
+          "wr": 50.9,
+          "evGmo": -0.11,
+          "dailyGmo": -0.18,
+          "netGmo": -37.5
+        },
+        {
+          "year": 2026,
+          "bars": 319263,
+          "skipped": false,
+          "from": "2026-01-02 09:00:00",
+          "to": "2026-11-14 06:58:00",
+          "n": 218,
+          "days": 133,
+          "tpd": 1.6,
+          "wr": 49.1,
+          "evGmo": -0.2,
+          "dailyGmo": -0.33,
+          "netGmo": -43.9
+        }
+      ],
+      "total": {
+        "yearsCovered": [
+          2022,
+          2023,
+          2024,
+          2025,
+          2026
+        ],
+        "bars": 1758002,
+        "n": 1581,
+        "days": 924,
+        "wr": 51.9,
+        "evGmo": -0.46,
+        "dailyGmo": -0.79,
+        "netGmo": -730.2
+      }
+    },
+    {
+      "pairId": "EURJPY",
+      "label": "EUR/JPY",
+      "profile": "SL16/TP40",
+      "gmoSpread": 0.4,
+      "years": [
+        {
+          "year": 2022,
+          "bars": 372134,
+          "skipped": false,
+          "from": "2022-01-03 07:10:00",
+          "to": "2022-12-31 06:58:00",
+          "n": 330,
+          "days": 195,
+          "tpd": 1.7,
+          "wr": 48.8,
+          "evGmo": -1.43,
+          "dailyGmo": -2.42,
+          "netGmo": -471.3
+        },
+        {
+          "year": 2023,
+          "bars": 323040,
+          "skipped": false,
+          "from": "2023-01-02 08:59:00",
+          "to": "2023-12-30 06:58:00",
+          "n": 261,
+          "days": 165,
+          "tpd": 1.6,
+          "wr": 52.9,
+          "evGmo": 0.3,
+          "dailyGmo": 0.48,
+          "netGmo": 78.7
+        },
+        {
+          "year": 2024,
+          "bars": 371471,
+          "skipped": false,
+          "from": "2024-01-02 07:06:00",
+          "to": "2025-01-01 06:58:00",
+          "n": 276,
+          "days": 167,
+          "tpd": 1.7,
+          "wr": 51.8,
+          "evGmo": 1.14,
+          "dailyGmo": 1.88,
+          "netGmo": 313.7
+        },
+        {
+          "year": 2025,
+          "bars": 371923,
+          "skipped": false,
+          "from": "2025-01-02 07:11:00",
+          "to": "2026-01-01 06:57:00",
+          "n": 293,
+          "days": 175,
+          "tpd": 1.7,
+          "wr": 50.2,
+          "evGmo": -0.18,
+          "dailyGmo": -0.29,
+          "netGmo": -51.4
+        },
+        {
+          "year": 2026,
+          "bars": 322839,
+          "skipped": false,
+          "from": "2026-01-02 07:30:00",
+          "to": "2026-11-14 06:58:00",
+          "n": 184,
+          "days": 114,
+          "tpd": 1.6,
+          "wr": 47.3,
+          "evGmo": 0.06,
+          "dailyGmo": 0.09,
+          "netGmo": 10.6
+        }
+      ],
+      "total": {
+        "yearsCovered": [
+          2022,
+          2023,
+          2024,
+          2025,
+          2026
+        ],
+        "bars": 1761407,
+        "n": 1344,
+        "days": 816,
+        "wr": 50.3,
+        "evGmo": -0.09,
+        "dailyGmo": -0.15,
+        "netGmo": -119.7
+      }
+    },
+    {
+      "pairId": "EURUSD",
+      "label": "EUR/USD",
+      "profile": "SL12/TP18",
+      "gmoSpread": 0.3,
+      "years": [
+        {
+          "year": 2022,
+          "bars": 372805,
+          "skipped": false,
+          "from": "2022-01-03 07:03:00",
+          "to": "2022-12-31 06:58:00",
+          "n": 111,
+          "days": 96,
+          "tpd": 1.2,
+          "wr": 45.9,
+          "evGmo": -1.35,
+          "dailyGmo": -1.57,
+          "netGmo": -150.4
+        },
+        {
+          "year": 2023,
+          "bars": 322578,
+          "skipped": false,
+          "from": "2023-01-02 07:04:00",
+          "to": "2023-12-30 06:58:00",
+          "n": 45,
+          "days": 40,
+          "tpd": 1.1,
+          "wr": 44.4,
+          "evGmo": -1.11,
+          "dailyGmo": -1.24,
+          "netGmo": -49.8
+        },
+        {
+          "year": 2024,
+          "bars": 372379,
+          "skipped": false,
+          "from": "2024-01-02 07:00:00",
+          "to": "2025-01-01 06:58:00",
+          "n": 26,
+          "days": 25,
+          "tpd": 1,
+          "wr": 53.8,
+          "evGmo": 1.57,
+          "dailyGmo": 1.63,
+          "netGmo": 40.7
+        },
+        {
+          "year": 2025,
+          "bars": 372024,
+          "skipped": false,
+          "from": "2025-01-02 07:00:00",
+          "to": "2026-01-01 06:57:00",
+          "n": 76,
+          "days": 65,
+          "tpd": 1.2,
+          "wr": 47.4,
+          "evGmo": -1.25,
+          "dailyGmo": -1.46,
+          "netGmo": -95.1
+        },
+        {
+          "year": 2026,
+          "bars": 323561,
+          "skipped": false,
+          "from": "2026-01-02 07:04:00",
+          "to": "2026-11-14 06:58:00",
+          "n": 37,
+          "days": 36,
+          "tpd": 1,
+          "wr": 54.1,
+          "evGmo": 1.59,
+          "dailyGmo": 1.63,
+          "netGmo": 58.8
+        }
+      ],
+      "total": {
+        "yearsCovered": [
+          2022,
+          2023,
+          2024,
+          2025,
+          2026
+        ],
+        "bars": 1763347,
+        "n": 295,
+        "days": 262,
+        "wr": 47.8,
+        "evGmo": -0.66,
+        "dailyGmo": -0.75,
+        "netGmo": -195.8
+      }
+    },
+    {
+      "pairId": "AUDJPY",
+      "label": "豪ドル円",
+      "profile": "SL14/TP35",
+      "gmoSpread": 0.5,
+      "years": [
+        {
+          "year": 2022,
+          "bars": 372449,
+          "skipped": false,
+          "from": "2022-01-03 07:13:00",
+          "to": "2022-12-31 06:58:00",
+          "n": 615,
+          "days": 266,
+          "tpd": 2.3,
+          "wr": 48.8,
+          "evGmo": -0.74,
+          "dailyGmo": -1.7,
+          "netGmo": -453.5
+        },
+        {
+          "year": 2023,
+          "bars": 322787,
+          "skipped": false,
+          "from": "2023-01-02 07:31:00",
+          "to": "2023-12-30 06:58:00",
+          "n": 482,
+          "days": 233,
+          "tpd": 2.1,
+          "wr": 47.1,
+          "evGmo": -0.63,
+          "dailyGmo": -1.3,
+          "netGmo": -303.6
+        },
+        {
+          "year": 2024,
+          "bars": 372377,
+          "skipped": false,
+          "from": "2024-01-02 07:04:00",
+          "to": "2025-01-01 06:58:00",
+          "n": 524,
+          "days": 249,
+          "tpd": 2.1,
+          "wr": 48.3,
+          "evGmo": -1.06,
+          "dailyGmo": -2.23,
+          "netGmo": -554.3
+        },
+        {
+          "year": 2025,
+          "bars": 371817,
+          "skipped": false,
+          "from": "2025-01-02 07:05:00",
+          "to": "2026-01-01 06:57:00",
+          "n": 485,
+          "days": 247,
+          "tpd": 2,
+          "wr": 48.5,
+          "evGmo": -1.28,
+          "dailyGmo": -2.51,
+          "netGmo": -619.1
+        },
+        {
+          "year": 2026,
+          "bars": 324132,
+          "skipped": false,
+          "from": "2026-01-02 07:09:00",
+          "to": "2026-11-14 06:58:00",
+          "n": 438,
+          "days": 208,
+          "tpd": 2.1,
+          "wr": 48.4,
+          "evGmo": -0.64,
+          "dailyGmo": -1.35,
+          "netGmo": -280.3
+        }
+      ],
+      "total": {
+        "yearsCovered": [
+          2022,
+          2023,
+          2024,
+          2025,
+          2026
+        ],
+        "bars": 1763562,
+        "n": 2544,
+        "days": 1203,
+        "wr": 48.2,
+        "evGmo": -0.87,
+        "dailyGmo": -1.84,
+        "netGmo": -2210.8
+      }
+    },
+    {
+      "pairId": "GBPJPY",
+      "label": "GBP/JPY",
+      "profile": "SL8/TP12",
+      "gmoSpread": 0.9,
+      "years": [
+        {
+          "year": 2022,
+          "bars": 372229,
+          "skipped": false,
+          "from": "2022-01-03 07:20:00",
+          "to": "2022-12-31 06:58:00",
+          "n": 494,
+          "days": 236,
+          "tpd": 2.1,
+          "wr": 54.7,
+          "evGmo": -1.15,
+          "dailyGmo": -2.4,
+          "netGmo": -567.4
+        },
+        {
+          "year": 2023,
+          "bars": 322071,
+          "skipped": false,
+          "from": "2023-01-02 08:44:00",
+          "to": "2023-12-30 06:58:00",
+          "n": 418,
+          "days": 205,
+          "tpd": 2,
+          "wr": 47.4,
+          "evGmo": -1.65,
+          "dailyGmo": -3.37,
+          "netGmo": -690.2
+        },
+        {
+          "year": 2024,
+          "bars": 372582,
+          "skipped": false,
+          "from": "2024-01-02 07:04:00",
+          "to": "2025-01-01 06:58:00",
+          "n": 476,
+          "days": 218,
+          "tpd": 2.2,
+          "wr": 51.5,
+          "evGmo": -1.15,
+          "dailyGmo": -2.52,
+          "netGmo": -549.4
+        },
+        {
+          "year": 2025,
+          "bars": 371016,
+          "skipped": false,
+          "from": "2025-01-02 07:05:00",
+          "to": "2026-01-01 06:57:00",
+          "n": 496,
+          "days": 236,
+          "tpd": 2.1,
+          "wr": 47.8,
+          "evGmo": -1.94,
+          "dailyGmo": -4.07,
+          "netGmo": -960.2
+        },
+        {
+          "year": 2026,
+          "bars": 323947,
+          "skipped": false,
+          "from": "2026-01-02 07:04:00",
+          "to": "2026-11-14 06:58:00",
+          "n": 324,
+          "days": 170,
+          "tpd": 1.9,
+          "wr": 46,
+          "evGmo": -2.01,
+          "dailyGmo": -3.82,
+          "netGmo": -649.7
+        }
+      ],
+      "total": {
+        "yearsCovered": [
+          2022,
+          2023,
+          2024,
+          2025,
+          2026
+        ],
+        "bars": 1761845,
+        "n": 2208,
+        "days": 1065,
+        "wr": 49.8,
+        "evGmo": -1.55,
+        "dailyGmo": -3.21,
+        "netGmo": -3416.9
+      }
+    }
+  ],
+  "naiveSumDailyGmo": -6.74
+}
