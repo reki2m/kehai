@@ -7,6 +7,9 @@ Source: https://datafeed.dukascopy.com/datafeed/{SYM}/{YYYY}/{MM-1}/{DD}/{HH}h_t
 Default range: 2022-01-01 → 2026-12-01 (covers 2022/23/24/25 + 2026 YTD).
 Writes: backtest/data/duka_desk5/{SYM}_m1_{YYYY}{mon}.json
 Resume-safe (skips months that already look complete).
+
+Note: httpx.Client is not thread-safe — each worker uses a thread-local client.
+Fetches day-by-day with adaptive backoff on 503/429.
 """
 from __future__ import annotations
 
@@ -14,8 +17,9 @@ import argparse
 import json
 import lzma
 import struct
+import threading
 import time
-from concurrent.futures import ThreadPoolExecutor, as_completed
+from concurrent.futures import ThreadPoolExecutor, as_completed, wait, FIRST_COMPLETED
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
@@ -36,9 +40,36 @@ PAIRS = {
 }
 
 MON = ["jan", "feb", "mar", "apr", "may", "jun", "jul", "aug", "sep", "oct", "nov", "dec"]
-# Dukascopy throttles hard above ~6 concurrent keep-alive clients.
-WORKERS = 6
+# Dukascopy throttles hard; keep concurrency modest.
+WORKERS = 4
 MIN_BARS_OK = 8_000
+
+_thread_local = threading.local()
+_throttle = threading.Lock()
+_cooldown_until = 0.0
+
+
+def _client() -> httpx.Client:
+    c = getattr(_thread_local, "client", None)
+    if c is None:
+        limits = httpx.Limits(max_connections=4, max_keepalive_connections=2)
+        timeout = httpx.Timeout(20.0, connect=10.0)
+        c = httpx.Client(headers=UA, timeout=timeout, limits=limits, http2=False)
+        _thread_local.client = c
+    return c
+
+
+def _note_throttle(seconds: float = 20.0) -> None:
+    global _cooldown_until
+    with _throttle:
+        _cooldown_until = max(_cooldown_until, time.time() + seconds)
+
+
+def _wait_throttle() -> None:
+    with _throttle:
+        wait_for = _cooldown_until - time.time()
+    if wait_for > 0:
+        time.sleep(min(wait_for, 45.0))
 
 
 def hour_url(sym: str, dt: datetime) -> str:
@@ -59,21 +90,24 @@ def parse_ticks(raw: bytes, base_ms: int, div: int):
     return out
 
 
-def fetch_hour(client: httpx.Client, sym: str, dt: datetime, div: int, retries: int = 5):
+def fetch_hour(sym: str, dt: datetime, div: int, retries: int = 4):
     url = hour_url(sym, dt)
     base_ms = int(dt.replace(tzinfo=timezone.utc).timestamp() * 1000)
     for attempt in range(retries):
+        _wait_throttle()
         try:
-            r = client.get(url)
+            r = _client().get(url)
             if r.status_code == 404:
                 return []
-            if r.status_code == 503 or r.status_code == 429:
-                time.sleep(1.5 * (attempt + 1))
+            if r.status_code in (503, 429):
+                _note_throttle(8.0 * (attempt + 1))
+                time.sleep(1.0 * (attempt + 1))
                 continue
             r.raise_for_status()
             return parse_ticks(r.content, base_ms, div)
         except Exception:
-            time.sleep(0.6 * (attempt + 1))
+            _note_throttle(4.0 * (attempt + 1))
+            time.sleep(0.5 * (attempt + 1))
     return []
 
 
@@ -85,6 +119,14 @@ def hour_list(start: datetime, end: datetime):
             hours.append(cur)
         cur += timedelta(hours=1)
     return hours
+
+
+def day_windows(start: datetime, end: datetime):
+    cur = start.replace(hour=0, minute=0, second=0, microsecond=0)
+    while cur < end:
+        nxt = min(cur + timedelta(days=1), end)
+        yield cur, nxt
+        cur = nxt
 
 
 def ticks_to_m1(ticks):
@@ -139,9 +181,51 @@ def out_path(sym: str, label: str) -> Path:
     return OUT / f"{sym}_m1_{label}.json"
 
 
-def ensure_month(
-    client: httpx.Client, sym: str, div: int, a: datetime, b: datetime, label: str
-) -> int:
+def fetch_hours(sym: str, hours: list[datetime], div: int) -> tuple[list, int]:
+    """Fetch a batch of hours with progress + stuck detection."""
+    if not hours:
+        return [], 0
+    ticks: list = []
+    fails = 0
+    done = 0
+    t0 = time.time()
+    last_print = t0
+    with ThreadPoolExecutor(max_workers=WORKERS) as ex:
+        pending = {ex.submit(fetch_hour, sym, h, div): h for h in hours}
+        while pending:
+            finished, _ = wait(
+                pending.keys(), timeout=45.0, return_when=FIRST_COMPLETED
+            )
+            if not finished:
+                # No future completed in 45s — soft throttle & heartbeat
+                print(
+                    f"      …waiting {done}/{len(hours)} "
+                    f"elapsed={time.time() - t0:.0f}s (throttle?)",
+                    flush=True,
+                )
+                _note_throttle(15.0)
+                continue
+            for fut in finished:
+                pending.pop(fut, None)
+                t = fut.result()
+                if t:
+                    ticks.extend(t)
+                else:
+                    fails += 1
+                done += 1
+            now = time.time()
+            if done % 50 == 0 or done == len(hours) or now - last_print >= 20:
+                rate = done / max(now - t0, 1e-6)
+                print(
+                    f"      {done}/{len(hours)} ticks={len(ticks)} "
+                    f"rate={rate:.1f}/s",
+                    flush=True,
+                )
+                last_print = now
+    return ticks, fails
+
+
+def ensure_month(sym: str, div: int, a: datetime, b: datetime, label: str) -> int:
     dest = out_path(sym, label)
     if dest.exists():
         n = len(load_json(dest))
@@ -157,28 +241,25 @@ def ensure_month(
             print(f"  copy {sym} {label} from {leg.name} n={len(rows)}", flush=True)
             return len(rows)
 
-    hours = hour_list(a, b)
-    print(f"  fetch {sym} {label} hours={len(hours)}…", flush=True)
+    print(f"  fetch {sym} {label} …", flush=True)
     t0 = time.time()
-    ticks = []
+    ticks: list = []
     fails = 0
-    with ThreadPoolExecutor(max_workers=WORKERS) as ex:
-        futs = {ex.submit(fetch_hour, client, sym, h, div): h for h in hours}
-        done = 0
-        for fut in as_completed(futs):
-            t = fut.result()
-            if t:
-                ticks.extend(t)
-            else:
-                fails += 1
-            done += 1
-            if done % 100 == 0 or done == len(hours):
-                rate = done / max(time.time() - t0, 1e-6)
-                print(
-                    f"    {sym} {label} {done}/{len(hours)} "
-                    f"ticks={len(ticks)} rate={rate:.1f}/s",
-                    flush=True,
-                )
+    days = list(day_windows(a, b))
+    for i, (da, db) in enumerate(days, 1):
+        hours = hour_list(da, db)
+        if not hours:
+            continue
+        print(
+            f"    day {da.date()} ({i}/{len(days)}) hours={len(hours)}",
+            flush=True,
+        )
+        day_ticks, day_fails = fetch_hours(sym, hours, div)
+        ticks.extend(day_ticks)
+        fails += day_fails
+        # Brief pause between days to avoid 503 storms
+        time.sleep(0.35)
+
     ticks.sort(key=lambda x: x[0])
     m1 = ticks_to_m1(ticks)
     dest.write_text(json.dumps(m1))
@@ -187,7 +268,7 @@ def ensure_month(
         f"sec={time.time() - t0:.0f}",
         flush=True,
     )
-    time.sleep(0.4)
+    time.sleep(0.5)
     return len(m1)
 
 
@@ -207,16 +288,13 @@ def main():
 
     OUT.mkdir(parents=True, exist_ok=True)
     summary: dict = {}
-    limits = httpx.Limits(max_connections=WORKERS + 2, max_keepalive_connections=WORKERS)
-    timeout = httpx.Timeout(30.0, connect=15.0)
-    with httpx.Client(headers=UA, timeout=timeout, limits=limits, http2=False) as client:
-        for sym in symbols:
-            div = PAIRS[sym]
-            print(f"\n=== {sym} {start.date()}→{end.date()} ===", flush=True)
-            summary[sym] = {}
-            for a, b, label in month_windows(start, end):
-                n = ensure_month(client, sym, div, a, b, label)
-                summary[sym][label] = n
+    for sym in symbols:
+        div = PAIRS[sym]
+        print(f"\n=== {sym} {start.date()}→{end.date()} ===", flush=True)
+        summary[sym] = {}
+        for a, b, label in month_windows(start, end):
+            n = ensure_month(sym, div, a, b, label)
+            summary[sym][label] = n
 
     meta = {
         "at": datetime.now(timezone.utc).isoformat(),
