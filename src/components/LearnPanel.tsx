@@ -46,14 +46,65 @@ interface Props {
     side: 'BUY' | 'SELL'
     pips: number | null
   } | null
-  /** Which signal row has the join/cancel menu open. */
+  /** Which row has the action menu open (`__joined__` or signal key). */
   menuKey?: string | null
   onSelectSignal?: (key: string) => void
-  onJoinSignal?: (key: string) => void
-  onDismissSignal?: (key: string) => void
+  onSelectJoined?: () => void
+  /** エントリー — record fill / join GO. */
+  onEntry?: (key: string) => void
+  /** 決済 — close incl. mid-exit; key may be `__joined__`. */
+  onExit?: (key: string) => void
+  /** 取り消し — dismiss signal or drop open without scoring. */
+  onCancel?: (key: string) => void
   onReset?: () => void
   onClearJournal?: () => void
   onAddNote?: (text: string) => void
+}
+
+export const LEARN_JOINED_KEY = '__joined__'
+
+function ActionTriple({
+  rowKey,
+  canEntry,
+  canExit,
+  onEntry,
+  onExit,
+  onCancel,
+}: {
+  rowKey: string
+  canEntry: boolean
+  canExit: boolean
+  onEntry?: (key: string) => void
+  onExit?: (key: string) => void
+  onCancel?: (key: string) => void
+}) {
+  return (
+    <div className="learn-signal-actions" role="group" aria-label="エントリー・決済・取消">
+      <button
+        type="button"
+        className="learn-signal-join"
+        disabled={!canEntry}
+        onClick={() => onEntry?.(rowKey)}
+      >
+        エントリー
+      </button>
+      <button
+        type="button"
+        className="learn-signal-exit"
+        disabled={!canExit}
+        onClick={() => onExit?.(rowKey)}
+      >
+        決済
+      </button>
+      <button
+        type="button"
+        className="learn-signal-dismiss"
+        onClick={() => onCancel?.(rowKey)}
+      >
+        取り消し
+      </button>
+    </div>
+  )
 }
 
 const MODE_HINT: Record<TraderMode, string> = {
@@ -94,14 +145,17 @@ export function LearnPanel({
   joined = null,
   menuKey = null,
   onSelectSignal,
-  onJoinSignal,
-  onDismissSignal,
+  onSelectJoined,
+  onEntry,
+  onExit,
+  onCancel,
   onReset,
   onClearJournal,
   onAddNote,
 }: Props) {
   const p = brain.policy
   const recent = [...journal].reverse().slice(0, 16)
+  const joinedOpen = menuKey === LEARN_JOINED_KEY
 
   return (
     <section className="learn-panel" aria-label="自立学習トレーダー">
@@ -116,20 +170,42 @@ export function LearnPanel({
 
       {(joined || signals.length > 0 || onSelectSignal) && (
         <div className="learn-signals" aria-label="エントリーサイン">
-          <p className="learn-signals-head">エントリーサイン · クリックで参加／取消</p>
+          <p className="learn-signals-head">
+            クリック → エントリー / 決済（途中可） / 取り消し
+          </p>
           {joined && (
-            <div className="learn-joined" aria-label="参加中">
-              <span className="learn-joined-tag">参加中</span>
-              <strong>
-                {joined.label} {joined.side}
-              </strong>
-              <span
-                className={`learn-signal-pips ${
-                  joined.pips != null && joined.pips >= 0 ? 'up' : 'down'
-                }`}
+            <div
+              className={`learn-joined${joinedOpen ? ' is-open' : ''}`}
+              aria-label="参加中"
+            >
+              <button
+                type="button"
+                className="learn-joined-btn"
+                onClick={() => onSelectJoined?.()}
+                aria-expanded={joinedOpen}
               >
-                {fmtLivePips(joined.pips)}
-              </span>
+                <span className="learn-joined-tag">参加中</span>
+                <strong>
+                  {joined.label} {joined.side}
+                </strong>
+                <span
+                  className={`learn-signal-pips ${
+                    joined.pips != null && joined.pips >= 0 ? 'up' : 'down'
+                  }`}
+                >
+                  {fmtLivePips(joined.pips)}
+                </span>
+              </button>
+              {joinedOpen && (
+                <ActionTriple
+                  rowKey={LEARN_JOINED_KEY}
+                  canEntry={false}
+                  canExit
+                  onEntry={onEntry}
+                  onExit={onExit}
+                  onCancel={onCancel}
+                />
+              )}
             </div>
           )}
           {signals.length === 0 && !joined ? (
@@ -144,6 +220,10 @@ export function LearnPanel({
                       ? 'up'
                       : 'down'
                     : ''
+                const sameOpen =
+                  joined != null &&
+                  joined.pairId === s.pairId &&
+                  joined.side === s.side
                 return (
                   <li key={s.key} className={open ? 'is-open' : ''}>
                     <button
@@ -162,24 +242,14 @@ export function LearnPanel({
                       <span className={`learn-signal-pips ${tone}`}>{s.pipsText}</span>
                     </button>
                     {open && (
-                      <div className="learn-signal-actions" role="group">
-                        {s.kind === 'GO' && (
-                          <button
-                            type="button"
-                            className="learn-signal-join"
-                            onClick={() => onJoinSignal?.(s.key)}
-                          >
-                            参加中
-                          </button>
-                        )}
-                        <button
-                          type="button"
-                          className="learn-signal-dismiss"
-                          onClick={() => onDismissSignal?.(s.key)}
-                        >
-                          取り消し
-                        </button>
-                      </div>
+                      <ActionTriple
+                        rowKey={s.key}
+                        canEntry={s.kind === 'GO' && !sameOpen}
+                        canExit={!!joined}
+                        onEntry={onEntry}
+                        onExit={onExit}
+                        onCancel={onCancel}
+                      />
                     )}
                   </li>
                 )

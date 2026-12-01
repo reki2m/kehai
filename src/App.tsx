@@ -9,6 +9,7 @@ import { SpeechMarquee } from './components/SpeechMarquee'
 import { HistPerformancePanel } from './components/HistPerformancePanel'
 import { FusionPanel } from './components/FusionPanel'
 import {
+  LEARN_JOINED_KEY,
   LearnPanel,
   type LearnSignalRow,
 } from './components/LearnPanel'
@@ -1541,7 +1542,7 @@ export default function App() {
         appendJournal({
           at: Date.now(),
           kind: 'note',
-          text: `参加中 · ${opt.label} ${opt.side} · SL${opt.slPips}/TP${opt.tpPips}`,
+          text: `エントリー · ${opt.label} ${opt.side} · SL${opt.slPips}/TP${opt.tpPips}`,
         }),
       )
     } finally {
@@ -1557,14 +1558,25 @@ export default function App() {
     setLearnSignalMenuKey((cur) => (cur === key ? null : key))
   }
 
-  function handleLearnJoinSignal(key: string) {
+  function handleLearnSelectJoined() {
+    if (!stats.open) return
+    const id = stats.open.pairId as PairId
+    setPairAutoVol(false)
+    if (id !== pairId) setPairId(id)
+    setLearnSignalMenuKey((cur) =>
+      cur === LEARN_JOINED_KEY ? null : LEARN_JOINED_KEY,
+    )
+  }
+
+  function handleLearnEntry(key: string) {
+    if (key === LEARN_JOINED_KEY) return
     const sig = learnSignals.find((s) => s.key === key)
     if (!sig || sig.kind !== 'GO') return
     const opt = entryPickModel.options.find(
       (o) => o.pairId === sig.pairId && o.side === sig.side,
     )
     if (!opt) {
-      window.alert('このGOの建値が取れません。しばらくしてから再度参加してください')
+      window.alert('このGOの建値が取れません。しばらくしてから再度エントリーしてください')
       return
     }
     if (!canMarkEntry) {
@@ -1574,7 +1586,146 @@ export default function App() {
     confirmEntryPick(opt)
   }
 
-  function handleLearnDismissSignal(key: string) {
+  function closeOpenAsOther(pnlPips: number, note: string) {
+    const o = stats.open
+    if (!o) return
+    const openPair = getPair(o.pairId as PairId)
+    const resolved = resolveManualClose({
+      open: o,
+      kind: 'OTHER',
+      slipInput,
+      actualEntryInput,
+      actualExitInput,
+      otherPnl: String(pnlPips),
+      pip: openPair.pip,
+    })
+    if (!resolved.ok) {
+      window.alert('決済の損益を確定できません')
+      return
+    }
+    if (resolved.slipInputNext != null) setSlipInput(resolved.slipInputNext)
+    const discordKind: DiscordExitKind =
+      resolved.exit === 'TP' ? 'TP' : resolved.exit === 'SL' ? 'SL' : 'OTHER'
+    discordExitForOpen(
+      o,
+      discordKind,
+      resolved.pnlPips,
+      resolved.actualExit ?? null,
+      note,
+    )
+    setStats((s) => {
+      const next = closeTradeWithSlip(s, {
+        exit: resolved.exit,
+        pnlPips: resolved.pnlPips,
+        slipPips: resolved.slipPips,
+        actualEntry: resolved.actualEntry,
+        actualExit: resolved.actualExit,
+      })
+      appendFill({
+        tradeId: o.id,
+        kind: 'EXIT',
+        pairId: o.pairId,
+        side: o.side,
+        session: o.session,
+        expectedPrice: o.expectedEntry,
+        fillPrice: resolved.actualExit,
+        slipPips: resolved.slipPips,
+        pnlPips: resolved.pnlPips,
+        exit: resolved.exit,
+        source: 'manual',
+        boardSource,
+        boardSpreadPips: liveSpread ?? undefined,
+        note,
+      })
+      setFillLogTick((n) => n + 1)
+      return next
+    })
+    setOtherPnl('')
+    setActualEntryInput('')
+    setActualExitInput('')
+    setLearnSignalMenuKey(null)
+    setJournal(
+      appendJournal({
+        at: Date.now(),
+        kind: 'note',
+        text: `${note} · ${openPair.label} ${o.side} · ${resolved.pnlPips >= 0 ? '+' : ''}${resolved.pnlPips}p`,
+      }),
+    )
+  }
+
+  function handleLearnExit(key: string) {
+    const o = stats.open
+    if (!o) {
+      window.alert('決済する建玉がありません')
+      return
+    }
+    if (key !== LEARN_JOINED_KEY) {
+      const sig = learnSignals.find((s) => s.key === key)
+      if (sig && (sig.pairId !== o.pairId || sig.side !== o.side)) {
+        const go = window.confirm(
+          `建玉は ${getPair(o.pairId as PairId).label} ${o.side} です。この建玉を決済しますか？`,
+        )
+        if (!go) return
+      }
+    }
+    let pnl = openPips
+    if (pnl == null || !Number.isFinite(pnl)) {
+      const raw = window.prompt(
+        '途中決済の損益ピプス（例: 3.5 / -2）',
+        '',
+      )
+      if (raw == null) return
+      const n = Number(raw.trim())
+      if (!Number.isFinite(n)) {
+        window.alert('数値が読めません')
+        return
+      }
+      pnl = n
+    } else {
+      const ok = window.confirm(
+        `途中決済 ${pnl >= 0 ? '+' : ''}${pnl.toFixed(1)}p で記録しますか？\n（違う数値ならキャンセルして手入力）`,
+      )
+      if (!ok) {
+        const raw = window.prompt(
+          '途中決済の損益ピプス（例: 3.5 / -2）',
+          String(pnl),
+        )
+        if (raw == null) return
+        const n = Number(raw.trim())
+        if (!Number.isFinite(n)) {
+          window.alert('数値が読めません')
+          return
+        }
+        pnl = n
+      }
+    }
+    closeOpenAsOther(pnl, '途中決済')
+  }
+
+  function handleLearnCancel(key: string) {
+    if (key === LEARN_JOINED_KEY) {
+      if (!stats.open) return
+      if (
+        !window.confirm(
+          '参加中の建玉表示を取り消しますか？（成績には載せません）',
+        )
+      ) {
+        return
+      }
+      setStats((s) => cancelOpen(s))
+      setOtherPnl('')
+      setActualEntryInput('')
+      setActualExitInput('')
+      setLearnSignalMenuKey(null)
+      setJournal(
+        appendJournal({
+          at: Date.now(),
+          kind: 'note',
+          text: '取り消し · 建玉記録なし',
+        }),
+      )
+      return
+    }
     setDismissedSignals((prev) => {
       const next = new Set(prev)
       next.add(key)
@@ -2873,8 +3024,10 @@ export default function App() {
                 }
                 menuKey={learnSignalMenuKey}
                 onSelectSignal={handleLearnSelectSignal}
-                onJoinSignal={handleLearnJoinSignal}
-                onDismissSignal={handleLearnDismissSignal}
+                onSelectJoined={handleLearnSelectJoined}
+                onEntry={handleLearnEntry}
+                onExit={handleLearnExit}
+                onCancel={handleLearnCancel}
                 onAddNote={(text) => {
                   setJournal(
                     appendJournal({

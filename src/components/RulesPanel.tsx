@@ -68,8 +68,8 @@ export function RulesPanel({ compact = false }: Props) {
         <li>
           <strong>操作</strong>
           <span>
-            自立トレーダーのサインで参加中／取消 · 銘柄切替は確認用（建玉は消さない）·
-            連動GOは1本 · SL/TP/時間切れで自動記録 · 切るときだけリセット
+            自立トレーダーでエントリー／決済（途中可）／取消 · 銘柄切替は確認用 ·
+            連動GOは1本 · SL/TP/時間切れも自動記録 · 取消は成績に載せない
           </span>
         </li>
         <li>

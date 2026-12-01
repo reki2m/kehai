@@ -3071,12 +3071,28 @@
 }
 
 .learn-joined {
+  margin-bottom: 0.4rem;
+  font-size: 0.78rem;
+}
+
+.learn-joined.is-open {
+  border: 1px solid rgba(232, 196, 124, 0.35);
+  padding: 0.15rem;
+}
+
+.learn-joined-btn {
+  width: 100%;
   display: flex;
   flex-wrap: wrap;
   align-items: baseline;
   gap: 0.35rem 0.55rem;
-  margin-bottom: 0.4rem;
-  font-size: 0.78rem;
+  text-align: left;
+  font: inherit;
+  padding: 0.3rem 0.35rem;
+  border: 1px solid var(--line);
+  background: transparent;
+  color: var(--text);
+  cursor: pointer;
 }
 
 .learn-joined-tag {
@@ -3171,6 +3187,7 @@
 }
 
 .learn-signal-join,
+.learn-signal-exit,
 .learn-signal-dismiss {
   flex: 1;
   font: inherit;
@@ -3183,14 +3200,20 @@
   cursor: pointer;
 }
 
+.learn-signal-join:disabled,
+.learn-signal-exit:disabled {
+  opacity: 0.35;
+  cursor: not-allowed;
+}
+
 .learn-signal-join {
   border-color: rgba(94, 234, 212, 0.45);
   color: #5eead4;
 }
 
-.learn-signal-join.soft {
-  color: var(--muted);
-  border-color: var(--line);
+.learn-signal-exit {
+  border-color: rgba(232, 196, 124, 0.5);
+  color: #e8c47c;
 }
 
 .learn-signal-dismiss {
