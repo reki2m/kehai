@@ -15,11 +15,11 @@ import json
 import lzma
 import struct
 import time
-import urllib.error
-import urllib.request
 from concurrent.futures import ThreadPoolExecutor, as_completed
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
+
+import httpx
 
 ROOT = Path(__file__).parent
 OUT = ROOT / "data" / "duka_desk5"
@@ -36,7 +36,8 @@ PAIRS = {
 }
 
 MON = ["jan", "feb", "mar", "apr", "may", "jun", "jul", "aug", "sep", "oct", "nov", "dec"]
-WORKERS = 12
+# Dukascopy throttles hard above ~6 concurrent keep-alive clients.
+WORKERS = 6
 MIN_BARS_OK = 8_000
 
 
@@ -47,29 +48,32 @@ def hour_url(sym: str, dt: datetime) -> str:
     )
 
 
-def fetch_hour(sym: str, dt: datetime, div: int, retries: int = 4):
+def parse_ticks(raw: bytes, base_ms: int, div: int):
+    if not raw:
+        return []
+    data = lzma.decompress(raw)
+    out = []
+    for i in range(0, len(data) // 20):
+        ms, ask, bid, _a, _b = struct.unpack(">IIIff", data[i * 20 : (i + 1) * 20])
+        out.append(((base_ms + ms) / 1000.0, bid / div, ask / div))
+    return out
+
+
+def fetch_hour(client: httpx.Client, sym: str, dt: datetime, div: int, retries: int = 5):
+    url = hour_url(sym, dt)
+    base_ms = int(dt.replace(tzinfo=timezone.utc).timestamp() * 1000)
     for attempt in range(retries):
         try:
-            req = urllib.request.Request(hour_url(sym, dt), headers=UA)
-            with urllib.request.urlopen(req, timeout=45) as r:
-                raw = r.read()
-            if not raw:
+            r = client.get(url)
+            if r.status_code == 404:
                 return []
-            data = lzma.decompress(raw)
-            base_ms = int(dt.replace(tzinfo=timezone.utc).timestamp() * 1000)
-            out = []
-            for i in range(0, len(data) // 20):
-                ms, ask, bid, _a, _b = struct.unpack(
-                    ">IIIff", data[i * 20 : (i + 1) * 20]
-                )
-                out.append(((base_ms + ms) / 1000.0, bid / div, ask / div))
-            return out
-        except urllib.error.HTTPError as e:
-            if e.code == 404:
-                return []
-            time.sleep(0.5 * (attempt + 1))
+            if r.status_code == 503 or r.status_code == 429:
+                time.sleep(1.5 * (attempt + 1))
+                continue
+            r.raise_for_status()
+            return parse_ticks(r.content, base_ms, div)
         except Exception:
-            time.sleep(0.5 * (attempt + 1))
+            time.sleep(0.6 * (attempt + 1))
     return []
 
 
@@ -135,7 +139,9 @@ def out_path(sym: str, label: str) -> Path:
     return OUT / f"{sym}_m1_{label}.json"
 
 
-def ensure_month(sym: str, div: int, a: datetime, b: datetime, label: str) -> int:
+def ensure_month(
+    client: httpx.Client, sym: str, div: int, a: datetime, b: datetime, label: str
+) -> int:
     dest = out_path(sym, label)
     if dest.exists():
         n = len(load_json(dest))
@@ -153,10 +159,11 @@ def ensure_month(sym: str, div: int, a: datetime, b: datetime, label: str) -> in
 
     hours = hour_list(a, b)
     print(f"  fetch {sym} {label} hours={len(hours)}…", flush=True)
+    t0 = time.time()
     ticks = []
     fails = 0
     with ThreadPoolExecutor(max_workers=WORKERS) as ex:
-        futs = {ex.submit(fetch_hour, sym, h, div): h for h in hours}
+        futs = {ex.submit(fetch_hour, client, sym, h, div): h for h in hours}
         done = 0
         for fut in as_completed(futs):
             t = fut.result()
@@ -165,19 +172,22 @@ def ensure_month(sym: str, div: int, a: datetime, b: datetime, label: str) -> in
             else:
                 fails += 1
             done += 1
-            if done % 150 == 0:
+            if done % 100 == 0 or done == len(hours):
+                rate = done / max(time.time() - t0, 1e-6)
                 print(
-                    f"    {sym} {label} {done}/{len(hours)} ticks={len(ticks)}",
+                    f"    {sym} {label} {done}/{len(hours)} "
+                    f"ticks={len(ticks)} rate={rate:.1f}/s",
                     flush=True,
                 )
     ticks.sort(key=lambda x: x[0])
     m1 = ticks_to_m1(ticks)
     dest.write_text(json.dumps(m1))
     print(
-        f"  wrote {dest.name} M1={len(m1)} emptyHours~{fails}",
+        f"  wrote {dest.name} M1={len(m1)} emptyHours~{fails} "
+        f"sec={time.time() - t0:.0f}",
         flush=True,
     )
-    time.sleep(0.25)
+    time.sleep(0.4)
     return len(m1)
 
 
@@ -197,13 +207,16 @@ def main():
 
     OUT.mkdir(parents=True, exist_ok=True)
     summary: dict = {}
-    for sym in symbols:
-        div = PAIRS[sym]
-        print(f"\n=== {sym} {start.date()}→{end.date()} ===", flush=True)
-        summary[sym] = {}
-        for a, b, label in month_windows(start, end):
-            n = ensure_month(sym, div, a, b, label)
-            summary[sym][label] = n
+    limits = httpx.Limits(max_connections=WORKERS + 2, max_keepalive_connections=WORKERS)
+    timeout = httpx.Timeout(30.0, connect=15.0)
+    with httpx.Client(headers=UA, timeout=timeout, limits=limits, http2=False) as client:
+        for sym in symbols:
+            div = PAIRS[sym]
+            print(f"\n=== {sym} {start.date()}→{end.date()} ===", flush=True)
+            summary[sym] = {}
+            for a, b, label in month_windows(start, end):
+                n = ensure_month(client, sym, div, a, b, label)
+                summary[sym][label] = n
 
     meta = {
         "at": datetime.now(timezone.utc).isoformat(),
