@@ -1,0 +1,223 @@
+{
+  "at": "2026-12-01T03:53:52.669Z",
+  "setup": {
+    "entry": "Peak Drive (evaluateSimple hist)",
+    "exit": "SL12 / TP24 / hold90 / BE@SL",
+    "simSpreadPips": 0.2,
+    "gmoNote": "evGmo/dailyGmo = sim(0.2p) から銘柄別GMO通常帯との差分を1トレードあたり控除"
+  },
+  "pairs": [
+    {
+      "pairId": "USDJPY",
+      "label": "ドル円",
+      "source": "duka_aug_sep_oct",
+      "from": "2026-08-03 06:00:00",
+      "to": "2026-10-31 05:59:00",
+      "bars": 92261,
+      "days": 45,
+      "n": 80,
+      "tpd": 1.8,
+      "wr": 53.8,
+      "evSim02": 2.67,
+      "dailySim02": 4.74,
+      "netSim02": 213.4,
+      "gmoSpread": 0.2,
+      "extraSpread": 0,
+      "evGmo": 2.67,
+      "dailyGmo": 4.74,
+      "netGmo": 213.4
+    },
+    {
+      "pairId": "EURJPY",
+      "label": "EUR/JPY",
+      "source": "duka_aug_sep_oct",
+      "from": "2026-08-03 08:00:00",
+      "to": "2026-10-31 05:59:00",
+      "bars": 74553,
+      "days": 42,
+      "n": 67,
+      "tpd": 1.6,
+      "wr": 43.3,
+      "evSim02": 0.4,
+      "dailySim02": 0.63,
+      "netSim02": 26.6,
+      "gmoSpread": 0.4,
+      "extraSpread": 0.2,
+      "evGmo": 0.2,
+      "dailyGmo": 0.31,
+      "netGmo": 13.2
+    },
+    {
+      "pairId": "EURUSD",
+      "label": "EUR/USD",
+      "source": "duka_aug_sep_oct",
+      "from": "2026-08-03 06:00:00",
+      "to": "2026-10-31 05:59:00",
+      "bars": 77393,
+      "days": 14,
+      "n": 15,
+      "tpd": 1.1,
+      "wr": 40,
+      "evSim02": -3.54,
+      "dailySim02": -3.79,
+      "netSim02": -53.1,
+      "gmoSpread": 0.3,
+      "extraSpread": 0.1,
+      "evGmo": -3.64,
+      "dailyGmo": -3.9,
+      "netGmo": -54.6
+    },
+    {
+      "pairId": "AUDJPY",
+      "label": "豪ドル円",
+      "source": "duka_oct",
+      "from": "2026-10-01 09:00:00",
+      "to": "2026-10-31 03:59:00",
+      "bars": 24304,
+      "days": 11,
+      "n": 12,
+      "tpd": 1.1,
+      "wr": 66.7,
+      "evSim02": 2.28,
+      "dailySim02": 2.49,
+      "netSim02": 27.4,
+      "gmoSpread": 0.5,
+      "extraSpread": 0.3,
+      "evGmo": 1.98,
+      "dailyGmo": 2.16,
+      "netGmo": 23.8
+    },
+    {
+      "pairId": "GBPJPY",
+      "label": "GBP/JPY",
+      "source": "duka_oct",
+      "from": "2026-10-08 02:00:00",
+      "to": "2026-10-30 22:59:00",
+      "bars": 17099,
+      "days": 6,
+      "n": 8,
+      "tpd": 1.3,
+      "wr": 50,
+      "evSim02": 0.4,
+      "dailySim02": 0.53,
+      "netSim02": 3.2,
+      "gmoSpread": 0.9,
+      "extraSpread": 0.7,
+      "evGmo": -0.3,
+      "dailyGmo": -0.4,
+      "netGmo": -2.4
+    }
+  ],
+  "books": [
+    {
+      "name": "usdjpy_only_aug_oct",
+      "pairs": [
+        "USDJPY"
+      ],
+      "days": 44,
+      "trades": 80,
+      "netGmo": 213.4,
+      "dailyGmo": 4.85,
+      "winDaysPct": 56.8,
+      "naiveSumDaily": 4.74
+    },
+    {
+      "name": "core3_available",
+      "pairs": [
+        "USDJPY",
+        "EURJPY",
+        "EURUSD"
+      ],
+      "days": 59,
+      "trades": 162,
+      "netGmo": 172,
+      "dailyGmo": 2.92,
+      "winDaysPct": 49.2,
+      "naiveSumDaily": 1.15
+    },
+    {
+      "name": "all5_naive_available_windows",
+      "pairs": [
+        "USDJPY",
+        "EURJPY",
+        "EURUSD",
+        "AUDJPY",
+        "GBPJPY"
+      ],
+      "days": 60,
+      "trades": 182,
+      "netGmo": 193.4,
+      "dailyGmo": 3.22,
+      "winDaysPct": 48.3,
+      "naiveSumDaily": 2.91
+    },
+    {
+      "name": "oct_2026_all5_overlap",
+      "pairs": [
+        "USDJPY",
+        "EURJPY",
+        "EURUSD",
+        "AUDJPY",
+        "GBPJPY"
+      ],
+      "days": 22,
+      "netGmo": -6,
+      "dailyGmo": -0.27,
+      "winDaysPct": 40.9,
+      "perPair": [
+        {
+          "pairId": "USDJPY",
+          "label": "ドル円",
+          "netGmoOct": 9.2,
+          "daysInOct": 14,
+          "tradesAllWindow": 80,
+          "dailyGmoAll": 4.74
+        },
+        {
+          "pairId": "EURJPY",
+          "label": "EUR/JPY",
+          "netGmoOct": 1.8,
+          "daysInOct": 14,
+          "tradesAllWindow": 67,
+          "dailyGmoAll": 0.31
+        },
+        {
+          "pairId": "EURUSD",
+          "label": "EUR/USD",
+          "netGmoOct": -38.4,
+          "daysInOct": 10,
+          "tradesAllWindow": 15,
+          "dailyGmoAll": -3.9
+        },
+        {
+          "pairId": "AUDJPY",
+          "label": "豪ドル円",
+          "netGmoOct": 23.8,
+          "daysInOct": 11,
+          "tradesAllWindow": 12,
+          "dailyGmoAll": 2.16
+        },
+        {
+          "pairId": "GBPJPY",
+          "label": "GBP/JPY",
+          "netGmoOct": -2.4,
+          "daysInOct": 6,
+          "tradesAllWindow": 8,
+          "dailyGmoAll": -0.4
+        }
+      ],
+      "note": "日次合算（銘柄ごと1ポジ前提・同時エントリー制限なし）· GMOスプレッド調整済",
+      "covered": [
+        "USDJPY",
+        "EURJPY",
+        "EURUSD",
+        "AUDJPY",
+        "GBPJPY"
+      ]
+    }
+  ],
+  "verdict": {
+    "headline": "ドル円だけで日次おおよそ 4.74p（GMO0.2込）",
+    "caution": "他銘柄は期間が短い／スプレッドが厚い。5種合算は相関で日次が薄まる。常勝ではない。"
+  }
+}
