@@ -9,6 +9,10 @@ import type { Candle } from './marketData'
 import { getPair, type PairId } from './pairs'
 import { evaluateSimple, SIMPLE, type SimpleSignal } from './simpleSignal'
 import type { PeakPolicy } from './traderBrain'
+import {
+  getDeskPairProfile,
+  mergePeakPolicyForPair,
+} from './deskPairProfiles'
 import type { FxSession } from './apex'
 
 /** Locked desk universe. */
@@ -83,7 +87,7 @@ function lastAtrPips(pairId: PairId, candles: Candle[]): number {
 export function scoreDeskPick(
   sig: SimpleSignal,
   atrPips: number,
-  minAtr = SIMPLE.minAtrPips,
+  minAtr: number = SIMPLE.minAtrPips,
   softAvoid = false,
 ): number {
   let s = sig.progress.leadingPct * 0.55
@@ -132,10 +136,15 @@ export async function rankDeskPicks(
   const at = Math.floor(Date.now() / 1000)
 
   const softAvoid = new Set(policy?.softAvoidPairs ?? [])
+  for (const id of ids) {
+    if (getDeskPairProfile(id)?.softAvoid) softAvoid.add(id)
+  }
 
   const settled = await Promise.all(
     ids.map(async (id) => {
       const pair = getPair(id)
+      const desk = getDeskPairProfile(id)
+      const pairPolicy = mergePeakPolicyForPair(policy ?? null, id)
       const base = emptyPickFields(pair)
       try {
         const live = await fetchLiveCandles(id, '1m')
@@ -163,11 +172,11 @@ export async function rankDeskPicks(
         }
         const atrPips =
           Math.round(lastAtrPips(id, window) * 100) / 100
-        const sig = evaluateSimple(window, pair, disabled, policy)
+        const sig = evaluateSimple(window, pair, disabled, pairPolicy)
         const pickScore = scoreDeskPick(
           sig,
           atrPips,
-          SIMPLE.minAtrPips,
+          desk?.minAtrPips ?? (SIMPLE.minAtrPips as number),
           softAvoid.has(id),
         )
         const lastBar = window[window.length - 1]

@@ -37,6 +37,7 @@ import {
   type FxSession,
 } from './apex'
 import type { PeakPolicy } from './traderBrain'
+import { getDeskPairProfile } from './deskPairProfiles'
 
 export type EntryTrack = 'honmei' | 'day'
 
@@ -213,7 +214,9 @@ export function atrRiskPips(
   atrPips: number,
   _track: EntryTrack = 'honmei',
   refSl?: number,
+  fixed?: { sl: number; tp: number } | null,
 ): { sl: number; tp: number } {
+  if (fixed && fixed.sl > 0 && fixed.tp > 0) return fixed
   if (SIMPLE.useFixedRisk) {
     return { sl: SIMPLE.slPips, tp: SIMPLE.tpPips }
   }
@@ -286,15 +289,18 @@ export function evaluateSimple(
   const cur = last(candles)
   const price = cur?.close ?? 0
   const t = cur?.time ?? 0
+  const desk = getDeskPairProfile(pair?.id)
   const cfg = {
-    adxMin: policy?.adxMin ?? SIMPLE.adxMin,
-    adxPrime: policy?.adxPrime ?? SIMPLE.adxPrime,
-    minAtrPips: policy?.minAtrPips ?? SIMPLE.minAtrPips,
-    requireDi: policy?.requireDi ?? SIMPLE.requireDi,
-    requireWt: policy?.requireWt ?? SIMPLE.requireWt,
-    requireRsi: policy?.requireRsi ?? SIMPLE.requireRsi,
-    slPips: policy?.slPips ?? SIMPLE.slPips,
-    tpPips: policy?.tpPips ?? SIMPLE.tpPips,
+    adxMin: desk?.adxMin ?? policy?.adxMin ?? SIMPLE.adxMin,
+    adxPrime: desk?.adxPrime ?? policy?.adxPrime ?? SIMPLE.adxPrime,
+    minAtrPips: desk?.minAtrPips ?? policy?.minAtrPips ?? SIMPLE.minAtrPips,
+    requireDi: desk?.requireDi ?? policy?.requireDi ?? SIMPLE.requireDi,
+    requireWt: desk?.requireWt ?? policy?.requireWt ?? SIMPLE.requireWt,
+    requireRsi: desk?.requireRsi ?? policy?.requireRsi ?? SIMPLE.requireRsi,
+    requireHtf: desk?.requireHtf ?? SIMPLE.requireHtf,
+    slPips: desk?.slPips ?? policy?.slPips ?? SIMPLE.slPips,
+    tpPips: desk?.tpPips ?? policy?.tpPips ?? SIMPLE.tpPips,
+    useFixedRisk: desk?.useFixedRisk ?? SIMPLE.useFixedRisk,
     paused: policy?.paused ?? false,
     pauseReason: policy?.pauseReason ?? null,
   }
@@ -346,10 +352,10 @@ export function evaluateSimple(
       nearTrail: false,
       utFlipLong: false,
       utFlipShort: false,
-      requireDi: true,
-      requireWt: true,
-      requireRsi: true,
-      requireHtf: false,
+      requireDi: cfg.requireDi,
+      requireWt: cfg.requireWt,
+      requireRsi: cfg.requireRsi,
+      requireHtf: cfg.requireHtf,
     }),
     utKey: 2,
     utAtr: 7,
@@ -501,10 +507,10 @@ export function evaluateSimple(
     qualityBlock = `ADX弱い ${adxVal?.adx.toFixed(0) ?? '—'}（要≥${adxFloor}）`
     buy = false
     sell = false
-  } else if (SIMPLE.requireHtf && buy && !htfLong) {
+  } else if (cfg.requireHtf && buy && !htfLong) {
     qualityBlock = '上位SSL不一致'
     buy = false
-  } else if (SIMPLE.requireHtf && sell && !htfShort) {
+  } else if (cfg.requireHtf && sell && !htfShort) {
     qualityBlock = '上位SSL不一致'
     sell = false
   } else if (cfg.requireDi && buy && !diLong) {
@@ -537,14 +543,14 @@ export function evaluateSimple(
     trailDistancePips != null && trailDistancePips <= SIMPLE.readyPips
   const peakLongReady =
     confirmLong &&
-    (!SIMPLE.requireHtf || htfLong) &&
+    (!cfg.requireHtf || htfLong) &&
     (!cfg.requireDi || diLong) &&
     (!cfg.requireWt || wtAgreeLong) &&
     (!cfg.requireRsi || rsiLongOk) &&
     adxOk
   const peakShortReady =
     confirmShort &&
-    (!SIMPLE.requireHtf || htfShort) &&
+    (!cfg.requireHtf || htfShort) &&
     (!cfg.requireDi || diShort) &&
     (!cfg.requireWt || wtAgreeShort) &&
     (!cfg.requireRsi || rsiShortOk) &&
@@ -598,10 +604,12 @@ export function evaluateSimple(
       bias: hasEntry ? 'bull' : 'neutral',
       ok: hasEntry || readyBuy || readySell,
       detail: hasEntry
-        ? `Peak · SL${SIMPLE.slPips}/TP${SIMPLE.tpPips}`
+        ? `Peak · SL${cfg.slPips}/TP${cfg.tpPips}${desk ? ` · ${desk.note}` : ''}`
         : readyBuy || readySell
           ? 'READY'
-          : `単ペア約${SIMPLE.verified.tradesPerDay}回/日 · 日次約+${SIMPLE.verified.dailyPips}p`,
+          : desk
+            ? desk.note
+            : `単ペア約${SIMPLE.verified.tradesPerDay}回/日 · 日次約+${SIMPLE.verified.dailyPips}p`,
     },
     {
       id: 'ut',
@@ -685,8 +693,13 @@ export function evaluateSimple(
   const digits = pair?.digits ?? 3
   const trailPrice =
     trail && Number.isFinite(trail.value) ? trail.value : null
-  // Per-bar ATR risk (pair vol) — policy.slPips is the learned reference center.
-  const risk = atrRiskPips(atrPips, 'honmei', cfg.slPips)
+  // Desk pair profiles lock fixed SL/TP; USDJPY stays ATR-adaptive around Peak.
+  const risk = atrRiskPips(
+    atrPips,
+    'honmei',
+    cfg.slPips,
+    cfg.useFixedRisk ? { sl: cfg.slPips, tp: cfg.tpPips } : null,
+  )
 
   let entryPrice: number | null = null
   if (action === 'READY_BUY' || action === 'READY_SELL') entryPrice = trailPrice
@@ -771,7 +784,7 @@ export function evaluateSimple(
     requireDi: cfg.requireDi,
     requireWt: cfg.requireWt,
     requireRsi: cfg.requireRsi,
-    requireHtf: SIMPLE.requireHtf,
+    requireHtf: cfg.requireHtf,
   })
 
   return {

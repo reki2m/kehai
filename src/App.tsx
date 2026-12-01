@@ -118,6 +118,7 @@ import {
 } from './lib/deskMode'
 import { atr } from './lib/indicators'
 import { evaluateSimple, SIMPLE } from './lib/simpleSignal'
+import { mergePeakPolicyForPair } from './lib/deskPairProfiles'
 import {
   DESK_CORE_IDS,
   isDeskCorePair,
@@ -849,8 +850,14 @@ export default function App() {
   // Live board only needs a recent window — full Nov archive is for markers/chart.
   const raw = useMemo(() => {
     const window = candles.length > 600 ? candles.slice(-500) : candles
-    return evaluateSimple(window, pair, effectiveDisabled, brain.policy)
-  }, [candles, pair, effectiveDisabled, brain.policy])
+    return evaluateSimple(
+      window,
+      pair,
+      effectiveDisabled,
+      // Desk pair locks (EURJPY/EURUSD/AUDJPY/GBPJPY); USDJPY keeps brain/SIMPLE.
+      mergePeakPolicyForPair(brain.policy, pairId),
+    )
+  }, [candles, pair, pairId, effectiveDisabled, brain.policy])
 
   // Sticky entry offer: UT flip is 1-bar; keep pressable for 5 minutes.
   useEffect(() => {
