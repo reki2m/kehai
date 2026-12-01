@@ -174,6 +174,7 @@ import {
   setShockAlertOn,
   setVoiceVolume,
   midTextFromBidAsk,
+  nudgeSpeechEngine,
   speak,
   speakRate,
   unlockAudio,
@@ -313,6 +314,8 @@ export default function App() {
   const lastSpokenBar = useRef<number | null>(null)
   const lastEntryKey = useRef<string | null>(null)
   const lastReadyKey = useRef<string | null>(null)
+  /** Desk-wide READY/GO change tracking (all 5 pairs). */
+  const deskSignalSeenRef = useRef<Map<string, string>>(new Map())
   const warnedEvents = useRef<Set<string>>(new Set())
   const urgentWarned = useRef<Set<string>>(new Set())
   const spokenResults = useRef<Set<string>>(new Set())
@@ -1097,7 +1100,8 @@ export default function App() {
       }
     }
     void scanDesk()
-    const id = window.setInterval(() => void scanDesk(), 45_000)
+    // Faster than candles: READY on other pairs should surface while watching one chart.
+    const id = window.setInterval(() => void scanDesk(), 20_000)
     return () => {
       cancelled = true
       window.clearInterval(id)
@@ -1692,8 +1696,10 @@ export default function App() {
           session: raw.sessionLabel ?? undefined,
           grade: raw.grade,
           prime: raw.prime,
+          pairLabel: pair.label,
         })
       }
+      deskSignalSeenRef.current.set(pair.id, action)
       void notifyDiscordGo({
         pairLabel: pair.label,
         side,
@@ -1720,8 +1726,15 @@ export default function App() {
       lastEntryKey.current = action
       const side = action === 'READY_BUY' ? 'BUY' : 'SELL'
       if (voiceOn) {
-        announceReady(side, raw.trailDistancePips, raw.entryPrice, pair.digits)
+        announceReady(
+          side,
+          raw.trailDistancePips,
+          raw.entryPrice,
+          pair.digits,
+          pair.label,
+        )
       }
+      deskSignalSeenRef.current.set(pair.id, action)
       const sideProg = side === 'BUY' ? raw.progress.buy : raw.progress.sell
       void notifyDiscordReady({
         pairLabel: pair.label,
@@ -1766,6 +1779,117 @@ export default function App() {
     voiceOn,
     inPosition,
   ])
+
+  // Other desk pairs' READY/GO while the chart stays on one symbol.
+  useEffect(() => {
+    if (!deskPicks.length) return
+    for (const row of deskPicks) {
+      const action = row.action
+      const prev = deskSignalSeenRef.current.get(row.pairId)
+      if (action === 'WAIT') {
+        deskSignalSeenRef.current.set(row.pairId, 'WAIT')
+        continue
+      }
+      if (
+        action !== 'READY_BUY' &&
+        action !== 'READY_SELL' &&
+        action !== 'BUY' &&
+        action !== 'SELL'
+      ) {
+        continue
+      }
+      if (prev === action) continue
+      deskSignalSeenRef.current.set(row.pairId, action)
+      // Focused chart effect is faster — avoid double speak/Discord.
+      if (row.pairId === pairId) continue
+      if (inPosition && (action === 'BUY' || action === 'SELL')) continue
+
+      const side =
+        action === 'BUY' || action === 'READY_BUY' ? 'BUY' : 'SELL'
+      const meta = getPair(row.pairId)
+      const price =
+        row.mid != null && Number.isFinite(row.mid)
+          ? row.mid.toFixed(meta.digits)
+          : '—'
+
+      if (action === 'READY_BUY' || action === 'READY_SELL') {
+        if (voiceOn) {
+          announceReady(
+            side,
+            row.trailDistancePips,
+            row.entryPrice,
+            meta.digits,
+            row.label,
+          )
+        }
+        void notifyDiscordReady({
+          pairLabel: row.label,
+          side,
+          mid: price,
+          bid: price,
+          ask: price,
+          entryPrice: row.entryPrice,
+          trailPips: row.trailDistancePips,
+          digits: meta.digits,
+          slPips: row.slPips,
+          tpPips: row.tpPips,
+          grade: row.grade,
+          quality: row.quality,
+          progressPct: row.progressPct,
+          missing: [],
+          sessionLabel: row.sessionLabel,
+          reason: row.reason,
+        })
+        continue
+      }
+
+      if (voiceOn) {
+        announceEntry(side === 'BUY' ? 'LONG' : 'SHORT', price, {
+          sl: row.slPips,
+          tp: row.tpPips,
+          unit: unitLabel(meta),
+          session: row.sessionLabel ?? undefined,
+          grade: row.grade,
+          pairLabel: row.label,
+        })
+      }
+      void notifyDiscordGo({
+        pairLabel: row.label,
+        side,
+        price,
+        bid: price,
+        ask: price,
+        slPips: row.slPips,
+        tpPips: row.tpPips,
+        stopPrice: row.stopPrice,
+        takeProfitPrice: row.takeProfitPrice,
+        digits: meta.digits,
+        grade: row.grade,
+        quality: row.quality,
+        prime: false,
+        sizeHint: 1,
+        sessionLabel: row.sessionLabel,
+        reason: row.reason,
+      })
+    }
+  }, [deskPicks, pairId, voiceOn, inPosition])
+
+  // Chrome TTS often stalls after long runs / background tabs — nudge on return.
+  useEffect(() => {
+    if (!voiceOn) return
+    const kick = () => {
+      if (document.visibilityState === 'visible') nudgeSpeechEngine()
+    }
+    document.addEventListener('visibilitychange', kick)
+    window.addEventListener('focus', kick)
+    const id = window.setInterval(() => nudgeSpeechEngine(), 30_000)
+    kick()
+    return () => {
+      document.removeEventListener('visibilitychange', kick)
+      window.removeEventListener('focus', kick)
+      window.clearInterval(id)
+    }
+  }, [voiceOn])
 
   // Stable 1-minute rate announce — do NOT restart on every tick/mid change.
   const rateSnapRef = useRef({

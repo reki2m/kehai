@@ -59,6 +59,8 @@ export interface DeskPickRow {
   entryPrice: number | null
   stopPrice: number | null
   takeProfitPrice: number | null
+  /** Distance to UT trail when READY (else null). */
+  trailDistancePips: number | null
   grade: string
   error?: string
 }
@@ -108,6 +110,7 @@ function emptyPickFields(pair: ReturnType<typeof getPair>) {
     entryPrice: null as number | null,
     stopPrice: null as number | null,
     takeProfitPrice: null as number | null,
+    trailDistancePips: null as number | null,
     grade: '—',
     label: pair.label,
   }
@@ -190,6 +193,7 @@ export async function rankDeskPicks(
           entryPrice: sig.entryPrice,
           stopPrice: sig.stopPrice,
           takeProfitPrice: sig.takeProfitPrice,
+          trailDistancePips: sig.trailDistancePips,
           grade: sig.grade,
         } satisfies DeskPickRow
       } catch (e) {

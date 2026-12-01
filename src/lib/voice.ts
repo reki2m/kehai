@@ -641,6 +641,7 @@ export function announceEntry(
     session?: string
     grade?: string
     prime?: boolean
+    pairLabel?: string
   },
 ): void {
   if (entrySoundOn) playEntryBeep(action)
@@ -648,6 +649,7 @@ export function announceEntry(
   const sl = risk?.sl ?? 3
   const tp = risk?.tp ?? 6
   const unit = risk?.unit ?? 'ピプス'
+  const who = risk?.pairLabel ? `${risk.pairLabel}。` : ''
   const sess = risk?.session ? `${risk.session}。` : ''
   const tier =
     risk?.prime || risk?.grade === 'S' || risk?.grade === 'A'
@@ -660,7 +662,7 @@ export function announceEntry(
       ? `${tier}品質${risk.grade}。`
       : ''
   speak(
-    `${sess}${side}エントリー。${grade}価格 ${price}。損切り${sl}${unit}、利確${tp}${unit}。`,
+    `${who}${sess}${side}エントリー。${grade}価格 ${price}。損切り${sl}${unit}、利確${tp}${unit}。`,
     { force: true, priority: 0, interrupt: true },
   )
 }
@@ -671,9 +673,11 @@ export function announceReady(
   trailPips: number | null,
   entryPrice?: number | null,
   digits = 3,
+  pairLabel?: string,
 ): void {
   if (entrySoundOn) playReadyBeep(side)
   const dir = side === 'BUY' ? '買い' : '売り'
+  const who = pairLabel ? `${pairLabel}。` : ''
   const level =
     entryPrice != null && Number.isFinite(entryPrice)
       ? `${dir}目安 ${entryPrice.toFixed(digits)}。`
@@ -682,11 +686,43 @@ export function announceReady(
     trailPips != null && Number.isFinite(trailPips)
       ? `あと${trailPips.toFixed(1)}ピプス。`
       : ''
-  speak(`準備警告。${dir}寄り。${level}${dist}まだ入らないで。フリップ待ち。`, {
-    force: true,
-    priority: 0,
-    interrupt: true,
-  })
+  speak(
+    `${who}エントリー準備。${dir}寄り。${level}${dist}まだ入らないで。フリップ待ち。`,
+    {
+      force: true,
+      priority: 0,
+      interrupt: true,
+    },
+  )
+}
+
+/**
+ * Chrome soft-pauses / stalls TTS after long sessions or background tabs.
+ * Call on visibility/focus; safe to call often.
+ */
+export function nudgeSpeechEngine(): void {
+  if (typeof window === 'undefined' || !('speechSynthesis' in window)) return
+  try {
+    if (window.speechSynthesis.paused) {
+      window.speechSynthesis.resume()
+    }
+    // Engine thinks we're speaking but nothing is in flight — unstick queue.
+    if (
+      speaking &&
+      !window.speechSynthesis.speaking &&
+      !window.speechSynthesis.pending
+    ) {
+      speaking = false
+      speakingPriority = null
+      activeUtterance = null
+      clearUtterWatchdog()
+      scheduleDrain(40)
+      return
+    }
+    if (speaking || queue.length > 0) armResumeKeepAlive()
+  } catch {
+    /* ignore */
+  }
 }
 
 export function playReadyBeep(side: 'BUY' | 'SELL'): void {

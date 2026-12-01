@@ -32,6 +32,7 @@ function row(
     entryPrice: 150,
     stopPrice: 149.88,
     takeProfitPrice: 150.24,
+    trailDistancePips: null,
     grade: 'A',
     ...partial,
   }
