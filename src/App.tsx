@@ -89,6 +89,7 @@ import {
   isDailyLossHalted,
   loadSessionStats,
   openTrade,
+  saveSessionStats,
   todayNetPips,
   todayTradeCount,
   toggleSessionDisabled,
@@ -153,8 +154,13 @@ import {
   clearJournal,
   journalTradeLine,
   loadJournal,
+  saveJournal,
   type JournalEntry,
 } from './lib/tradeJournal'
+import {
+  buildLearnExport,
+  downloadLearnExport,
+} from './lib/learnExport'
 import type { ShockCauseReport } from './lib/shockCause'
 import { ShockDetector } from './lib/shockDetect'
 import {
@@ -3023,6 +3029,26 @@ export default function App() {
                     : null
                 }
                 menuKey={learnSignalMenuKey}
+                onExportAll={() => {
+                  downloadLearnExport(
+                    buildLearnExport({ brain, journal, stats }),
+                  )
+                }}
+                onImportAll={(data) => {
+                  saveBrain(data.brain)
+                  setBrain(data.brain)
+                  saveJournal(data.journal)
+                  setJournal(data.journal)
+                  saveSessionStats(data.stats)
+                  setStats(data.stats)
+                  lastJournaledTradeId.current = null
+                  lastJournaledBrainVer.current =
+                    data.brain.policy.version || 0
+                  setFillLogTick((n) => n + 1)
+                  window.alert(
+                    `書き出し (${data.exportedAt.slice(0, 10)}) を読み込みました`,
+                  )
+                }}
                 onSelectSignal={handleLearnSelectSignal}
                 onSelectJoined={handleLearnSelectJoined}
                 onEntry={handleLearnEntry}

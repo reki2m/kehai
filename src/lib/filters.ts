@@ -14,7 +14,7 @@ export interface NewsWindow {
 /** Approximate / published high-impact windows 2024–2026 (UTC). */
 export const HIGH_IMPACT_NEWS: NewsWindow[] = [
   // --- helper pattern: NFP first Fridays ~12:30–14:30 UTC (covers EST/EDT) ---
-  ...nfpFridays(2024, 2026),
+  ...nfpFridays(2022, 2026),
   // US CPI (selected published dates, ±45m around 12:30/13:30 UTC)
   ...cpiWindows(),
   // FOMC decision + presser blocks

@@ -11,6 +11,10 @@ import {
 import { toJstParts } from '../lib/jstTime'
 import type { WeekRollup } from '../lib/sessionStats'
 import type { PairId } from '../lib/pairs'
+import {
+  parseLearnExport,
+  type LearnExport,
+} from '../lib/learnExport'
 
 function jstShort(ms: number): string {
   const p = toJstParts(Math.floor(ms / 1000))
@@ -59,6 +63,10 @@ interface Props {
   onReset?: () => void
   onClearJournal?: () => void
   onAddNote?: (text: string) => void
+  /** 本体連携: brain+journal+stats を1ファイルで書き出す. */
+  onExportAll?: () => void
+  /** 本体連携: 書き出しJSONを読み込んで状態を復元する. */
+  onImportAll?: (data: LearnExport) => void
 }
 
 export const LEARN_JOINED_KEY = '__joined__'
@@ -152,6 +160,8 @@ export function LearnPanel({
   onReset,
   onClearJournal,
   onAddNote,
+  onExportAll,
+  onImportAll,
 }: Props) {
   const p = brain.policy
   const recent = [...journal].reverse().slice(0, 16)
@@ -354,6 +364,48 @@ export function LearnPanel({
             メモ
           </button>
         </form>
+      )}
+      {(onExportAll || onImportAll) && (
+        <div className="learn-actions" aria-label="本体連携">
+          {onExportAll && (
+            <button type="button" className="learn-reset" onClick={onExportAll}>
+              本体へ書き出し
+            </button>
+          )}
+          {onImportAll && (
+            <label className="learn-reset learn-import" htmlFor="learn-export-file">
+              本体から読み込み
+              <input
+                id="learn-export-file"
+                type="file"
+                accept="application/json,.json"
+                hidden
+                onChange={async (ev) => {
+                  const f = ev.target.files?.[0]
+                  ev.target.value = ''
+                  if (!f) return
+                  const text = await f.text()
+                  const parsed = parseLearnExport(text)
+                  if (!parsed.ok) {
+                    window.alert(`読み込めません: ${parsed.reason}`)
+                    return
+                  }
+                  if (
+                    !window.confirm(
+                      `書き出し (${parsed.data.exportedAt.slice(0, 10)}) で上書きしますか？`,
+                    )
+                  ) {
+                    return
+                  }
+                  onImportAll(parsed.data)
+                }}
+              />
+            </label>
+          )}
+          <p className="learn-sync-note">
+            書き出し→リポジトリ `backtest/out/learn_export.json` へ · summarizeで集計
+          </p>
+        </div>
       )}
       <div className="learn-actions">
         <button

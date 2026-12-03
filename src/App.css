@@ -3575,6 +3575,17 @@
   cursor: not-allowed;
 }
 
+.learn-import {
+  display: inline-flex;
+  align-items: center;
+}
+
+.learn-sync-note {
+  margin: 0.1rem 0 0;
+  font-size: 0.68rem;
+  color: var(--muted);
+}
+
 .fusion-head {
   display: flex;
   flex-wrap: wrap;
