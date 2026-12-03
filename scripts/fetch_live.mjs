@@ -90,7 +90,7 @@ async function fetchChart(symbol, interval, range) {
   return res.json()
 }
 
-function toCandles(data, stepSec = 60) {
+function toCandles(data, stepSec = 60, keep = 360) {
   const result = data?.chart?.result?.[0]
   const ts = result?.timestamp ?? []
   const q = result?.indicators?.quote?.[0]
@@ -121,7 +121,7 @@ function toCandles(data, stepSec = 60) {
     last.high = Math.max(last.high, lastPrice)
     last.low = Math.min(last.low, lastPrice)
   }
-  return { candles: clean.slice(-360), lastPrice }
+  return { candles: clean.slice(-keep), lastPrice }
 }
 
 const SQ_SYMBOLS = {
@@ -204,7 +204,10 @@ for (const [pairId, symbol] of Object.entries(SYMBOLS)) {
   for (const [tf, { interval, range, step }] of Object.entries(TFS)) {
     try {
       const data = await fetchChart(symbol, interval, range)
-      const { candles, lastPrice } = toCandles(data, step)
+      // USDJPY 1m also ships ~28h (lab shadow / 本日・本月 need the whole JST day).
+      const keep = pairId === 'USDJPY' && tf === '1m' ? 1700 : 360
+      const { candles: all, lastPrice } = toCandles(data, step, keep)
+      const candles = all.slice(-360)
       const payload = {
         pairId,
         timeframe: tf,
@@ -215,6 +218,12 @@ for (const [pairId, symbol] of Object.entries(SYMBOLS)) {
       }
       const path = join(OUT, `${pairId}_${tf}.json`)
       writeFileSync(path, JSON.stringify(payload))
+      if (keep > 360) {
+        writeFileSync(
+          join(OUT, `${pairId}_${tf}_day.json`),
+          JSON.stringify({ ...payload, candles: all }),
+        )
+      }
       ok++
       console.log('ok', pairId, tf, lastPrice, candles.length)
       await new Promise((r) => setTimeout(r, 200))

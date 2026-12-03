@@ -1,0 +1,111 @@
+import { useEffect, useRef, useState } from 'react'
+import {
+  LAB_DONCHIAN_SPEC,
+  runDonchian,
+  type DonchianRun,
+  type DonchianTrade,
+} from '../lib/labDonchian'
+import { fetchLiveCandles, fetchSnapshotM1 } from '../lib/liveRates'
+import type { Candle } from '../lib/marketData'
+import {
+  loadLabLedger,
+  saveLabLedger,
+  upsertTrades,
+  type LedgerTrade,
+} from '../lib/shadowLedger'
+
+const POLL_MS = 30_000
+/** Ignore trades right after the window start: the cooldown/busy chain is not warmed up. */
+const WARMUP_BARS = 120
+
+function completed(candles: Candle[], nowSec: number): Candle[] {
+  return candles.filter((c) => c.time + 60 <= nowSec)
+}
+
+function toLedger(t: DonchianTrade): LedgerTrade {
+  return {
+    id: `lab-donchian:${t.entryTime}`,
+    source: 'lab-donchian',
+    pairId: 'USDJPY',
+    side: t.side,
+    entryTime: t.entryTime,
+    exitTime: t.exitTime,
+    netPips: t.netPips,
+    reason: t.reason,
+  }
+}
+
+export interface LabShadowState {
+  /** Persisted closed shadow trades (JST day/month rollups are computed from these). */
+  trades: LedgerTrade[]
+  /** Fresh run on the live feed — open / pending / channel status. */
+  live: DonchianRun | null
+  /** Source age of the 5-day snapshot used for the ledger (sec). */
+  snapshotAgeSec: number | null
+  updatedAt: number | null
+  error: string | null
+}
+
+/**
+ * Shadow-tracks the lab Donchian fade on USDJPY regardless of any manual entry.
+ * Closed trades come from the 5-day CI snapshot (one consistent source);
+ * the live signal state comes from the fastest feed.
+ */
+export function useLabShadow(): LabShadowState {
+  const [trades, setTrades] = useState<LedgerTrade[]>(() => loadLabLedger())
+  const [live, setLive] = useState<DonchianRun | null>(null)
+  const [snapAge, setSnapAge] = useState<number | null>(null)
+  const [updatedAt, setUpdatedAt] = useState<number | null>(null)
+  const [error, setError] = useState<string | null>(null)
+  const busy = useRef(false)
+
+  useEffect(() => {
+    let cancelled = false
+    async function pull() {
+      if (busy.current) return
+      busy.current = true
+      try {
+        const nowSec = Math.floor(Date.now() / 1000)
+        try {
+          const snap = completed(await fetchSnapshotM1('USDJPY'), nowSec)
+          if (cancelled) return
+          if (snap.length > WARMUP_BARS + LAB_DONCHIAN_SPEC.n) {
+            const run = runDonchian(snap, LAB_DONCHIAN_SPEC)
+            const from = snap[WARMUP_BARS]!.time
+            const incoming = run.trades
+              .filter((t) => t.entryTime >= from)
+              .map(toLedger)
+            setTrades((prev) => {
+              const next = upsertTrades(prev, incoming)
+              saveLabLedger(next)
+              return next
+            })
+            setSnapAge(Math.max(0, nowSec - snap[snap.length - 1]!.time))
+          }
+          setError(null)
+        } catch (e) {
+          if (!cancelled) setError(e instanceof Error ? e.message : '取得失敗')
+        }
+        try {
+          const lv = await fetchLiveCandles('USDJPY', '1m')
+          if (!cancelled) {
+            setLive(runDonchian(completed(lv.candles, nowSec), LAB_DONCHIAN_SPEC))
+          }
+        } catch {
+          /* keep previous live state */
+        }
+        if (!cancelled) setUpdatedAt(Date.now())
+      } finally {
+        busy.current = false
+      }
+    }
+    void pull()
+    const id = window.setInterval(() => void pull(), POLL_MS)
+    return () => {
+      cancelled = true
+      window.clearInterval(id)
+    }
+  }, [])
+
+  return { trades, live, snapshotAgeSec: snapAge, updatedAt, error }
+}

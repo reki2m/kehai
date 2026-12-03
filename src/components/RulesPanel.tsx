@@ -73,6 +73,13 @@ export function RulesPanel({ compact = false }: Props) {
             連動GOは1本 · SL/TP/時間切れも自動記録 </span>
         </li>
         <li>
+          <strong>成績</strong>
+          <span>
+            本日・本月・通算はエントリー不問（全GOを仮想トレードで追跡・GMOスプレッド控除後）·
+            実エントリー分は併記 · ラボはUSDJPYドンチャン逆張りを影で検証
+          </span>
+        </li>
+        <li>
           <strong>ガード</strong>
           <span>
             レート鮮度（30秒超で新規停止）· ニュース±30分 · スプレッドGMO想定

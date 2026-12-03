@@ -10,6 +10,17 @@ import { HistPerformancePanel } from './components/HistPerformancePanel'
 import { FusionPanel } from './components/FusionPanel'
 import { LearnPanel } from './components/LearnPanel'
 import { DayReportPanel } from './components/DayReportPanel'
+import { LabShadowPanel } from './components/LabShadowPanel'
+import { getDeskPairProfile } from './lib/deskPairProfiles'
+import { SystemReportPanel } from './components/SystemReportPanel'
+import { useLabShadow } from './hooks/useLabShadow'
+import {
+  loadSigLedger,
+  rollupWindows,
+  saveSigLedger,
+  stepSigLedger,
+  type SigLedgerState,
+} from './lib/shadowLedger'
 import { DeskOpsPanel } from './components/DeskOpsPanel'
 import { DeskRatesPanel } from './components/DeskRatesPanel'
 import { SessionStatsPanel } from './components/SessionStatsPanel'
@@ -281,6 +292,10 @@ export default function App() {
   const [dismissedSignals, setDismissedSignals] = useState<Set<string>>(
     () => new Set(),
   )
+  const [sigLedger, setSigLedger] = useState<SigLedgerState>(() =>
+    loadSigLedger(),
+  )
+  const labShadow = useLabShadow()
   const [autoRecord, setAutoRecord] = useState<boolean>(() => {
     try {
       return localStorage.getItem('kehai-auto-record') !== '0'
@@ -1396,6 +1411,32 @@ export default function App() {
       entrySession,
     ],
   )
+
+  // 全サイン追跡: 押さなくても GO は仮想トレードとして最後まで追う（成績はエントリー不問）。
+  useEffect(() => {
+    const rows = deskPicks
+      .filter((r) => !r.error && r.barTime != null)
+      .map((r) => ({
+        pairId: r.pairId,
+        action: r.action,
+        barTime: r.barTime ?? null,
+        entryPrice: r.entryPrice,
+        mid: r.mid,
+        stopPrice: r.stopPrice,
+        takeProfitPrice: r.takeProfitPrice,
+        slPips: r.slPips,
+        tpPips: r.tpPips,
+        maxHold:
+          getDeskPairProfile(r.pairId)?.maxHoldBars ?? SIMPLE.maxHoldBars,
+        bars: r.barWindow ?? [],
+      }))
+    if (rows.length === 0) return
+    setSigLedger((prev) => {
+      const next = stepSigLedger(prev, rows)
+      saveSigLedger(next)
+      return next
+    })
+  }, [deskPicks])
 
   // Drop dismissals once the underlying action is gone / changed.
   useEffect(() => {
@@ -2899,8 +2940,16 @@ export default function App() {
                 refreshKey={fillLogTick}
                 heroNetPips={dayNet}
                 heroTrades={todayTradeCount(stats)}
+                system={rollupWindows(sigLedger.closed, freshClock)}
               />
               <div className="desk-aux-scroll">
+                <SystemReportPanel
+                  desk={sigLedger.closed}
+                  lab={labShadow.trades}
+                  actualToday={dayNet}
+                  actualTrades={todayTradeCount(stats)}
+                  nowMs={freshClock}
+                />
                 <DayReportPanel variant="detail" refreshKey={fillLogTick}>
                   <SessionStatsPanel
                     embedded
@@ -3089,6 +3138,13 @@ export default function App() {
             {deskMode === 'lab' && (
               <>
                 <p className="lab-banner">ラボ · 監視のみ · エントリーに使わない</p>
+                <LabShadowPanel
+                  trades={labShadow.trades}
+                  live={labShadow.live}
+                  snapshotAgeSec={labShadow.snapshotAgeSec}
+                  error={labShadow.error}
+                  nowMs={freshClock}
+                />
                 <FusionPanel fusion={fusion} />
                 <BookPanel
                   book={book}

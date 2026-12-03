@@ -68,6 +68,10 @@ export interface DeskPickRow {
   grade: string
   /** Leading-side gates still missing (WAIT/READY readout). */
   missing?: string[]
+  /** Last completed-or-forming bar time (sec) — dedupes GO tracking. */
+  barTime?: number | null
+  /** Recent M1 window used for this scan (virtual GO tracking). */
+  barWindow?: Candle[]
   error?: string
 }
 
@@ -206,6 +210,8 @@ export async function rankDeskPicks(
           takeProfitPrice: sig.takeProfitPrice,
           trailDistancePips: sig.trailDistancePips,
           grade: sig.grade,
+          barTime: lastBar?.time ?? null,
+          barWindow: window,
           missing:
             sig.progress.leading === 'BUY'
               ? sig.progress.buy.missing

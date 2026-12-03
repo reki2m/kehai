@@ -1,5 +1,6 @@
 import type { ReactNode } from 'react'
 import { BROKER_SPREAD_PIPS } from '../lib/filters'
+import type { PerfWindows } from '../lib/shadowLedger'
 import {
   exportFillLogCsv,
   exportFillLogJson,
@@ -17,6 +18,11 @@ interface Props {
   heroTrades?: number
   /** `hero` = pinned score · `detail` = scroll body · `full` = both. */
   variant?: 'full' | 'hero' | 'detail'
+  /**
+   * Entry-independent score (every GO tracked). When set it becomes the hero;
+   * the manually-entered result is shown as a secondary line.
+   */
+  system?: PerfWindows
   /** Nested content inside 本日の成績 (e.g. Session Score). */
   children?: ReactNode
 }
@@ -53,12 +59,14 @@ export function DayReportPanel({
   heroNetPips,
   heroTrades,
   variant = 'full',
+  system,
   children,
 }: Props) {
   const { today, d, spreadCost } = useTodayRollup(refreshKey, spreadCostPips)
   const fillRate =
     d.exits > 0 ? Math.round((d.withBrokerFill / d.exits) * 100) : 0
   const net = heroNetPips ?? d.netPips
+  const heroValue = system ? system.today.netPips : net
   const tradesLabel =
     heroTrades != null ? `${heroTrades}本` : `${d.exits}決済`
   const showHero = variant === 'full' || variant === 'hero'
@@ -73,19 +81,56 @@ export function DayReportPanel({
         <header className="day-report-hero">
           <h2>本日の成績</h2>
           <p
-            className={`day-report-net-hero ${net >= 0 ? 'up' : 'down'}`}
+            className={`day-report-net-hero ${heroValue >= 0 ? 'up' : 'down'}`}
             aria-live="polite"
           >
-            {net >= 0 ? '+' : ''}
-            {net.toFixed(1)}
+            {heroValue >= 0 ? '+' : ''}
+            {heroValue.toFixed(1)}
             <span>p</span>
           </p>
-          <p className="day-report-lead">
-            JST {d.day} · {tradesLabel}
-            {d.exits > 0
-              ? ` · 約定ネット ${d.netPips >= 0 ? '+' : ''}${d.netPips}p`
-              : ''}
-          </p>
+          {system ? (
+            <>
+              <p className="day-report-lead">
+                JST {system.dayKey} · 全サイン追跡 {system.today.n}本
+                {system.today.n ? ` · 勝率${system.today.winRate}%` : ''}
+                {' · '}実エントリー {net >= 0 ? '+' : ''}
+                {net.toFixed(1)}p（{tradesLabel}）
+              </p>
+              <ul className="day-report-windows" aria-label="本日・本月・通算">
+                <li>
+                  <span>本日</span>
+                  <strong className={system.today.netPips >= 0 ? 'up' : 'down'}>
+                    {system.today.netPips >= 0 ? '+' : ''}
+                    {system.today.netPips.toFixed(1)}p
+                  </strong>
+                  <small>{system.today.n}本</small>
+                </li>
+                <li>
+                  <span>本月</span>
+                  <strong className={system.month.netPips >= 0 ? 'up' : 'down'}>
+                    {system.month.netPips >= 0 ? '+' : ''}
+                    {system.month.netPips.toFixed(1)}p
+                  </strong>
+                  <small>{system.month.n}本</small>
+                </li>
+                <li>
+                  <span>通算</span>
+                  <strong className={system.all.netPips >= 0 ? 'up' : 'down'}>
+                    {system.all.netPips >= 0 ? '+' : ''}
+                    {system.all.netPips.toFixed(1)}p
+                  </strong>
+                  <small>{system.all.n}本</small>
+                </li>
+              </ul>
+            </>
+          ) : (
+            <p className="day-report-lead">
+              JST {d.day} · {tradesLabel}
+              {d.exits > 0
+                ? ` · 約定ネット ${d.netPips >= 0 ? '+' : ''}${d.netPips}p`
+                : ''}
+            </p>
+          )}
         </header>
       )}
 

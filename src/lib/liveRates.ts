@@ -788,6 +788,27 @@ export function preserveLiveTip(
   return next
 }
 
+/**
+ * Whole CI snapshot of 1m bars (single source, ≈28h for USDJPY). Unlike
+ * fetchLiveCandles it is NOT trimmed to 360 bars — used for day/month shadow performance.
+ */
+export async function fetchSnapshotM1(pairId: PairId): Promise<Candle[]> {
+  // `_1m_day` (≈28h, USDJPY) when CI provides it, else the standard 360-bar file.
+  let res = await fetch(liveSnapshotUrl(pairId, '1m_day'))
+  if (!res.ok) res = await fetch(liveSnapshotUrl(pairId, '1m'))
+  if (!res.ok && !import.meta.env.DEV) {
+    const base = import.meta.env.BASE_URL || '/'
+    res = await fetch(`${base}live/${pairId}_1m.json?t=${Date.now()}`)
+  }
+  if (!res.ok) throw new Error(`live ${res.status}`)
+  const data = (await res.json()) as LiveSnapshot
+  if (!data.candles || data.candles.length < 100) throw new Error('live empty')
+  return sanitizeCandles(
+    data.candles.map((c) => ({ ...c })),
+    60,
+  )
+}
+
 export async function fetchLiveCandles(
   pairId: PairId,
   timeframe: Timeframe,
