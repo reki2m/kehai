@@ -45,7 +45,7 @@ describe('xStatusesToHeadlines', () => {
     ])
     expect(vote?.title.startsWith('トランプ · GET OUT')).toBe(true)
     expect(vote?.source).toBe('X · トランプ')
-    expect(scoreHeadlineImportance(vote!.title)).toBe(4)
+    expect(scoreHeadlineImportance(vote!.title)).toBe(3)
     expect(scoreHeadlineImportance(tariff!.title)).toBe(5)
   })
 

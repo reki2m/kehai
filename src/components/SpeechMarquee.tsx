@@ -5,8 +5,9 @@ import {
   type Headline,
 } from '../lib/newsFeed'
 import { accountLabelJa, translateHeadline } from '../lib/jaHeadline'
-import { useJaHeadlines } from '../lib/jaMachine'
+import { cachedJa, needsMachine, useJaHeadlines } from '../lib/jaMachine'
 import { translateEventTitle } from '../lib/jaNews'
+import { isBandWorthy } from '../lib/newsLearn'
 import { OFFICIAL_X_LABELS, SQUAWK_X_LABELS } from '../lib/xFeed'
 
 /** How long a Trump / Bessent post stays on the band after it arrives. */
@@ -96,6 +97,7 @@ function bandItems(
       .filter(
         (h) =>
           h.source === `X · ${label}` &&
+          isBandWorthy(h.title) &&
           now - h.time <= windowSec &&
           h.time <= now + 60,
       )
@@ -103,14 +105,19 @@ function bandItems(
       .slice(0, perLabel)
       .map((h) => ({ h, label })),
   ).sort((a, b) => b.h.time - a.h.time)
-  return rows.map(({ h, label }) => {
+  const out: MarqueeItem[] = []
+  for (const { h, label } of rows) {
+    if (needsMachine(h.title) && !cachedJa(h.title)) continue
+    const body = officialBody(h.title, label, show)
+    if (needsMachine(body)) continue
     const fresh = now - h.time <= OFFICIAL_FRESH_SEC
-    return {
+    out.push({
       id: h.id,
-      text: `${fresh ? '新着 ' : ''}${accountLabelJa(label)}｜${officialBody(h.title, label, show)}`,
-      importance: Math.max(4, scoreHeadlineImportance(h.title)),
-    }
-  })
+      text: `${fresh ? '新着 ' : ''}${accountLabelJa(label)}｜${body}`,
+      importance: scoreHeadlineImportance(h.title),
+    })
+  }
+  return out
 }
 
 /** Newest Trump / Bessent posts, newest first. These lead the band. */
@@ -178,47 +185,33 @@ export function SpeechMarquee({ events, headlines, nowMs }: Props) {
 
     // Prefer article content for the active VIP (e.g. Lagarde) over bare calendar labels.
     for (const h of related.slice(0, 5)) {
+      if (!isBandWorthy(h.title)) continue
+      if (needsMachine(h.title) && !cachedJa(h.title)) continue
+      const line = ja.show(h.title)
+      if (needsMachine(line)) continue
       const who =
         VIP_KEYS.find((v) => h.title.includes(v.ja) || new RegExp(`\\b${v.en}\\b`, 'i').test(h.title))
           ?.ja ?? '要人'
-      push(
-        h.id,
-        `要人 ${who}｜${ja.show(h.title)}`,
-        Math.max(4, scoreHeadlineImportance(h.title)),
-      )
+      push(h.id, `要人 ${who}｜${line}`, scoreHeadlineImportance(h.title))
     }
 
-    // Major headlines fill the same ticker (本日の指標/最新ニュースと役割分担).
     for (const h of headlines
       .filter((x) => x.time * 1000 >= nowMs - 18 * 3600_000)
       .filter((x) => !bandIds.has(x.id))
-      .filter((x) => scoreHeadlineImportance(x.title) >= 4)
+      .filter((x) => isBandWorthy(x.title))
       .slice(0, 4)) {
-      push(
-        `hi-${h.id}`,
-        `重大｜${ja.show(h.title)}`,
-        scoreHeadlineImportance(h.title),
-      )
+      if (needsMachine(h.title) && !cachedJa(h.title)) continue
+      const line = ja.show(h.title)
+      if (needsMachine(line)) continue
+      push(`hi-${h.id}`, `重大｜${line}`, scoreHeadlineImportance(h.title))
     }
 
     if (!out.length && speeches.length) {
-      for (const e of speeches.slice(0, 3)) {
+      for (const e of speeches.filter((x) => x.importance >= 4).slice(0, 3)) {
         push(
           e.id,
           `要人予定 ${e.country} ${translateEventTitle(e.title)}`,
           e.importance,
-        )
-      }
-    }
-
-    if (!out.length) {
-      for (const h of headlines
-        .filter((x) => x.time * 1000 >= nowMs - 6 * 3600_000)
-        .slice(0, 4)) {
-        push(
-          h.id,
-          ja.show(h.title),
-          scoreHeadlineImportance(h.title),
         )
       }
     }

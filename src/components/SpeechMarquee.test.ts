@@ -79,4 +79,19 @@ describe('squawkBandItems', () => {
     )
     expect(items[0]?.text.startsWith('新着 ファーストスクワーク｜原油在庫が減少')).toBe(true)
   })
+
+  it('keeps chatter and untranslated English off the band', () => {
+    const items = squawkBandItems(
+      [
+        post({
+          id: 'x-chat',
+          source: 'X · FirstSquawk',
+          title: 'FirstSquawk · HUANG COMMENT about a private meeting today',
+          time: now / 1000 - 2,
+        }),
+      ],
+      now,
+    )
+    expect(items).toEqual([])
+  })
 })

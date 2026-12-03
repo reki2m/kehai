@@ -86,16 +86,21 @@ const X_WIRE_RE =
 const X_MARKET_RE =
   /関税|ドル円|利下げ|利上げ|制裁|戦争|FRB|Fed\b|日銀|為替|tariff|yen\b|yield|sanction|ceasefire|recession/i
 const X_STAT_RE =
-  /ISM|CPI|PPI|PCE|GDP|失業|雇用統計|小売売上|天然ガス|Natural Gas|Jobless|Payroll|NFP|PMI|ACTUAL|実績|介入/i
+  /ISM|CPI|PPI|PCE|GDP|失業|雇用統計|小売売上|天然ガス|Natural Gas|Jobless|Payroll|NFP|PMI|ACTUAL|実績|介入|原油|在庫|inventor/i
 
 /** Score a Reuters/Investing/X headline for desk color (1–5). Default = low. */
 export function scoreHeadlineImportance(title: string): Importance {
   const t = title.replace(/^Reuters ·\s*/i, '').normalize('NFKC')
   if (X_VIP_RE.test(t)) {
-    if (HEADLINE_CRIT_RE.test(t) || TIER5_RE.test(t) || X_MARKET_RE.test(t)) {
+    if (
+      HEADLINE_CRIT_RE.test(t) ||
+      TIER5_RE.test(t) ||
+      X_STAT_RE.test(t) ||
+      X_MARKET_RE.test(t)
+    ) {
       return 5
     }
-    return 4
+    return 3
   }
   if (X_WIRE_RE.test(t)) {
     if (HEADLINE_CRIT_RE.test(t) || TIER5_RE.test(t) || X_STAT_RE.test(t)) return 5

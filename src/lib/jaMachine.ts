@@ -10,6 +10,12 @@ const KEEP = new Set([
 const mem = new Map<string, string>()
 const inflight = new Map<string, Promise<string>>()
 const order: string[] = []
+const listeners = new Set<() => void>()
+
+export function subscribeJa(listener: () => void): () => void {
+  listeners.add(listener)
+  return () => listeners.delete(listener)
+}
 const MAX = 180
 const LS = 'kehai.jaHeadline.v1'
 
@@ -46,6 +52,7 @@ function remember(key: string, value: string): void {
   } catch {
     /* quota */
   }
+  for (const listener of listeners) listener()
 }
 
 /** 辞書のあとにも英文が残るときだけ機械翻訳する。 */
@@ -129,6 +136,7 @@ export function useJaHeadlines(titles: readonly string[]): {
 } {
   const [tick, setTick] = useState(0)
   const joined = titles.join('\u0001')
+  useEffect(() => subscribeJa(() => setTick((n) => n + 1)), [])
   useEffect(() => {
     const list = joined ? joined.split('\u0001') : []
     let mounted = true

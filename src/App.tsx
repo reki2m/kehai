@@ -185,6 +185,7 @@ import {
 } from './lib/learnExport'
 import { buildEntryBoard, signalKey } from './lib/entryBoard'
 import { translateHeadlineLive } from './lib/jaMachine'
+import { learnFromHeadlines } from './lib/newsLearn'
 import type { ShockCauseReport } from './lib/shockCause'
 import { ShockDetector } from './lib/shockDetect'
 import {
@@ -339,6 +340,7 @@ export default function App() {
   const [deskAnomaly, setDeskAnomaly] = useState<DeskAnomaly | null>(null)
   const anomalySpokenIdRef = useRef<string | null>(null)
   const anomalySpokenCauseRef = useRef<string | null>(null)
+  const learnedShockId = useRef<string | null>(null)
   const deskAnomalyRef = useRef<DeskAnomaly | null>(null)
   /** 音ボタンOFF中は読み上げを再キューしない */
   const speechHaltedRef = useRef(false)
@@ -732,6 +734,10 @@ export default function App() {
           })
         }
       }
+    }
+    if (learnedShockId.current !== deskAnomaly.id) {
+      learnedShockId.current = deskAnomaly.id
+      learnFromHeadlines(headlines, Date.now() / 1000)
     }
     if (deskAnomaly.kind === 'mover') {
       const link = contextWatch?.links.find(
