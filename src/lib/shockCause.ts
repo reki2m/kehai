@@ -46,7 +46,7 @@ function sessionHintJa(nowSec: number): string {
   if (hm >= 15 * 60 && hm < 17 * 60) return '欧州オープン前後'
   if (hm >= 17 * 60 && hm < 19 * 60) return 'ロンドン時間帯'
   if (hm >= 21 * 60 && hm < 23 * 60) return 'NYオープン前後'
-  if (hm >= 23 * 60 || hm < 60) return 'NY時間帯'
+  if (hm >= 23 * 60 || hm < 60) return 'ニューヨーク時間帯'
   if (hm >= 2 * 60 && hm < 6 * 60) return '流動性の薄い時間帯'
   return '通常時間帯'
 }

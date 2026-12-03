@@ -28,7 +28,7 @@ interface Props {
   atrPips: number
   journal?: JournalEntry[]
   week?: { thisWeek: WeekRollup; prevWeek: WeekRollup }
-  /** 現在のエントリーサイン（待機→READY→GO→参加中）. */
+  /** 現在のエントリーサイン（待機→準備→エントリー→参加中）. */
   board?: EntryBoardModel | null
   autoRecord?: boolean
   onToggleAuto?: () => void

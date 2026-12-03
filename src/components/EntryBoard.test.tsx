@@ -73,7 +73,7 @@ describe('EntryBoard', () => {
     const h = html(
       base({
         phase: 'GO',
-        headline: 'GO ドル円 BUY',
+        headline: 'エントリー ドル円 買い',
         pipsNow: 0.6,
         levels: {
           entry: 150.0,
@@ -86,7 +86,7 @@ describe('EntryBoard', () => {
       }),
       false,
     )
-    expect(h).toContain('GO ドル円 BUY')
+    expect(h).toContain('エントリー ドル円 買い')
     expect(h).toContain('+0.6p')
     expect(h).toContain('149.880')
     expect(h).toContain('−12p')
@@ -100,7 +100,7 @@ describe('EntryBoard', () => {
     const h = html(
       base({
         phase: 'GO',
-        headline: 'GO ドル円 BUY',
+        headline: 'エントリー ドル円 買い',
         levels: { entry: 1, sl: 1, tp: 1, slPips: 12, tpPips: 24, digits: 3 },
       }),
       true,
@@ -113,7 +113,7 @@ describe('EntryBoard', () => {
     const h = html(
       base({
         phase: 'GO',
-        headline: 'GO ドル円 BUY',
+        headline: 'エントリー ドル円 買い',
         blocked: '日次ロス上限（本日-12p）',
         canEntry: false,
         levels: { entry: 1, sl: 1, tp: 1, slPips: 12, tpPips: 24, digits: 3 },
@@ -128,7 +128,7 @@ describe('EntryBoard', () => {
     const h = html(
       base({
         phase: 'HOLD',
-        headline: '参加中 ドル円 SELL',
+        headline: '参加中 ドル円 売り',
         side: 'SELL',
         pipsNow: -3.4,
         heldMin: 7,
@@ -144,7 +144,7 @@ describe('EntryBoard', () => {
         },
       }),
     )
-    expect(h).toContain('参加中 ドル円 SELL')
+    expect(h).toContain('参加中 ドル円 売り')
     expect(h).toContain('-3.4p')
     expect(h).toContain('建値ロック済')
     expect(h).toContain('保有 7分')
@@ -156,7 +156,7 @@ describe('EntryBoard', () => {
     const h = html(
       base({
         phase: 'READY',
-        headline: 'READY ユロ円 SELL',
+        headline: '準備 ユロ円 売り',
         readyPips: 1.4,
         progressPct: 91,
         missing: ['UTフリップ'],

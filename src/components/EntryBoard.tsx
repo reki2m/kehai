@@ -174,7 +174,7 @@ export function EntryBoard({
         <div className="eb-body">
           <div className="eb-big">
             <span className="eb-big-num">
-              {m.readyPips != null ? `残り${m.readyPips.toFixed(1)}p` : 'READY'}
+              {m.readyPips != null ? `残り${m.readyPips.toFixed(1)}p` : '準備'}
             </span>
             <span className="eb-big-sub">UTトレイルまで · 進捗{Math.round(m.progressPct ?? 0)}%</span>
           </div>

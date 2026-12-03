@@ -1,4 +1,5 @@
 import { apiUrl, liveNewsUrl } from './http'
+import { sourceLabelJa, translateHeadline } from './jaHeadline'
 import { translateEventTitle } from './jaNews'
 
 export type NewsImpact = 'High' | 'Medium' | 'Low' | 'Holiday' | string
@@ -113,24 +114,28 @@ export function summarizeHeadline(input: {
   summary?: string
   source?: string
 }): string {
-  const title = input.title
-    .replace(/^Reuters ·\s*/i, '')
-    .replace(/\s*[-–—]\s*Reuters\s*$/i, '')
-    .trim()
+  const title = translateHeadline(
+    input.title
+      .replace(/^Reuters ·\s*/i, '')
+      .replace(/\s*[-–—]\s*Reuters\s*$/i, '')
+      .trim(),
+  )
   const raw = (input.summary ?? '').trim()
   if (raw) {
-    let s = raw
-      .replace(/^Reuters\s*[-–—]\s*/i, '')
-      .replace(/\s+/g, ' ')
-      .trim()
+    let s = translateHeadline(
+      raw
+        .replace(/^Reuters\s*[-–—]\s*/i, '')
+        .replace(/\s+/g, ' ')
+        .trim(),
+    )
     // Drop near-duplicate title-only blurbs.
     if (s.length >= 24 && s !== title && !title.startsWith(s.slice(0, 18))) {
       if (s.length > 220) s = `${s.slice(0, 217).replace(/\s+\S*$/, '')}…`
       return s
     }
   }
-  const src = input.source ? `${input.source}配信。` : ''
-  return `${title}。${src}詳細本文は未取得のため見出し要約のみ。`.trim()
+  const src = input.source ? `${sourceLabelJa(input.source)}配信。` : ''
+  return `${translateHeadline(title)}。${src}詳細本文は未取得のため見出し要約のみ。`.trim()
 }
 
 function stripHtml(s: string): string {

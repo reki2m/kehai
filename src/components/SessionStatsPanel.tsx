@@ -68,7 +68,7 @@ export function SessionStatsPanel({
       aria-label="セッション別成績"
     >
       <div className="session-stats-head">
-        <h2>Session Score</h2>
+        <h2>セッション成績</h2>
         <p className="session-stats-lead">
           帯ごとの pips / 勝率 / 平均ズレ · 弱い帯は切る
         </p>

@@ -39,10 +39,10 @@ export function SignalRail({ edge, bid, change, changePct, digits, pair, multi }
             : 'neutral'
 
   return (
-    <aside className="signal-rail" aria-label="KEHAI Apex シグナル">
+    <aside className="signal-rail" aria-label="ケイハイ頂点シグナル">
       <div className={`confluence tone-${tone}`}>
         <p className="confluence-kicker">
-          KEHAI Apex · UT×SSL
+          ケイハイ頂点 · UT×SSL
           {multi ? ` · 適用 ${multi.activeTf}` : ''}
         </p>
         <div className="confluence-score">
@@ -55,10 +55,10 @@ export function SignalRail({ edge, bid, change, changePct, digits, pair, multi }
 
         <div className={`action-badge action-${edge.action.toLowerCase()}`}>
           {edge.action === 'LONG'
-            ? 'LONG ENTRY'
+            ? '買いエントリー'
             : edge.action === 'SHORT'
-              ? 'SHORT ENTRY'
-              : 'WAIT'}
+              ? '売りエントリー'
+              : '待機'}
         </div>
 
         {multi && (
@@ -147,7 +147,7 @@ export function SignalRail({ edge, bid, change, changePct, digits, pair, multi }
             <div className="signal-head">
               <span className="signal-name">{s.name}</span>
               <span className="signal-bias">
-                {s.bias === 'bull' ? 'BUY' : s.bias === 'bear' ? 'SELL' : 'FLAT'}
+                {s.bias === 'bull' ? '買い' : s.bias === 'bear' ? '売り' : '中立'}
               </span>
             </div>
             <p className="signal-detail">{s.detail}</p>

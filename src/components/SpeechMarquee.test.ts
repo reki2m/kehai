@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import type { Headline } from '../lib/newsFeed'
-import { officialBandItems } from './SpeechMarquee'
+import { officialBandItems, squawkBandItems } from './SpeechMarquee'
 
 function post(partial: Partial<Headline> & Pick<Headline, 'id' | 'title' | 'source' | 'time'>): Headline {
   return { kind: 'headline', ...partial }
@@ -27,7 +27,7 @@ describe('officialBandItems', () => {
       ],
       now,
     )
-    expect(items[0]?.text.startsWith('新着 トランプ｜Tariffs')).toBe(true)
+    expect(items[0]?.text.startsWith('新着 トランプ｜関税は金曜日から')).toBe(true)
     expect(items.some((item) => item.text.includes('ロイター'))).toBe(false)
   })
 
@@ -43,7 +43,7 @@ describe('officialBandItems', () => {
       ],
       now,
     )
-    expect(items[0]?.text.startsWith('ベッセント｜Yields')).toBe(true)
+    expect(items[0]?.text.startsWith('ベッセント｜金利が動いた')).toBe(true)
   })
 
   it('drops official posts older than the band window', () => {
@@ -59,5 +59,24 @@ describe('officialBandItems', () => {
       now,
     )
     expect(items).toEqual([])
+  })
+})
+
+describe('squawkBandItems', () => {
+  const now = 1_700_000_000_000
+
+  it('puts the latest squawk post on the band', () => {
+    const items = squawkBandItems(
+      [
+        post({
+          id: 'x-fs',
+          source: 'X · FirstSquawk',
+          title: 'FirstSquawk · OIL INVENTORIES DRAW',
+          time: now / 1000 - 4,
+        }),
+      ],
+      now,
+    )
+    expect(items[0]?.text.startsWith('新着 ファーストスクワーク｜原油在庫が減少')).toBe(true)
   })
 })

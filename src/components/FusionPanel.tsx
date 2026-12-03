@@ -9,9 +9,9 @@ interface Props {
 /** Watch-only desk: popular TV concepts as votes (Peak Drive stays the trigger). */
 export function FusionPanel({ fusion, loading }: Props) {
   return (
-    <section className="fusion-panel" aria-label="Fusion監視">
+    <section className="fusion-panel" aria-label="複合監視">
       <div className="fusion-head">
-        <h2>Fusion監視</h2>
+        <h2>複合監視</h2>
         <p className="fusion-lead">{FUSION.stack} · 監視のみ</p>
       </div>
       {loading && !fusion && <p className="fusion-empty">計算中…</p>}

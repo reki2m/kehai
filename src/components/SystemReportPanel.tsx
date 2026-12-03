@@ -53,7 +53,7 @@ export function SystemReportPanel({ desk, lab, actualToday, actualTrades, nowMs 
     <section className="sys-report" aria-label="成績（エントリー不問）">
       <h3>成績（エントリー不問）</h3>
       <p className="sys-lead">
-        JST {d.dayKey} · 押さなくても全サインを機械的に追跡（GMOスプレッド控除後）
+        日本時間 {d.dayKey} · 押さなくても全サインを機械的に追跡（GMOスプレッド控除後）
       </p>
       <table className="sys-table">
         <thead>

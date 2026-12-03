@@ -58,7 +58,7 @@ export const X_ACCOUNTS: XAccount[] = [
     path: 'id:3295423333',
     label: 'FirstSquawk',
     kind: 'wire',
-    slots: 1,
+    slots: 2,
     printSlots: 2,
   },
   {
@@ -66,23 +66,23 @@ export const X_ACCOUNTS: XAccount[] = [
     path: 'id:2704294333',
     label: 'DeItaone',
     kind: 'wire',
-    slots: 1,
+    slots: 2,
     printSlots: 2,
   },
   {
     handle: 'LiveSquawk',
     path: 'id:59393368',
     label: 'LiveSquawk',
-    kind: 'print',
-    slots: 0,
+    kind: 'wire',
+    slots: 2,
     printSlots: 2,
   },
   {
     handle: 'financialjuice',
     path: 'id:381696140',
     label: 'FJ',
-    kind: 'print',
-    slots: 0,
+    kind: 'wire',
+    slots: 2,
     printSlots: 2,
   },
   {
@@ -113,6 +113,24 @@ export const SQUAWK_HANDLES = [
   'LiveSquawk',
   'financialjuice',
 ] as const
+
+/** Labels used on headlines and on the band. */
+export const SQUAWK_X_LABELS = [
+  'FirstSquawk',
+  'DeItaone',
+  'LiveSquawk',
+  'FJ',
+] as const
+
+/** Japanese wires. Latest posts stay on the rail even when squawk is busy. */
+export const WIRE_X_LABELS = ['ロイター', 'ブルームバーグ', '日経'] as const
+
+/** Desk list length. Officials, wires, squawk, and release prints all fit. */
+export const DESK_HEADLINE_LIMIT = 28
+
+export function isSquawkPost(h: Headline): boolean {
+  return SQUAWK_X_LABELS.some((label) => h.source === `X · ${label}`)
+}
 
 export function isOfficialPost(h: Headline): boolean {
   return OFFICIAL_X_LABELS.some((label) => h.source === `X · ${label}`)
@@ -315,26 +333,44 @@ export function mergeDeskHeadlines(
   }
 
   for (const h of [...rss].sort((a, b) => b.time - a.time)) {
-    if (out.length >= 18) break
+    if (out.length >= DESK_HEADLINE_LIMIT) break
     push(h)
   }
 
-  return pinDeskHeadlines(out).slice(0, 18)
+  return pinDeskHeadlines(out).slice(0, DESK_HEADLINE_LIMIT)
 }
 
-/** Official posts first, then release prints, then everything else by time. */
+function latestOf(
+  items: Headline[],
+  labels: readonly string[],
+  perLabel: number,
+  byTime: (a: Headline, b: Headline) => number,
+): Headline[] {
+  return labels
+    .flatMap((label) =>
+      items
+        .filter((h) => h.source === `X · ${label}`)
+        .sort(byTime)
+        .slice(0, perLabel),
+    )
+    .sort(byTime)
+}
+
+/** Officials, Japanese wires, squawk, then release prints, then the rest. */
 export function pinDeskHeadlines(items: Headline[], releaseLimit = 5): Headline[] {
   const byTime = (a: Headline, b: Headline) =>
     b.time - a.time || (b.importance ?? 0) - (a.importance ?? 0)
   const officials = items.filter((h) => isOfficialPost(h)).sort(byTime)
-  const officialIds = new Set(officials.map((h) => h.id))
+  const wires = latestOf(items, WIRE_X_LABELS, 2, byTime)
+  const squawk = latestOf(items, SQUAWK_X_LABELS, 2, byTime)
+  const frontIds = new Set([...officials, ...wires, ...squawk].map((h) => h.id))
   const pinned = items
-    .filter((h) => !officialIds.has(h.id) && isReleaseHeadline(h))
+    .filter((h) => !frontIds.has(h.id) && isReleaseHeadline(h))
     .sort(byTime)
     .slice(0, releaseLimit)
   const pinnedIds = new Set(pinned.map((h) => h.id))
   const rest = items
-    .filter((h) => !officialIds.has(h.id) && !pinnedIds.has(h.id))
+    .filter((h) => !frontIds.has(h.id) && !pinnedIds.has(h.id))
     .sort(byTime)
-  return [...officials, ...pinned, ...rest]
+  return [...officials, ...wires, ...squawk, ...pinned, ...rest]
 }

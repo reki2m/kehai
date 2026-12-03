@@ -68,7 +68,7 @@ export function RulesPanel({ compact = false }: Props) {
         <li>
           <strong>操作</strong>
           <span>
-            自立トレーダー欄に 待機→READY→GO→参加中 を点灯表示 ·
+            自立トレーダー欄に 待機→準備→エントリー→参加中 を点灯表示 ·
             GOは自動記録（OFFなら手動エントリー）· 決済は途中可 · 取り消しは成績に載せない ·
             連動GOは1本 · SL/TP/時間切れも自動記録 </span>
         </li>
@@ -76,7 +76,7 @@ export function RulesPanel({ compact = false }: Props) {
           <strong>成績</strong>
           <span>
             本日・本月・通算はエントリー不問（全GOを仮想トレードで追跡・GMOスプレッド控除後）·
-            実エントリー分は併記 · ラボはUSDJPYドンチャン逆張りを影で検証
+            実エントリー分は併記 · ラボはドル円ドンチャン逆張りを影で検証
           </span>
         </li>
         <li>
@@ -93,17 +93,17 @@ export function RulesPanel({ compact = false }: Props) {
           <strong>関連チャート</strong>
           <span>
             ナス／SOX含む監視は常時 · チャートは関連時のみ ·
-            Peak下はティック一覧のみ（ボードを覆わない）
+            ピークの下はティック一覧のみ（ボードを覆わない）
           </span>
         </li>
         <li>
-          <strong>Fusion監視</strong>
+          <strong>複合監視</strong>
           <span>
-            UT×SuperTrend×Squeeze×SMC×Lorentz の票読み · 5つANDは検証でPeakに負けたためエントリーには使わない
+            UT×スーパートレンド×スクイーズ×スマートマネー×ローレンツの票読み · 5つ全部の一致は検証でピークに負けたためエントリーには使わない
           </span>
         </li>
         <li>
-          <strong>READY</strong>
+          <strong>準備</strong>
           <span>
             UTまで{SIMPLE.readyPips}p以内 → 監視のみ（まだ入らない）
           </span>
@@ -113,8 +113,8 @@ export function RulesPanel({ compact = false }: Props) {
             <strong>{s.labelJa}</strong>
             <span>
               {s.jst} · UT {s.utKey}/{s.utAtr}
-              {s.requireVwap ? ' · VWAP' : ''}
-              {s.requireEma ? ' · EMA' : ''}
+              {s.requireVwap ? ' · 出来高' : ''}
+              {s.requireEma ? ' · 移動平均' : ''}
             </span>
           </li>
         ))}

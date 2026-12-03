@@ -218,7 +218,7 @@ export function buildEntryBoard(input: {
       pairId: o.pairId,
       label: meta.label,
       side: o.side,
-      headline: `参加中 ${meta.label} ${o.side}`,
+      headline: `参加中 ${meta.label} ${o.side === 'BUY' ? '買い' : '売り'}`,
       pipsNow: input.openPips,
       levels,
       beArmed: lv?.beArmed ?? false,
@@ -228,7 +228,7 @@ export function buildEntryBoard(input: {
       grade: row?.grade ?? null,
       detail: lv?.beArmed
         ? '建値ロック済み · 損切は建値側へ'
-        : `SL/TP/時間切れで自動決済`,
+        : '損切・利確・時間切れで自動決済',
     }
   }
 
@@ -261,7 +261,7 @@ export function buildEntryBoard(input: {
       pairId: pick.pairId,
       label: meta.label,
       side: pick.side,
-      headline: `GO ${meta.label} ${pick.side}`,
+      headline: `エントリー ${meta.label} ${pick.side === 'BUY' ? '買い' : '売り'}`,
       pipsNow: drift,
       levels: {
         entry: pick.expectedEntry,
@@ -300,7 +300,7 @@ export function buildEntryBoard(input: {
       pairId: ready.pairId,
       label: meta.label,
       side,
-      headline: `READY ${meta.label} ${side ?? ''}`.trim(),
+      headline: `準備 ${meta.label} ${side === 'BUY' ? '買い' : side === 'SELL' ? '売り' : ''}`.trim(),
       readyPips: ready.trailDistancePips,
       progressPct: ready.progressPct,
       atrPips: ready.atrPips,

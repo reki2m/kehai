@@ -106,7 +106,7 @@ export function LabShadowPanel({
     <section className={`lab-shadow ph-${phase} ${lamp}`} aria-label="ラボ ドンチャン逆張り">
       <header className="lab-shadow-head">
         <span className="eb-lamp" aria-hidden />
-        <h3>ドンチャン逆張り · USDJPY</h3>
+        <h3>ドンチャン逆張り · ドル円</h3>
         <em>ラボ · 影の検証</em>
         {onTestAlert && (
           <button

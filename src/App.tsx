@@ -233,9 +233,9 @@ import './App.css'
 const OVERLAYS: { id: OverlayId; label: string }[] = [
   { id: 'ut', label: 'UT' },
   { id: 'ssl', label: 'SSL' },
-  { id: 'vwap', label: 'VWAP' },
-  { id: 'ema', label: 'EMA' },
-  { id: 'bb', label: 'BB' },
+  { id: 'vwap', label: '出来高' },
+  { id: 'ema', label: '移動平均' },
+  { id: 'bb', label: 'バンド' },
 ]
 
 export default function App() {
@@ -2659,14 +2659,14 @@ export default function App() {
 
       <header className="site-head">
         <div className="head-strip head-strip-speech" aria-label="要人発言帯">
-          <p className="brand">FX Plus</p>
+          <p className="brand">FXプラス</p>
           <SpeechMarquee
             events={events}
             headlines={headlines}
             nowMs={freshClock}
           />
           <div className="head-clock" title="日本時間">
-            <span>JST</span>
+            <span>日本時間</span>
             <strong>{jstClock}</strong>
           </div>
         </div>
@@ -2806,7 +2806,7 @@ export default function App() {
                   onClick={() => handleClose('TP')}
                   title="利確として記録"
                 >
-                  TP
+                  利確
                 </button>
                 <button
                   type="button"
@@ -2814,7 +2814,7 @@ export default function App() {
                   onClick={() => handleClose('SL')}
                   title="損切として記録"
                 >
-                  SL
+                  損切
                 </button>
                 <button
                   type="button"
@@ -2954,7 +2954,7 @@ export default function App() {
                   setDiscordConfigured(true)
                   void notifyDiscordTest().then((r) => {
                     if (r.ok) {
-                      window.alert('Discordテスト送信OK（READY/GO/TP/SL/TIME/ラボ）')
+                      window.alert('Discordテスト送信OK（準備/エントリー/利確/損切/時間/ラボ）')
                       return
                     }
                     window.alert(discordTestFailure(r.results))
@@ -2997,7 +2997,7 @@ export default function App() {
                 if (n) {
                   void notifyDiscordTest().then((r) => {
                     if (r.ok) {
-                      window.alert('Discordテスト送信OK（READY/GO/TP/SL/TIME/ラボ）')
+                      window.alert('Discordテスト送信OK（準備/エントリー/利確/損切/時間/ラボ）')
                       return
                     }
                     window.alert(discordTestFailure(r.results))

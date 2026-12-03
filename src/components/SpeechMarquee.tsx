@@ -4,8 +4,9 @@ import {
   type CalendarEvent,
   type Headline,
 } from '../lib/newsFeed'
+import { accountLabelJa, translateHeadline } from '../lib/jaHeadline'
 import { translateEventTitle } from '../lib/jaNews'
-import { OFFICIAL_X_LABELS } from '../lib/xFeed'
+import { OFFICIAL_X_LABELS, SQUAWK_X_LABELS } from '../lib/xFeed'
 
 /** How long a Trump / Bessent post stays on the band after it arrives. */
 const OFFICIAL_BAND_SEC = 20 * 60
@@ -57,11 +58,13 @@ function headlineMatches(h: Headline, keys: string[]): boolean {
 }
 
 function displayHeadline(title: string): string {
-  return title
-    .replace(/^Reuters ·\s*/i, '')
-    .replace(/\s*[-–—]\s*Reuters\s*$/i, '')
-    .replace(/\s*\|\s*ロイター\s*$/i, '')
-    .trim()
+  return translateHeadline(
+    title
+      .replace(/^Reuters ·\s*/i, '')
+      .replace(/\s*[-–—]\s*Reuters\s*$/i, '')
+      .replace(/\s*\|\s*ロイター\s*$/i, '')
+      .trim(),
+  )
 }
 
 export interface MarqueeItem {
@@ -71,8 +74,43 @@ export interface MarqueeItem {
 }
 
 function officialBody(title: string, label: string): string {
-  const body = title.replace(new RegExp(`^${label}\\s*·\\s*`), '').trim()
+  const body = translateHeadline(
+    title.replace(new RegExp(`^${label}\\s*·\\s*`), '').trim(),
+  )
   return body.length > 140 ? `${body.slice(0, 138)}…` : body
+}
+
+/** How long a squawk headline stays on the band. */
+const SQUAWK_BAND_SEC = 10 * 60
+
+function bandItems(
+  headlines: Headline[],
+  nowMs: number,
+  labels: readonly string[],
+  windowSec: number,
+  perLabel: number,
+): MarqueeItem[] {
+  const now = nowMs / 1000
+  const rows = labels.flatMap((label) =>
+    headlines
+      .filter(
+        (h) =>
+          h.source === `X · ${label}` &&
+          now - h.time <= windowSec &&
+          h.time <= now + 60,
+      )
+      .sort((a, b) => b.time - a.time)
+      .slice(0, perLabel)
+      .map((h) => ({ h, label })),
+  ).sort((a, b) => b.h.time - a.h.time)
+  return rows.map(({ h, label }) => {
+    const fresh = now - h.time <= OFFICIAL_FRESH_SEC
+    return {
+      id: h.id,
+      text: `${fresh ? '新着 ' : ''}${accountLabelJa(label)}｜${officialBody(h.title, label)}`,
+      importance: Math.max(4, scoreHeadlineImportance(h.title)),
+    }
+  })
 }
 
 /** Newest Trump / Bessent posts, newest first. These lead the band. */
@@ -80,27 +118,12 @@ export function officialBandItems(
   headlines: Headline[],
   nowMs: number,
 ): MarqueeItem[] {
-  const now = nowMs / 1000
-  const rows = OFFICIAL_X_LABELS.flatMap((label) =>
-    headlines
-      .filter(
-        (h) =>
-          h.source === `X · ${label}` &&
-          now - h.time <= OFFICIAL_BAND_SEC &&
-          h.time <= now + 60,
-      )
-      .sort((a, b) => b.time - a.time)
-      .slice(0, 2)
-      .map((h) => ({ h, label })),
-  ).sort((a, b) => b.h.time - a.h.time)
-  return rows.map(({ h, label }) => {
-    const fresh = now - h.time <= OFFICIAL_FRESH_SEC
-    return {
-      id: h.id,
-      text: `${fresh ? '新着 ' : ''}${label}｜${officialBody(h.title, label)}`,
-      importance: Math.max(4, scoreHeadlineImportance(h.title)),
-    }
-  })
+  return bandItems(headlines, nowMs, OFFICIAL_X_LABELS, OFFICIAL_BAND_SEC, 2)
+}
+
+/** Latest squawk posts for the same band. */
+export function squawkBandItems(headlines: Headline[], nowMs: number): MarqueeItem[] {
+  return bandItems(headlines, nowMs, SQUAWK_X_LABELS, SQUAWK_BAND_SEC, 1)
 }
 
 /**
@@ -142,8 +165,10 @@ export function SpeechMarquee({ events, headlines, nowMs }: Props) {
     }
 
     const officials = officialBandItems(headlines, nowMs)
+    const squawk = squawkBandItems(headlines, nowMs)
     for (const item of officials) push(item.id, item.text, item.importance)
-    const officialIds = new Set(officials.map((item) => item.id))
+    for (const item of squawk) push(item.id, item.text, item.importance)
+    const bandIds = new Set([...officials, ...squawk].map((item) => item.id))
 
     // Prefer article content for the active VIP (e.g. Lagarde) over bare calendar labels.
     for (const h of related.slice(0, 5)) {
@@ -160,7 +185,7 @@ export function SpeechMarquee({ events, headlines, nowMs }: Props) {
     // Major headlines fill the same ticker (本日の指標/最新ニュースと役割分担).
     for (const h of headlines
       .filter((x) => x.time * 1000 >= nowMs - 18 * 3600_000)
-      .filter((x) => !officialIds.has(x.id))
+      .filter((x) => !bandIds.has(x.id))
       .filter((x) => scoreHeadlineImportance(x.title) >= 4)
       .slice(0, 4)) {
       push(
@@ -205,7 +230,11 @@ export function SpeechMarquee({ events, headlines, nowMs }: Props) {
 
   const line = items.map((i) => i.text).join('　　·　　')
   const topImp = Math.max(...items.map((i) => i.importance))
-  const officialLead = items.find((i) => /^(新着 )?(トランプ|ベッセント)｜/.test(i.text))
+  const officialLead = items.find((i) =>
+    /^(新着 )?(トランプ|ベッセント|ファーストスクワーク|デルタワン|ライブスクワーク|フィナンシャルジュース)｜/.test(
+      i.text,
+    ),
+  )
 
   return (
     <div

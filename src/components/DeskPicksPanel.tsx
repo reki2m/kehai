@@ -35,7 +35,7 @@ export function DeskPicksPanel({
   return (
     <section className="desk-picks" aria-label="デスク銘柄 Peak 推奨">
       <div className="desk-picks-head">
-        <h2>5銘柄 · Peak推奨</h2>
+        <h2>5銘柄 · ピーク推奨</h2>
         <p className="desk-picks-lead">
           {loading && rows.length === 0
             ? 'スキャン中…'

@@ -12,9 +12,9 @@ export function GrailPanel({ paper, onSlip, onClosePnl }: Props) {
   const todayPnl = day && day.date ? day.pnlPips : 0
 
   return (
-    <section className="grail-panel" aria-label="Grailフォワード">
+    <section className="grail-panel" aria-label="グレイルフォワード">
       <div className="grail-head">
-        <h2>{GRAIL.name}</h2>
+        <h2>ケイハイ・グレイル</h2>
         <p className="grail-lead">{f.verdict}</p>
       </div>
 

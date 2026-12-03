@@ -42,7 +42,7 @@ export function BookPanel({
 
       {loading && <p className="book-empty">全FXスキャン中…</p>}
       {!loading && signals.length === 0 && (
-        <p className="book-empty">いまブックに BUY/SELL なし</p>
+        <p className="book-empty">いまブックに買い・売りなし</p>
       )}
 
       {signals.length > 0 && (
@@ -60,10 +60,10 @@ export function BookPanel({
                 <div className="book-row-top">
                   <strong>{s.label}</strong>
                   <span className={s.side === 'BUY' ? 'up' : 'down'}>
-                    {s.side}
+                    {s.side === 'BUY' ? '買い' : '売り'}
                   </span>
                   <span className="book-grade">
-                    Peak {s.grade}
+                    ピーク {s.grade}
                   </span>
                 </div>
                 <div className="book-row-meta">

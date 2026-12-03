@@ -165,7 +165,7 @@ describe('mergeDeskHeadlines', () => {
     )
     const merged = mergeDeskHeadlines(fast, [])
     expect(merged.some((h) => h.id === 'x-print')).toBe(true)
-    expect(merged[0]?.id).toBe('x-print')
+    expect(merged[0]?.id).toBe('x-c5')
   })
 
   it('keeps a Trump post ahead of a newer wire', () => {

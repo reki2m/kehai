@@ -5,6 +5,7 @@ import {
   type Headline,
   type Importance,
 } from '../lib/newsFeed'
+import { sourceLabelJa, translateHeadline } from '../lib/jaHeadline'
 import { pinDeskHeadlines } from '../lib/xFeed'
 
 interface Props {
@@ -32,11 +33,13 @@ function fmtDay(ts: number) {
 }
 
 function cleanTitle(title: string): string {
-  return title
-    .replace(/^Reuters ·\s*/i, '')
-    .replace(/\s*[-–—]\s*Reuters\s*$/i, '')
-    .replace(/\s*\|\s*ロイター\s*$/i, '')
-    .trim()
+  return translateHeadline(
+    title
+      .replace(/^Reuters ·\s*/i, '')
+      .replace(/\s*[-–—]\s*Reuters\s*$/i, '')
+      .replace(/\s*\|\s*ロイター\s*$/i, '')
+      .trim(),
+  )
 }
 
 /** Always re-score — ignore stale snapshot importance. */
@@ -73,7 +76,7 @@ export function LatestNewsBox({ headlines, loading, error, nowMs }: Props) {
       <div className="latest-news-head">
         <h2>最新ニュース</h2>
         <p className="latest-news-lead">
-          要人は1秒 · スクワーク4本は5秒
+          要人・速報・通信社は日本語 · 指標の結果は右の本日の指標
         </p>
       </div>
 
@@ -119,7 +122,7 @@ export function LatestNewsBox({ headlines, loading, error, nowMs }: Props) {
                     })}
                   </p>
                   <div className="latest-news-meta">
-                    <span>{h.source ?? 'News'}</span>
+                    <span>{sourceLabelJa(h.source)}</span>
                     <span>重要度 {n}/5</span>
                   </div>
                 </div>

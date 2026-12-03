@@ -683,7 +683,7 @@ export function evaluateSimple(
       ? '24時間（平日）'
       : null
     : noonOk
-      ? '通常枠 (12:00–0:00 JST)'
+      ? '通常枠（12:00–0:00 日本時間）'
       : fxSession
         ? `${SESSION_PROFILES[fxSession].labelJa} · 推奨のみ`
         : sessionOut
@@ -751,14 +751,14 @@ export function evaluateSimple(
 
   const label =
     action === 'BUY'
-      ? 'BUY'
+      ? '買い'
       : action === 'SELL'
-        ? 'SELL'
+        ? '売り'
         : action === 'READY_BUY'
-          ? 'READY↑'
+          ? '準備↑'
           : action === 'READY_SELL'
-            ? 'READY↓'
-            : 'WAIT'
+            ? '準備↓'
+            : '待機'
 
   const progress = buildEntryProgress({
     filtersOk,

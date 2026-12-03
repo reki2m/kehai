@@ -67,7 +67,7 @@ export const PAIRS: PairMeta[] = [
   },
   {
     id: 'EURUSD',
-    label: 'EUR/USD',
+    label: 'ユーロドル',
     base: 'EUR',
     quote: 'USD',
     kind: 'fx',
@@ -82,7 +82,7 @@ export const PAIRS: PairMeta[] = [
   },
   {
     id: 'GBPJPY',
-    label: 'GBP/JPY',
+    label: 'ポンド円',
     base: 'GBP',
     quote: 'JPY',
     kind: 'fx',
@@ -97,7 +97,7 @@ export const PAIRS: PairMeta[] = [
   },
   {
     id: 'EURJPY',
-    label: 'EUR/JPY',
+    label: 'ユーロ円',
     base: 'EUR',
     quote: 'JPY',
     kind: 'fx',
@@ -127,7 +127,7 @@ export const PAIRS: PairMeta[] = [
   },
   {
     id: 'AUDUSD',
-    label: 'AUD/USD',
+    label: '豪ドル米ドル',
     base: 'AUD',
     quote: 'USD',
     kind: 'fx',
@@ -142,7 +142,7 @@ export const PAIRS: PairMeta[] = [
   },
   {
     id: 'USDCHF',
-    label: 'USD/CHF',
+    label: 'ドルスイス',
     base: 'USD',
     quote: 'CHF',
     kind: 'fx',
@@ -157,7 +157,7 @@ export const PAIRS: PairMeta[] = [
   },
   {
     id: 'GBPUSD',
-    label: 'GBP/USD',
+    label: 'ポンドドル',
     base: 'GBP',
     quote: 'USD',
     kind: 'fx',
@@ -172,7 +172,7 @@ export const PAIRS: PairMeta[] = [
   },
   {
     id: 'NZDUSD',
-    label: 'NZD/USD',
+    label: 'キウイドル',
     base: 'NZD',
     quote: 'USD',
     kind: 'fx',
@@ -187,7 +187,7 @@ export const PAIRS: PairMeta[] = [
   },
   {
     id: 'CADJPY',
-    label: 'CAD/JPY',
+    label: 'カナダ円',
     base: 'CAD',
     quote: 'JPY',
     kind: 'fx',
@@ -202,7 +202,7 @@ export const PAIRS: PairMeta[] = [
   },
   {
     id: 'EURGBP',
-    label: 'EUR/GBP',
+    label: 'ユーロポンド',
     base: 'EUR',
     quote: 'GBP',
     kind: 'fx',

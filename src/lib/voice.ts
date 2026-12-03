@@ -1,5 +1,6 @@
 /** Browser TTS + entry beep for KEHAI — 日本語ボイス優先・優先度キュー対応. */
 
+import { translateHeadline } from './jaHeadline'
 import type { CalendarEvent } from './newsFeed'
 
 let unlocked = false
@@ -1133,11 +1134,13 @@ export function announceHeadline(
   opts?: { importance?: number },
 ): void {
   if (!newsVoiceOn) return
-  const cleaned = title
-    .replace(/^Reuters ·\s*/i, '')
-    .replace(/\s*[-–—]\s*Reuters\s*$/i, '')
-    .replace(/\s*\|\s*ロイター\s*$/i, '')
-    .trim()
+  const cleaned = translateHeadline(
+    title
+      .replace(/^Reuters ·\s*/i, '')
+      .replace(/\s*[-–—]\s*Reuters\s*$/i, '')
+      .replace(/\s*\|\s*ロイター\s*$/i, '')
+      .trim(),
+  )
   const short =
     cleaned.length > 90 ? `${cleaned.slice(0, 88)}、以下略` : cleaned
   const imp = opts?.importance ?? 2

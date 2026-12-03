@@ -91,7 +91,7 @@ export function DayReportPanel({
           {system ? (
             <>
               <p className="day-report-lead">
-                JST {system.dayKey} · 全サイン追跡 {system.today.n}本
+                日本時間 {system.dayKey} · 全サイン追跡 {system.today.n}本
                 {system.today.n ? ` · 勝率${system.today.winRate}%` : ''}
                 {' · '}実エントリー {net >= 0 ? '+' : ''}
                 {net.toFixed(1)}p（{tradesLabel}）
@@ -125,7 +125,7 @@ export function DayReportPanel({
             </>
           ) : (
             <p className="day-report-lead">
-              JST {d.day} · {tradesLabel}
+              日本時間 {d.day} · {tradesLabel}
               {d.exits > 0
                 ? ` · 約定ネット ${d.netPips >= 0 ? '+' : ''}${d.netPips}p`
                 : ''}

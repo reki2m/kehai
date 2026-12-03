@@ -46,7 +46,7 @@ export const SESSION_PROFILES: Record<FxSession, SessionProfile> = {
     id: 'tokyo',
     label: 'Tokyo',
     labelJa: '東京時間',
-    jst: '09:00–15:00 JST（通常は12:00–0:00）',
+    jst: '09:00–15:00 日本時間（通常は12:00–0:00）',
     utKey: 1.5,
     utAtr: 7,
     sslLen: 10,
@@ -60,7 +60,7 @@ export const SESSION_PROFILES: Record<FxSession, SessionProfile> = {
     id: 'london',
     label: 'London',
     labelJa: 'ロンドン時間',
-    jst: '16:00–20:00 JST（推奨のみ）',
+    jst: '16:00–20:00 日本時間（推奨のみ）',
     utKey: 2,
     utAtr: 10,
     sslLen: 10,
@@ -73,8 +73,8 @@ export const SESSION_PROFILES: Record<FxSession, SessionProfile> = {
   ny: {
     id: 'ny',
     label: 'NY',
-    labelJa: 'NY時間',
-    jst: '22:00–02:00 JST（推奨のみ）',
+    labelJa: 'ニューヨーク時間',
+    jst: '22:00–02:00 日本時間（推奨のみ）',
     utKey: 3,
     utAtr: 7,
     sslLen: 10,
@@ -293,7 +293,7 @@ export function evaluateApex(candles: Candle[], pair?: PairMeta): ApexSignal {
     ? `${profile.label} · ${profile.jst}`
     : pair && pair.kind !== 'fx'
       ? 'アクティブ時間帯'
-      : '通常 12:00–0:00 JST · 推奨は平日いつでも'
+      : '通常 12:00–0:00 日本時間 · 推奨は平日いつでも'
 
   const signals: IndicatorSignal[] = []
 

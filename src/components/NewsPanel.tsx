@@ -1,4 +1,5 @@
 import type { CalendarEvent, Headline } from '../lib/newsFeed'
+import { translateHeadline } from '../lib/jaHeadline'
 import { translateEventTitle } from '../lib/jaNews'
 
 interface Props {
@@ -44,7 +45,7 @@ export function NewsPanel({ events, headlines, loading, error, alertIds }: Props
       <div className="news-head">
         <h2>指標・要人発言</h2>
         <p className="news-source">
-          重要度1–5 · 5分前/結果/要人/新着 · FF · Reuters(GNews) · Investing · JST
+          重要度1–5 · 5分前/結果/要人/新着 · FXファクトリー · ロイター · インベスティング · 日本時間
         </p>
       </div>
 
@@ -129,10 +130,12 @@ export function NewsPanel({ events, headlines, loading, error, alertIds }: Props
         <h3>為替ヘッドライン</h3>
         <ul className="news-list">
           {headlines.slice(0, 8).map((h) => {
-            const title = h.title
-              .replace(/^Reuters ·\s*/i, '')
-              .replace(/\s*[-–—]\s*Reuters\s*$/i, '')
-              .trim()
+            const title = translateHeadline(
+              h.title
+                .replace(/^Reuters ·\s*/i, '')
+                .replace(/\s*[-–—]\s*Reuters\s*$/i, '')
+                .trim(),
+            )
             return (
             <li key={h.id} className="news-item">
               <span className="news-time">{fmt(h.time)}</span>
