@@ -41,3 +41,4 @@ backtest/data/duka_multi/
 backtest/data/duka_desk4/
 backtest/data/duka_desk5/
 .cursor/
+backtest/data/hf_cache/
