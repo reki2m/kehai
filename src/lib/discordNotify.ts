@@ -104,6 +104,13 @@ function writeStorage(key: string, value: string | null): boolean {
   }
 }
 
+/** Accepts discord.com / discordapp.com (incl. ptb./canary. and /api/vN/) webhook URLs. */
+export function isValidWebhookUrl(url: string): boolean {
+  return /^https:\/\/(?:(?:ptb|canary)\.)?discord(?:app)?\.com\/api(?:\/v\d+)?\/webhooks\/\d+\/[\w-]+/i.test(
+    url.trim(),
+  )
+}
+
 export function getDiscordWebhook(): string {
   const stored = readStorage(WEBHOOK_KEY)?.trim() ?? ''
   return stored || envWebhook()
@@ -334,7 +341,7 @@ async function postWebhook(
     return { ok: false, error: 'discord_off' }
   }
   const url = getDiscordWebhook()
-  if (!url || !/^https:\/\/discord(?:app)?\.com\/api\/webhooks\//i.test(url)) {
+  if (!url || !isValidWebhookUrl(url)) {
     return { ok: false, error: 'no_webhook' }
   }
   try {
@@ -380,6 +387,30 @@ export async function notifyDiscordGo(
   return (await postWebhook(buildGoContent(p), opts)).ok
 }
 
+/** Human hint for a failed post (shown in the DC test alert). */
+export function describeDiscordFailure(r: {
+  status?: number
+  error?: string
+}): string {
+  const e = (r.error ?? '').toLowerCase()
+  if (e === 'no_webhook') {
+    return 'Webhook URLが未設定、または形式が違います（右クリックのDCで https://discord.com/api/webhooks/ID/TOKEN を貼り直し）'
+  }
+  if (e === 'discord_off') return 'Discord通知がOFFです（DCボタンでON）'
+  if (r.status === 404 || e.includes('unknown webhook')) {
+    return 'Webhookが無効か削除されています（Discordで再作成して貼り直し）'
+  }
+  if (r.status === 401 || r.status === 403) {
+    return 'Webhookの認証に失敗（URLのTOKEN部分が欠けていないか確認）'
+  }
+  if (r.status === 429) return '送信制限に当たりました（数秒待って再テスト）'
+  if (r.status && r.status >= 500) return 'Discord側の一時エラー（少し待って再テスト）'
+  if (e.includes('failed to fetch') || e.includes('networkerror') || e.includes('load failed')) {
+    return 'ブラウザから送信できません（広告ブロッカー・拡張機能・社内ネットワークでdiscord.comがブロックされていないか確認）'
+  }
+  return `${r.status ? `HTTP ${r.status} ` : ''}${r.error ?? '不明なエラー'}`
+}
+
 export interface DiscordLabPayload {
   side: 'BUY' | 'SELL'
   ref: string
@@ -390,37 +421,46 @@ export interface DiscordLabPayload {
   slPips: number
   holdMin: number
   lagSec: number | null
+  /** Marks a manual test post. */
+  test?: boolean
+}
+
+export function buildLabContent(p: DiscordLabPayload) {
+  const dir = p.side === 'BUY' ? '買い' : '売り'
+  const tag = p.test ? '（テスト）' : ''
+  return {
+    content: `🧪 **ラボ ドンチャン逆張り ${dir}${tag}** · 成行で1分以内`,
+    embeds: [
+      {
+        title: `USDJPY ${dir} — 成行${tag}`,
+        color: p.side === 'BUY' ? 0x3dd68c : 0xf07167,
+        fields: [
+          { name: '参考価格', value: p.ref, inline: true },
+          { name: `損切 (−${p.slPips}p)`, value: p.stop, inline: true },
+          {
+            name: '建値ロック',
+            value: `${p.beTrigger} 到達で 損切→${p.beLock}`,
+            inline: false,
+          },
+          { name: `手仕舞い (${p.holdMin}分)`, value: p.exitBy, inline: true },
+          {
+            name: 'データ遅れ',
+            value: p.lagSec == null ? '—' : `${p.lagSec}秒`,
+            inline: true,
+          },
+        ],
+        timestamp: new Date().toISOString(),
+      },
+    ],
+  }
 }
 
 /** Lab Donchian-fade signal — manual, market order within ~1 minute. */
 export async function notifyDiscordLab(
   p: DiscordLabPayload,
   opts?: { force?: boolean },
-): Promise<boolean> {
-  const dir = p.side === 'BUY' ? '買い' : '売り'
-  const content = `🧪 **ラボ ドンチャン逆張り ${dir}** · 成行で1分以内`
-  return (
-    await postWebhook(
-      {
-        content,
-        embeds: [
-          {
-            title: `USDJPY ${dir} — 成行`,
-            color: p.side === 'BUY' ? 0x3dd68c : 0xf07167,
-            fields: [
-              { name: '参考価格', value: p.ref, inline: true },
-              { name: `損切 (−${p.slPips}p)`, value: p.stop, inline: true },
-              { name: '建値ロック', value: `${p.beTrigger} 到達で 損切→${p.beLock}`, inline: false },
-              { name: `手仕舞い (${p.holdMin}分)`, value: p.exitBy, inline: true },
-              { name: 'データ遅れ', value: p.lagSec == null ? '—' : `${p.lagSec}秒`, inline: true },
-            ],
-            timestamp: new Date().toISOString(),
-          },
-        ],
-      },
-      opts,
-    )
-  ).ok
+): Promise<DiscordPostResult> {
+  return postWebhook(buildLabContent(p), opts)
 }
 
 export async function notifyDiscordExit(
@@ -570,6 +610,25 @@ export async function notifyDiscordTest(): Promise<{
             maxHoldBars: 75,
             sessionLabel: 'ロンドン',
             note: '通知テスト · 時間切れ（75本）',
+          }),
+          force,
+        ),
+    },
+    {
+      kind: 'LAB',
+      run: () =>
+        postWebhook(
+          buildLabContent({
+            side: 'SELL',
+            ref: '160.500',
+            stop: '160.660',
+            beTrigger: '160.400',
+            beLock: '160.490',
+            exitBy: '12:46',
+            slPips: 16,
+            holdMin: 45,
+            lagSec: 4,
+            test: true,
           }),
           force,
         ),

@@ -5968,3 +5968,17 @@
     animation: none;
   }
 }
+
+.lab-test {
+  font: inherit;
+  font-size: 0.64rem;
+  padding: 0.1rem 0.4rem;
+  border: 1px solid var(--line);
+  background: transparent;
+  color: var(--muted);
+  cursor: pointer;
+}
+
+.lab-test:hover {
+  color: var(--text);
+}

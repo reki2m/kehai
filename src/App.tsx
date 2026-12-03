@@ -213,6 +213,8 @@ import {
   notifyDiscordExit,
   notifyDiscordGo,
   notifyDiscordLab,
+  isValidWebhookUrl,
+  describeDiscordFailure,
   notifyDiscordReady,
   notifyDiscordTest,
   setDiscordOn,
@@ -1452,6 +1454,44 @@ export default function App() {
       return next
     })
   }, [deskPicks])
+
+  function discordTestFailure(
+    results: { kind: string; ok: boolean; status?: number; error?: string }[],
+  ): string {
+    const bad = results.filter((x) => !x.ok)
+    if (bad.length === 0) return 'Discordテスト失敗'
+    const first = bad[0]!
+    return `Discordテスト失敗（${bad.map((x) => x.kind).join(', ')}）\n${describeDiscordFailure(first)}`
+  }
+
+  async function testLabAlert() {
+    announceLabSignal({
+      side: 'SELL',
+      sl: LAB_DONCHIAN_SPEC.sl,
+      beTrig: LAB_DONCHIAN_SPEC.beTrig,
+      hold: LAB_DONCHIAN_SPEC.hold,
+    })
+    const r = await notifyDiscordLab(
+      {
+        side: 'SELL',
+        ref: '160.500',
+        stop: '160.660',
+        beTrigger: '160.400',
+        beLock: '160.490',
+        exitBy: '12:46',
+        slPips: LAB_DONCHIAN_SPEC.sl,
+        holdMin: LAB_DONCHIAN_SPEC.hold,
+        lagSec: labShadow.liveLagSec,
+        test: true,
+      },
+      { force: true },
+    )
+    window.alert(
+      r.ok
+        ? 'ラボ通知テストOK（音声 + Discord）'
+        : `ラボ通知テスト: Discord失敗\n${describeDiscordFailure(r)}`,
+    )
+  }
 
   // ラボ ドンチャン: サイン確定の数秒後に音声 + Discord（成行で1分以内が前提）。
   useEffect(() => {
@@ -2829,17 +2869,10 @@ export default function App() {
                   setDiscordConfigured(true)
                   void notifyDiscordTest().then((r) => {
                     if (r.ok) {
-                      window.alert('Discordテスト送信OK（READY/GO/TP/SL/TIME）')
+                      window.alert('Discordテスト送信OK（READY/GO/TP/SL/TIME/ラボ）')
                       return
                     }
-                    const failed = r.results
-                      .filter((x) => !x.ok)
-                      .map(
-                        (x) =>
-                          `${x.kind}${x.status ? `(${x.status})` : ''}${x.error ? `:${x.error}` : ''}`,
-                      )
-                      .join(', ')
-                    window.alert(`Discordテスト失敗: ${failed || 'webhook'}`)
+                    window.alert(discordTestFailure(r.results))
                   })
                   return
                 }
@@ -2850,12 +2883,7 @@ export default function App() {
                   )
                   if (next == null) return
                   const trimmed = next.trim()
-                  if (
-                    !trimmed ||
-                    !/^https:\/\/discord(?:app)?\.com\/api\/webhooks\//i.test(
-                      trimmed,
-                    )
-                  ) {
+                  if (!trimmed || !isValidWebhookUrl(trimmed)) {
                     window.alert('Webhook URL の形式が違います')
                     return
                   }
@@ -2871,7 +2899,7 @@ export default function App() {
                     window.alert(
                       r.ok
                         ? `Webhookをこのブラウザに記憶 · テストOK ${discordWebhookHint(trimmed)}`
-                        : 'Webhookは記憶しましたがテスト送信に失敗しました',
+                        : `Webhookは記憶しましたがテスト送信に失敗しました\n${discordTestFailure(r.results)}`,
                     )
                   })
                   return
@@ -2884,19 +2912,10 @@ export default function App() {
                 if (n) {
                   void notifyDiscordTest().then((r) => {
                     if (r.ok) {
-                      window.alert('Discordテスト送信OK（READY/GO/TP/SL/TIME）')
+                      window.alert('Discordテスト送信OK（READY/GO/TP/SL/TIME/ラボ）')
                       return
                     }
-                    const failed = r.results
-                      .filter((x) => !x.ok)
-                      .map(
-                        (x) =>
-                          `${x.kind}${x.status ? `(${x.status})` : ''}${x.error ? `:${x.error}` : ''}`,
-                      )
-                      .join(', ')
-                    window.alert(
-                      `Discordテスト失敗: ${failed || '不明'}。Webhook URLを右クリックDCで確認してください`,
-                    )
+                    window.alert(discordTestFailure(r.results))
                   })
                 }
               }}
@@ -2917,6 +2936,10 @@ export default function App() {
                   )
                   return
                 }
+                if (trimmed && !isValidWebhookUrl(trimmed)) {
+                  window.alert('Webhook URL の形式が違います（https://discord.com/api/webhooks/ID/TOKEN）')
+                  return
+                }
                 if (!trimmed) {
                   setDiscordConfigured(false)
                   setDiscordOnState(false)
@@ -2927,7 +2950,7 @@ export default function App() {
                     window.alert(
                       r.ok
                         ? `Webhook更新・記憶OK ${discordWebhookHint(trimmed)}`
-                        : 'Webhookは記憶しましたがテスト送信に失敗しました',
+                        : `Webhookは記憶しましたがテスト送信に失敗しました\n${discordTestFailure(r.results)}`,
                     )
                   })
                 }
@@ -3199,6 +3222,7 @@ export default function App() {
                   error={labShadow.error}
                   nowMs={freshClock}
                   manual={labManual}
+                  onTestAlert={() => void testLabAlert()}
                   onAck={(entry) => {
                     setLabManual((prev) => {
                       const next = [

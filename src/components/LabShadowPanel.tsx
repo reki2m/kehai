@@ -28,6 +28,8 @@ interface Props {
   nowMs: number
   manual: LabManualEntry[]
   onAck: (e: LabManualEntry) => void
+  /** Send a sample voice + Discord alert to verify the setup. */
+  onTestAlert?: () => void
 }
 
 const spec = LAB_DONCHIAN_SPEC
@@ -76,6 +78,7 @@ export function LabShadowPanel({
   nowMs,
   manual,
   onAck,
+  onTestAlert,
 }: Props) {
   const [fill, setFill] = useState('')
   const w = rollupWindows(trades, nowMs)
@@ -105,6 +108,16 @@ export function LabShadowPanel({
         <span className="eb-lamp" aria-hidden />
         <h3>ドンチャン逆張り · USDJPY</h3>
         <em>ラボ · 影の検証</em>
+        {onTestAlert && (
+          <button
+            type="button"
+            className="lab-test"
+            onClick={onTestAlert}
+            title="サンプルの音声 + Discord通知を送って設定を確認します"
+          >
+            通知テスト
+          </button>
+        )}
       </header>
 
       {liveLagSec != null && liveLagSec > 15 && (

@@ -1,5 +1,8 @@
 import { describe, expect, it, beforeEach, vi } from 'vitest'
 import {
+  buildLabContent,
+  describeDiscordFailure,
+  isValidWebhookUrl,
   buildExitContent,
   buildGoContent,
   buildReadyContent,
@@ -271,7 +274,63 @@ describe('discordNotify prefs + post', () => {
       'EXIT_TP',
       'EXIT_SL',
       'EXIT_TIME',
+      'LAB',
     ])
-    expect(fetchMock).toHaveBeenCalledTimes(5)
+    expect(fetchMock).toHaveBeenCalledTimes(6)
+  })
+})
+
+describe('discord webhook helpers', () => {
+  it('accepts the standard and ptb/canary/versioned webhook URLs', () => {
+    expect(isValidWebhookUrl('https://discord.com/api/webhooks/123456789/abc-DEF_1')).toBe(true)
+    expect(isValidWebhookUrl('https://discordapp.com/api/webhooks/1/abc')).toBe(true)
+    expect(isValidWebhookUrl('https://ptb.discord.com/api/webhooks/1/abc')).toBe(true)
+    expect(isValidWebhookUrl('https://canary.discord.com/api/v10/webhooks/1/abc')).toBe(true)
+    expect(isValidWebhookUrl('  https://discord.com/api/webhooks/1/abc  ')).toBe(true)
+  })
+
+  it('rejects non-webhook URLs and ones missing the token', () => {
+    expect(isValidWebhookUrl('')).toBe(false)
+    expect(isValidWebhookUrl('https://example.com/api/webhooks/1/abc')).toBe(false)
+    expect(isValidWebhookUrl('https://discord.com/api/webhooks/1')).toBe(false)
+    expect(isValidWebhookUrl('http://discord.com/api/webhooks/1/abc')).toBe(false)
+  })
+
+  it('lab payload respects Discord embed limits and has no empty fields', () => {
+    for (const side of ['BUY', 'SELL'] as const) {
+      for (const lagSec of [null, 4]) {
+        const b = buildLabContent({
+          side,
+          ref: '160.500',
+          stop: '160.660',
+          beTrigger: '160.400',
+          beLock: '160.490',
+          exitBy: '12:46',
+          slPips: 16,
+          holdMin: 45,
+          lagSec,
+          test: true,
+        })
+        expect(b.content.length).toBeLessThanOrEqual(2000)
+        const e = b.embeds[0]!
+        expect(e.title.length).toBeLessThanOrEqual(256)
+        expect(Number.isInteger(e.color)).toBe(true)
+        expect(e.fields.length).toBeLessThanOrEqual(25)
+        for (const f of e.fields) {
+          expect(f.name.length).toBeGreaterThan(0)
+          expect(f.name.length).toBeLessThanOrEqual(256)
+          expect(f.value.length).toBeGreaterThan(0)
+          expect(f.value.length).toBeLessThanOrEqual(1024)
+        }
+      }
+    }
+  })
+
+  it('explains common failures in Japanese', () => {
+    expect(describeDiscordFailure({ error: 'no_webhook' })).toContain('Webhook URL')
+    expect(describeDiscordFailure({ status: 404, error: 'Unknown Webhook' })).toContain('無効')
+    expect(describeDiscordFailure({ status: 429 })).toContain('送信制限')
+    expect(describeDiscordFailure({ error: 'Failed to fetch' })).toContain('ブロック')
+    expect(describeDiscordFailure({ error: 'discord_off' })).toContain('OFF')
   })
 })
