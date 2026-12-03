@@ -1,6 +1,8 @@
 import { describe, expect, it } from 'vitest'
 import {
   dailySeries,
+  strategyHealth,
+  trailingNet,
   emptySigLedger,
   rollupWindows,
   stepSigLedger,
@@ -121,5 +123,16 @@ describe('desk GO tracker (entry independent)', () => {
     s = stepSigLedger(s, [base({ barTime: T + 600 })])
     expect(s.open.USDJPY).toBeDefined()
     expect(s.closed).toHaveLength(1)
+  })
+})
+
+describe('strategy health (advisory)', () => {
+  it('trailing window is rolling and classifies the level', () => {
+    const mk = (id: string, ago: number, net: number) => tr(id, nowSec - ago * 86400, net)
+    const ok = [mk('a', 1, -100), mk('b', 12, -400)] // old loss is outside the 10d window
+    expect(trailingNet(ok, 10, NOW)).toEqual({ net: -100, n: 1 })
+    expect(strategyHealth(ok, NOW).level).toBe('ok')
+    expect(strategyHealth([mk('c', 2, -160)], NOW).level).toBe('warn')
+    expect(strategyHealth([mk('d', 2, -140), mk('e', 3, -120)], NOW).level).toBe('stop')
   })
 })

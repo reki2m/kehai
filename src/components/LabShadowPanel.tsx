@@ -3,6 +3,7 @@ import {
   dailySeries,
   jstKeyFromSec,
   rollupWindows,
+  strategyHealth,
   type LedgerTrade,
   type PerfRollup,
 } from '../lib/shadowLedger'
@@ -53,6 +54,7 @@ function hhmm(sec: number): string {
 /** ラボ: USDJPY ドンチャン逆張りの影の検証（実エントリー不問で常時追跡）. */
 export function LabShadowPanel({ trades, live, snapshotAgeSec, error, nowMs }: Props) {
   const w = rollupWindows(trades, nowMs)
+  const health = strategyHealth(trades, nowMs)
   const series = dailySeries(trades, 7, nowMs)
   const maxAbs = Math.max(5, ...series.map((d) => Math.abs(d.net)))
   const recent = [...trades].slice(-6).reverse()
@@ -176,6 +178,13 @@ export function LabShadowPanel({ trades, live, snapshotAgeSec, error, nowMs }: P
           {!st && <p className="lab-note">データ待ち…</p>}
         </div>
       )}
+
+      <p className={`lab-health lvl-${health.level}`} role="status">
+        <span aria-hidden>●</span> 健康度{' '}
+        {health.level === 'ok' ? 'OK' : health.level === 'warn' ? '注意' : '休止検討'}
+        {' · '}直近10日 {signed(health.net)}p（{health.n}本）
+        {health.level === 'stop' && ' · −250p以下は実運用なら一旦休止（影は継続）'}
+      </p>
 
       <dl className="lab-stats" aria-label="影の成績（エントリー不問）">
         <Stat label="本日" r={w.today} />

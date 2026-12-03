@@ -120,6 +120,40 @@ export function dailySeries(
   return out
 }
 
+/** Net of trades that closed within the last `days` days (rolling, not calendar). */
+export function trailingNet(
+  trades: readonly LedgerTrade[],
+  days: number,
+  nowMs: number = Date.now(),
+): { net: number; n: number } {
+  const from = nowMs / 1000 - days * 86400
+  let net = 0
+  let n = 0
+  for (const t of trades) {
+    if (t.exitTime >= from) {
+      net += t.netPips
+      n += 1
+    }
+  }
+  return { net: Math.round(net * 10) / 10, n }
+}
+
+export type HealthLevel = 'ok' | 'warn' | 'stop'
+
+/**
+ * Strategy-health lamp from the shadow's own trailing results (advisory only).
+ * Research: pausing after a 10-day shadow loss of 250p+ trimmed max drawdown
+ * (≈680→530p) without hurting the mean; stricter limits cost return.
+ */
+export function strategyHealth(
+  trades: readonly LedgerTrade[],
+  nowMs: number = Date.now(),
+): { level: HealthLevel; net: number; n: number } {
+  const { net, n } = trailingNet(trades, 10, nowMs)
+  const level: HealthLevel = net <= -250 ? 'stop' : net <= -150 ? 'warn' : 'ok'
+  return { level, net, n }
+}
+
 export function upsertTrades(
   existing: readonly LedgerTrade[],
   incoming: readonly LedgerTrade[],

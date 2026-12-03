@@ -5857,3 +5857,29 @@
   color: var(--muted);
   font-size: 0.54rem;
 }
+
+.lab-health {
+  margin: 0.45rem 0 0;
+  font-size: 0.7rem;
+  color: var(--muted);
+}
+
+.lab-health.lvl-ok span {
+  color: #5eead4;
+}
+
+.lab-health.lvl-warn {
+  color: #e8c47c;
+}
+
+.lab-health.lvl-warn span {
+  color: #e8c47c;
+}
+
+.lab-health.lvl-stop {
+  color: #f0a8a8;
+}
+
+.lab-health.lvl-stop span {
+  color: #f0a8a8;
+}
