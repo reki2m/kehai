@@ -380,6 +380,49 @@ export async function notifyDiscordGo(
   return (await postWebhook(buildGoContent(p), opts)).ok
 }
 
+export interface DiscordLabPayload {
+  side: 'BUY' | 'SELL'
+  ref: string
+  stop: string
+  beTrigger: string
+  beLock: string
+  exitBy: string
+  slPips: number
+  holdMin: number
+  lagSec: number | null
+}
+
+/** Lab Donchian-fade signal — manual, market order within ~1 minute. */
+export async function notifyDiscordLab(
+  p: DiscordLabPayload,
+  opts?: { force?: boolean },
+): Promise<boolean> {
+  const dir = p.side === 'BUY' ? '買い' : '売り'
+  const content = `🧪 **ラボ ドンチャン逆張り ${dir}** · 成行で1分以内`
+  return (
+    await postWebhook(
+      {
+        content,
+        embeds: [
+          {
+            title: `USDJPY ${dir} — 成行`,
+            color: p.side === 'BUY' ? 0x3dd68c : 0xf07167,
+            fields: [
+              { name: '参考価格', value: p.ref, inline: true },
+              { name: `損切 (−${p.slPips}p)`, value: p.stop, inline: true },
+              { name: '建値ロック', value: `${p.beTrigger} 到達で 損切→${p.beLock}`, inline: false },
+              { name: `手仕舞い (${p.holdMin}分)`, value: p.exitBy, inline: true },
+              { name: 'データ遅れ', value: p.lagSec == null ? '—' : `${p.lagSec}秒`, inline: true },
+            ],
+            timestamp: new Date().toISOString(),
+          },
+        ],
+      },
+      opts,
+    )
+  ).ok
+}
+
 export async function notifyDiscordExit(
   p: DiscordExitPayload,
   opts?: { force?: boolean },

@@ -361,3 +361,36 @@ export function donchianStatus(candles: Candle[], spec: DonchianSpec): DonchianS
     toBuyPips: Math.round(((last.close - ll) / spec.pip) * 10) / 10,
   }
 }
+
+export interface LabOrderCard {
+  sideJa: '買い' | '売り'
+  /** Reference price (signal-bar close ≈ next open). */
+  ref: number
+  stop: number
+  /** Price where the break-even lock arms (move the stop once touched). */
+  beTrigger: number
+  /** Price the stop moves to after arming (entry ± beLock pips). */
+  beLockPrice: number
+  target: number
+  /** Latest time to flatten (unix sec) = entry bar + hold minutes. */
+  exitBy: number
+}
+
+/** Everything the operator needs to place the order by hand. */
+export function labOrderCard(
+  side: DonchianSide,
+  ref: number,
+  entryBarTime: number,
+  spec: DonchianSpec = LAB_DONCHIAN_SPEC,
+): LabOrderCard {
+  const dir = side === 'BUY' ? 1 : -1
+  return {
+    sideJa: side === 'BUY' ? '買い' : '売り',
+    ref,
+    stop: ref - dir * spec.sl * spec.pip,
+    beTrigger: ref + dir * spec.beTrig * spec.pip,
+    beLockPrice: ref + dir * spec.beLock * spec.pip,
+    target: ref + dir * spec.tp * spec.pip,
+    exitBy: entryBarTime + spec.hold * 60,
+  }
+}

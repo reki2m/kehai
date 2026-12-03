@@ -5913,3 +5913,58 @@
 .lab-cost td.down {
   color: #f0a8a8;
 }
+
+.lab-urgent {
+  animation: eb-pulse 0.9s ease-in-out infinite;
+}
+
+.lab-urgent.late {
+  color: #e8c47c;
+  animation: none;
+}
+
+.lab-warn {
+  margin: 0.4rem 0 0;
+  padding: 0.25rem 0.4rem;
+  font-size: 0.7rem;
+  color: #e8c47c;
+  border: 1px solid rgba(232, 196, 124, 0.5);
+}
+
+.lab-note.up {
+  color: #5eead4;
+}
+
+.lab-ack {
+  display: flex;
+  gap: 0.35rem;
+  margin-top: 0.4rem;
+}
+
+.lab-ack input {
+  flex: 1;
+  min-width: 0;
+  font: inherit;
+  font-size: 0.75rem;
+  padding: 0.3rem 0.4rem;
+  border: 1px solid var(--line);
+  background: transparent;
+  color: var(--text);
+}
+
+.lab-ack button {
+  font: inherit;
+  font-size: 0.78rem;
+  font-weight: 700;
+  padding: 0.3rem 0.8rem;
+  border: 1px solid rgba(94, 234, 212, 0.55);
+  background: rgba(94, 234, 212, 0.1);
+  color: #5eead4;
+  cursor: pointer;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .lab-urgent {
+    animation: none;
+  }
+}

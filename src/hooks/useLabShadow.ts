@@ -14,7 +14,8 @@ import {
   type LedgerTrade,
 } from '../lib/shadowLedger'
 
-const POLL_MS = 30_000
+const SNAP_MS = 60_000
+const LIVE_MS = 5_000
 /** Ignore trades right after the window start: the cooldown/busy chain is not warmed up. */
 const WARMUP_BARS = 120
 
@@ -42,6 +43,9 @@ export interface LabShadowState {
   live: DonchianRun | null
   /** Source age of the 5-day snapshot used for the ledger (sec). */
   snapshotAgeSec: number | null
+  /** Seconds between the last completed bar's close and now — the signal-latency floor. */
+  liveLagSec: number | null
+  liveSource: string | null
   updatedAt: number | null
   error: string | null
 }
@@ -55,57 +59,83 @@ export function useLabShadow(): LabShadowState {
   const [trades, setTrades] = useState<LedgerTrade[]>(() => loadLabLedger())
   const [live, setLive] = useState<DonchianRun | null>(null)
   const [snapAge, setSnapAge] = useState<number | null>(null)
+  const [liveLag, setLiveLag] = useState<number | null>(null)
+  const [liveSource, setLiveSource] = useState<string | null>(null)
   const [updatedAt, setUpdatedAt] = useState<number | null>(null)
   const [error, setError] = useState<string | null>(null)
-  const busy = useRef(false)
+  const snapBusy = useRef(false)
+  const liveBusy = useRef(false)
 
   useEffect(() => {
     let cancelled = false
-    async function pull() {
-      if (busy.current) return
-      busy.current = true
+
+    async function pullSnapshot() {
+      if (snapBusy.current) return
+      snapBusy.current = true
       try {
         const nowSec = Math.floor(Date.now() / 1000)
-        try {
-          const snap = completed(await fetchSnapshotM1('USDJPY'), nowSec)
-          if (cancelled) return
-          if (snap.length > WARMUP_BARS + LAB_DONCHIAN_SPEC.n) {
-            const run = runDonchian(snap, LAB_DONCHIAN_SPEC)
-            const from = snap[WARMUP_BARS]!.time
-            const incoming = run.trades
-              .filter((t) => t.entryTime >= from)
-              .map(toLedger)
-            setTrades((prev) => {
-              const next = upsertTrades(prev, incoming)
-              saveLabLedger(next)
-              return next
-            })
-            setSnapAge(Math.max(0, nowSec - snap[snap.length - 1]!.time))
-          }
-          setError(null)
-        } catch (e) {
-          if (!cancelled) setError(e instanceof Error ? e.message : '取得失敗')
+        const snap = completed(await fetchSnapshotM1('USDJPY'), nowSec)
+        if (cancelled) return
+        if (snap.length > WARMUP_BARS + LAB_DONCHIAN_SPEC.n) {
+          const run = runDonchian(snap, LAB_DONCHIAN_SPEC)
+          const from = snap[WARMUP_BARS]!.time
+          const incoming = run.trades
+            .filter((t) => t.entryTime >= from)
+            .map(toLedger)
+          setTrades((prev) => {
+            const next = upsertTrades(prev, incoming)
+            saveLabLedger(next)
+            return next
+          })
+          setSnapAge(Math.max(0, nowSec - snap[snap.length - 1]!.time))
         }
-        try {
-          const lv = await fetchLiveCandles('USDJPY', '1m')
-          if (!cancelled) {
-            setLive(runDonchian(completed(lv.candles, nowSec), LAB_DONCHIAN_SPEC))
-          }
-        } catch {
-          /* keep previous live state */
-        }
-        if (!cancelled) setUpdatedAt(Date.now())
+        setError(null)
+      } catch (e) {
+        if (!cancelled) setError(e instanceof Error ? e.message : '取得失敗')
       } finally {
-        busy.current = false
+        snapBusy.current = false
       }
     }
-    void pull()
-    const id = window.setInterval(() => void pull(), POLL_MS)
+
+    async function pullLive() {
+      if (liveBusy.current) return
+      liveBusy.current = true
+      try {
+        const nowSec = Math.floor(Date.now() / 1000)
+        const lv = await fetchLiveCandles('USDJPY', '1m')
+        if (cancelled) return
+        const done = completed(lv.candles, nowSec)
+        if (done.length > LAB_DONCHIAN_SPEC.n + 20) {
+          setLive(runDonchian(done, LAB_DONCHIAN_SPEC))
+          setLiveLag(Math.max(0, nowSec - (done[done.length - 1]!.time + 60)))
+        }
+        setLiveSource(lv.source)
+        setUpdatedAt(Date.now())
+      } catch {
+        /* keep previous live state */
+      } finally {
+        liveBusy.current = false
+      }
+    }
+
+    void pullSnapshot()
+    void pullLive()
+    const a = window.setInterval(() => void pullSnapshot(), SNAP_MS)
+    const b = window.setInterval(() => void pullLive(), LIVE_MS)
     return () => {
       cancelled = true
-      window.clearInterval(id)
+      window.clearInterval(a)
+      window.clearInterval(b)
     }
   }, [])
 
-  return { trades, live, snapshotAgeSec: snapAge, updatedAt, error }
+  return {
+    trades,
+    live,
+    snapshotAgeSec: snapAge,
+    liveLagSec: liveLag,
+    liveSource,
+    updatedAt,
+    error,
+  }
 }

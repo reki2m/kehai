@@ -667,6 +667,21 @@ export function announceEntry(
   )
 }
 
+/** Lab (shadow) Donchian-fade alert: short, order-ready, interrupts the queue. */
+export function announceLabSignal(opts: {
+  side: 'BUY' | 'SELL'
+  sl: number
+  beTrig: number
+  hold: number
+}): void {
+  if (entrySoundOn) playEntryBeep(opts.side === 'BUY' ? 'LONG' : 'SHORT')
+  const side = opts.side === 'BUY' ? '買い' : '売り'
+  speak(
+    `ラボ、ドンチャン、${side}。成行で今すぐ。損切り${opts.sl}。${opts.beTrig}ピップスで建値ロック。${opts.hold}分で手仕舞い。`,
+    { force: true, priority: 0, interrupt: true },
+  )
+}
+
 /** Softer pre-warn: confirms aligned, UT trail approaching — do not enter yet. */
 export function announceReady(
   side: 'BUY' | 'SELL',

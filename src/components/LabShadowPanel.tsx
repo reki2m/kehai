@@ -1,4 +1,13 @@
-import { LAB_DONCHIAN_SPEC, type DonchianRun } from '../lib/labDonchian'
+import { useState } from 'react'
+import {
+  LAB_DONCHIAN_SPEC,
+  labOrderCard,
+  type DonchianRun,
+} from '../lib/labDonchian'
+import {
+  labManualStats,
+  type LabManualEntry,
+} from '../lib/labManual'
 import {
   dailySeries,
   jstKeyFromSec,
@@ -13,8 +22,12 @@ interface Props {
   trades: LedgerTrade[]
   live: DonchianRun | null
   snapshotAgeSec: number | null
+  liveLagSec: number | null
+  liveSource: string | null
   error: string | null
   nowMs: number
+  manual: LabManualEntry[]
+  onAck: (e: LabManualEntry) => void
 }
 
 const spec = LAB_DONCHIAN_SPEC
@@ -53,7 +66,18 @@ function hhmm(sec: number): string {
 }
 
 /** ラボ: USDJPY ドンチャン逆張りの影の検証（実エントリー不問で常時追跡）. */
-export function LabShadowPanel({ trades, live, snapshotAgeSec, error, nowMs }: Props) {
+export function LabShadowPanel({
+  trades,
+  live,
+  snapshotAgeSec,
+  liveLagSec,
+  liveSource,
+  error,
+  nowMs,
+  manual,
+  onAck,
+}: Props) {
+  const [fill, setFill] = useState('')
   const w = rollupWindows(trades, nowMs)
   const health = strategyHealth(trades, nowMs)
   const series = dailySeries(trades, 7, nowMs)
@@ -83,37 +107,80 @@ export function LabShadowPanel({ trades, live, snapshotAgeSec, error, nowMs }: P
         <em>ラボ · 影の検証</em>
       </header>
 
-      {phase === 'signal' && pending && (
-        <div className="lab-state">
-          <p className="lab-big">
-            {pending.side === 'BUY' ? '買い' : '売り'}サイン · 次の足で逆張り
-          </p>
-          <dl className="eb-levels">
-            <div>
-              <dt>参考建値</dt>
-              <dd>{px(pending.refPrice)}</dd>
-            </div>
-            <div className="stop">
-              <dt>損切</dt>
-              <dd>
-                {px(pending.stop)}
-                <em>−{spec.sl}p</em>
-              </dd>
-            </div>
-            <div className="take">
-              <dt>利確</dt>
-              <dd>
-                {px(pending.target)}
-                <em>+{spec.tp}p</em>
-              </dd>
-            </div>
-          </dl>
-          <p className="lab-note">
-            時間切れ {spec.hold}分 · <strong>遅れに弱い</strong>: 次の足の始値から1分以内が前提
-            （2分遅れで利益が約半分、3分遅れで約1/4）· 手動なら成行で即
-          </p>
-        </div>
+      {liveLagSec != null && liveLagSec > 15 && (
+        <p className="lab-warn" role="alert">
+          データ遅れ {liveLagSec}秒（{liveSource ?? '—'}）— 手動の「1分以内」が厳しい状態です
+        </p>
       )}
+
+      {phase === 'signal' && pending && (() => {
+        const card = labOrderCard(pending.side, pending.refPrice, pending.time + 60)
+        const actionableAt = pending.time + 60
+        const age = Math.max(0, Math.floor(nowMs / 1000) - actionableAt)
+        const acked = manual.some((m) => m.signalTime === pending.time)
+        const late = age > 60
+        return (
+          <div className="lab-state">
+            <p className={`lab-big lab-urgent${late ? ' late' : ''}`}>
+              {card.sideJa} 成行で今すぐ · {age}秒{late ? ' 1分超' : ''}
+            </p>
+            <dl className="eb-levels">
+              <div>
+                <dt>参考価格</dt>
+                <dd>{px(card.ref)}</dd>
+              </div>
+              <div className="stop">
+                <dt>損切（逆指値）</dt>
+                <dd>
+                  {px(card.stop)}
+                  <em>−{spec.sl}p</em>
+                </dd>
+              </div>
+              <div className="take">
+                <dt>建値ロック</dt>
+                <dd>
+                  {px(card.beTrigger)}
+                  <em>到達で損切→{px(card.beLockPrice)}</em>
+                </dd>
+              </div>
+            </dl>
+            <p className="lab-note">
+              手仕舞い {hhmm(card.exitBy)} までに成行 · 利確{spec.tp}pは置かなくてよい（ほぼ届かない）
+            </p>
+            {acked ? (
+              <p className="lab-note up">入った記録済み</p>
+            ) : (
+              <form
+                className="lab-ack"
+                onSubmit={(ev) => {
+                  ev.preventDefault()
+                  const v = Number(fill.replace(/,/g, ''))
+                  onAck({
+                    id: `${pending.time}`,
+                    signalTime: pending.time,
+                    side: pending.side,
+                    refPrice: pending.refPrice,
+                    actionableAt,
+                    ackAt: Math.floor(Date.now() / 1000),
+                    fillPrice: Number.isFinite(v) && v > 0 ? v : null,
+                    pip: spec.pip,
+                  })
+                  setFill('')
+                }}
+              >
+                <input
+                  inputMode="decimal"
+                  placeholder="約定価格（任意）"
+                  value={fill}
+                  onChange={(e) => setFill(e.target.value)}
+                  aria-label="約定価格"
+                />
+                <button type="submit">入った</button>
+              </form>
+            )}
+          </div>
+        )
+      })()}
 
       {phase === 'hold' && open && (
         <div className="lab-state">
@@ -140,10 +207,17 @@ export function LabShadowPanel({ trades, live, snapshotAgeSec, error, nowMs }: P
               </dd>
             </div>
           </dl>
-          <p className="lab-note">
-            保有 {open.barsHeld}分 · 時間切れまで残り{open.barsLeft}分
-            {open.beArmed ? ' · 建値ロック済み' : ''}
-          </p>
+          {(() => {
+            const card = labOrderCard(open.side, open.entry, open.entryTime)
+            return (
+              <p className="lab-note">
+                保有 {open.barsHeld}分 · 手仕舞い {hhmm(card.exitBy)}（残り{open.barsLeft}分）
+                {open.beArmed
+                  ? ` · 建値ロック済み: 損切を ${px(card.beLockPrice)} へ移動`
+                  : ` · ${px(card.beTrigger)} に届いたら損切を ${px(card.beLockPrice)} へ`}
+              </p>
+            )
+          })()}
         </div>
       )}
 
@@ -251,6 +325,24 @@ export function LabShadowPanel({ trades, live, snapshotAgeSec, error, nowMs }: P
           ))}
         </ul>
       )}
+
+      {(() => {
+        const st = labManualStats(manual)
+        if (st.n === 0) {
+          return (
+            <p className="lab-note">
+              手動の実測: 「入った」を押すと反応時間と約定のずれを記録します（目標: 60秒以内）
+            </p>
+          )
+        }
+        return (
+          <p className="lab-note">
+            手動の実測（直近{st.n}回）: 平均 {st.avgReactSec}秒 · 60秒以内 {st.within60}% ·
+            120秒以内 {st.within120}%
+            {st.avgSlip != null ? ` · 約定ずれ 平均 ${st.avgSlip > 0 ? '+' : ''}${st.avgSlip}p（${st.slipN}件）` : ''}
+          </p>
+        )
+      })()}
 
       <p className="lab-note">
         前提: GMO {spec.spreadPips}p/回 · SL{spec.sl}/TP{spec.tp} · +{spec.beTrig}pで建値+{spec.beLock}pへ ·

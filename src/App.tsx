@@ -15,6 +15,15 @@ import { getDeskPairProfile } from './lib/deskPairProfiles'
 import { SystemReportPanel } from './components/SystemReportPanel'
 import { useLabShadow } from './hooks/useLabShadow'
 import {
+  LAB_DONCHIAN_SPEC,
+  labOrderCard,
+} from './lib/labDonchian'
+import {
+  loadLabManual,
+  saveLabManual,
+  type LabManualEntry,
+} from './lib/labManual'
+import {
   loadSigLedger,
   rollupWindows,
   saveSigLedger,
@@ -174,6 +183,7 @@ import {
   announceAnomalyPanel,
   announceBriefNow,
   announceEntry,
+  announceLabSignal,
   announceEventResult,
   announceEventWarning,
   announceHeadline,
@@ -202,6 +212,7 @@ import {
   getDiscordPrefs,
   notifyDiscordExit,
   notifyDiscordGo,
+  notifyDiscordLab,
   notifyDiscordReady,
   notifyDiscordTest,
   setDiscordOn,
@@ -296,6 +307,10 @@ export default function App() {
     loadSigLedger(),
   )
   const labShadow = useLabShadow()
+  const [labManual, setLabManual] = useState<LabManualEntry[]>(() =>
+    loadLabManual(),
+  )
+  const labAlertedRef = useRef<number | null>(null)
   const [autoRecord, setAutoRecord] = useState<boolean>(() => {
     try {
       return localStorage.getItem('kehai-auto-record') !== '0'
@@ -1437,6 +1452,43 @@ export default function App() {
       return next
     })
   }, [deskPicks])
+
+  // ラボ ドンチャン: サイン確定の数秒後に音声 + Discord（成行で1分以内が前提）。
+  useEffect(() => {
+    const pend = labShadow.live?.pending
+    if (!pend) return
+    if (labAlertedRef.current === pend.time) return
+    const nowSec = Math.floor(Date.now() / 1000)
+    const lag = nowSec - (pend.time + 60)
+    labAlertedRef.current = pend.time
+    if (lag > 90) return // 古いサインは鳴らさない
+    const card = labOrderCard(pend.side, pend.refPrice, pend.time + 60)
+    if (voiceOn) {
+      announceLabSignal({
+        side: pend.side,
+        sl: LAB_DONCHIAN_SPEC.sl,
+        beTrig: LAB_DONCHIAN_SPEC.beTrig,
+        hold: LAB_DONCHIAN_SPEC.hold,
+      })
+    }
+    const jstHm = new Intl.DateTimeFormat('ja-JP', {
+      timeZone: 'Asia/Tokyo',
+      hour: '2-digit',
+      minute: '2-digit',
+      hour12: false,
+    }).format(new Date(card.exitBy * 1000))
+    void notifyDiscordLab({
+      side: pend.side,
+      ref: card.ref.toFixed(3),
+      stop: card.stop.toFixed(3),
+      beTrigger: card.beTrigger.toFixed(3),
+      beLock: card.beLockPrice.toFixed(3),
+      exitBy: jstHm,
+      slPips: LAB_DONCHIAN_SPEC.sl,
+      holdMin: LAB_DONCHIAN_SPEC.hold,
+      lagSec: labShadow.liveLagSec,
+    })
+  }, [labShadow.live?.pending, labShadow.liveLagSec, voiceOn])
 
   // Drop dismissals once the underlying action is gone / changed.
   useEffect(() => {
@@ -3142,8 +3194,21 @@ export default function App() {
                   trades={labShadow.trades}
                   live={labShadow.live}
                   snapshotAgeSec={labShadow.snapshotAgeSec}
+                  liveLagSec={labShadow.liveLagSec}
+                  liveSource={labShadow.liveSource}
                   error={labShadow.error}
                   nowMs={freshClock}
+                  manual={labManual}
+                  onAck={(entry) => {
+                    setLabManual((prev) => {
+                      const next = [
+                        ...prev.filter((x) => x.signalTime !== entry.signalTime),
+                        entry,
+                      ]
+                      saveLabManual(next)
+                      return next
+                    })
+                  }}
                 />
                 <FusionPanel fusion={fusion} />
                 <BookPanel
