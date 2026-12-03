@@ -5,6 +5,7 @@ import {
   type Headline,
 } from '../lib/newsFeed'
 import { accountLabelJa, translateHeadline } from '../lib/jaHeadline'
+import { useJaHeadlines } from '../lib/jaMachine'
 import { translateEventTitle } from '../lib/jaNews'
 import { OFFICIAL_X_LABELS, SQUAWK_X_LABELS } from '../lib/xFeed'
 
@@ -57,26 +58,24 @@ function headlineMatches(h: Headline, keys: string[]): boolean {
   return keys.some((k) => t.includes(k))
 }
 
-function displayHeadline(title: string): string {
-  return translateHeadline(
-    title
-      .replace(/^Reuters ·\s*/i, '')
-      .replace(/\s*[-–—]\s*Reuters\s*$/i, '')
-      .replace(/\s*\|\s*ロイター\s*$/i, '')
-      .trim(),
-  )
-}
-
 export interface MarqueeItem {
   id: string
   text: string
   importance: number
 }
 
-function officialBody(title: string, label: string): string {
-  const body = translateHeadline(
-    title.replace(new RegExp(`^${label}\\s*·\\s*`), '').trim(),
-  )
+function officialBody(
+  title: string,
+  label: string,
+  show: (title: string) => string = translateHeadline,
+): string {
+  const full = show(title)
+  const jaLabel = accountLabelJa(label)
+  const body = full
+    .replace(new RegExp(`^${jaLabel}\\s*·\\s*`), '')
+    .replace(new RegExp(`^${label}\\s*·\\s*`), '')
+    .replace(/^転送\s*/, '')
+    .trim()
   return body.length > 140 ? `${body.slice(0, 138)}…` : body
 }
 
@@ -89,6 +88,7 @@ function bandItems(
   labels: readonly string[],
   windowSec: number,
   perLabel: number,
+  show: (title: string) => string = translateHeadline,
 ): MarqueeItem[] {
   const now = nowMs / 1000
   const rows = labels.flatMap((label) =>
@@ -107,7 +107,7 @@ function bandItems(
     const fresh = now - h.time <= OFFICIAL_FRESH_SEC
     return {
       id: h.id,
-      text: `${fresh ? '新着 ' : ''}${accountLabelJa(label)}｜${officialBody(h.title, label)}`,
+      text: `${fresh ? '新着 ' : ''}${accountLabelJa(label)}｜${officialBody(h.title, label, show)}`,
       importance: Math.max(4, scoreHeadlineImportance(h.title)),
     }
   })
@@ -117,19 +117,25 @@ function bandItems(
 export function officialBandItems(
   headlines: Headline[],
   nowMs: number,
+  show?: (title: string) => string,
 ): MarqueeItem[] {
-  return bandItems(headlines, nowMs, OFFICIAL_X_LABELS, OFFICIAL_BAND_SEC, 2)
+  return bandItems(headlines, nowMs, OFFICIAL_X_LABELS, OFFICIAL_BAND_SEC, 2, show)
 }
 
 /** Latest squawk posts for the same band. */
-export function squawkBandItems(headlines: Headline[], nowMs: number): MarqueeItem[] {
-  return bandItems(headlines, nowMs, SQUAWK_X_LABELS, SQUAWK_BAND_SEC, 1)
+export function squawkBandItems(
+  headlines: Headline[],
+  nowMs: number,
+  show?: (title: string) => string,
+): MarqueeItem[] {
+  return bandItems(headlines, nowMs, SQUAWK_X_LABELS, SQUAWK_BAND_SEC, 1, show)
 }
 
 /**
  * Full mid-span ticker: VIP schedule + article content (not bare "Speaks").
  */
 export function SpeechMarquee({ events, headlines, nowMs }: Props) {
+  const ja = useJaHeadlines(headlines.map((h) => h.title))
   const items = useMemo(() => {
     const from = nowMs / 1000 - 12 * 3600
     const to = nowMs / 1000 + 12 * 3600
@@ -164,8 +170,8 @@ export function SpeechMarquee({ events, headlines, nowMs }: Props) {
       out.push({ id, text, importance })
     }
 
-    const officials = officialBandItems(headlines, nowMs)
-    const squawk = squawkBandItems(headlines, nowMs)
+    const officials = officialBandItems(headlines, nowMs, ja.show)
+    const squawk = squawkBandItems(headlines, nowMs, ja.show)
     for (const item of officials) push(item.id, item.text, item.importance)
     for (const item of squawk) push(item.id, item.text, item.importance)
     const bandIds = new Set([...officials, ...squawk].map((item) => item.id))
@@ -177,7 +183,7 @@ export function SpeechMarquee({ events, headlines, nowMs }: Props) {
           ?.ja ?? '要人'
       push(
         h.id,
-        `要人 ${who}｜${displayHeadline(h.title)}`,
+        `要人 ${who}｜${ja.show(h.title)}`,
         Math.max(4, scoreHeadlineImportance(h.title)),
       )
     }
@@ -190,7 +196,7 @@ export function SpeechMarquee({ events, headlines, nowMs }: Props) {
       .slice(0, 4)) {
       push(
         `hi-${h.id}`,
-        `重大｜${displayHeadline(h.title)}`,
+        `重大｜${ja.show(h.title)}`,
         scoreHeadlineImportance(h.title),
       )
     }
@@ -211,14 +217,14 @@ export function SpeechMarquee({ events, headlines, nowMs }: Props) {
         .slice(0, 4)) {
         push(
           h.id,
-          displayHeadline(h.title),
+          ja.show(h.title),
           scoreHeadlineImportance(h.title),
         )
       }
     }
 
     return out
-  }, [events, headlines, nowMs])
+  }, [events, headlines, nowMs, ja.tick, ja.show])
 
   if (!items.length) {
     return (
@@ -239,7 +245,6 @@ export function SpeechMarquee({ events, headlines, nowMs }: Props) {
   return (
     <div
       className={`speech-marquee ${impClass(topImp)}`}
-      title={line}
       aria-label="要人発言・注目ニュース"
     >
       <div key={officialLead?.id ?? 'band'} className="speech-marquee-track">

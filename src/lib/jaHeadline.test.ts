@@ -31,6 +31,13 @@ describe('translateHeadline', () => {
       'ロイター · ドル小動き',
     )
   })
+
+  it('drops article links from the headline', () => {
+    const ja = translateHeadline(
+      'トランプ · Read the note https://t.co/abcDEF123 and https://x.com/realDonaldTrump/status/1',
+    )
+    expect(ja).not.toMatch(/https?:|t\.co|x\.com/)
+  })
 })
 
 describe('sourceLabelJa', () => {

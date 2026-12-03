@@ -236,8 +236,18 @@ const TOKENS: [RegExp, string][] = [
   [/\bthousand\b/gi, '千'],
 ]
 
+/** 投稿末尾の t.co や記事URL。帯と見出しから除く。 */
+export function stripNewsUrls(text: string): string {
+  return text
+    .replace(/https?:\/\/\S+/gi, ' ')
+    .replace(/\b(?:t\.co|pic\.twitter\.com|(?:www\.)?(?:x|twitter)\.com)\/\S+/gi, ' ')
+    .replace(/[ \t]{2,}/g, ' ')
+    .replace(/\s+([、。])/g, '$1')
+    .trim()
+}
+
 function gloss(body: string): string {
-  let out = body.normalize('NFKC').trim()
+  let out = stripNewsUrls(body.normalize('NFKC').trim())
   if (!/[A-Za-z]/.test(out)) return out
   for (const [re, ja] of PHRASES) out = out.replace(re, ja)
   for (const [re, ja] of TOKENS) out = out.replace(re, ja)
@@ -250,7 +260,7 @@ function gloss(body: string): string {
 
 /** 見出し全文。先頭の「媒体 · 」も日本語ラベルにする。 */
 export function translateHeadline(title: string): string {
-  const trimmed = title.trim()
+  const trimmed = stripNewsUrls(title.trim())
   if (!trimmed) return trimmed
   const split = trimmed.match(/^(.+?)\s·\s([\s\S]+)$/)
   if (!split) return gloss(trimmed)

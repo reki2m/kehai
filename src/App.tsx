@@ -184,6 +184,7 @@ import {
   downloadLearnExport,
 } from './lib/learnExport'
 import { buildEntryBoard, signalKey } from './lib/entryBoard'
+import { translateHeadlineLive } from './lib/jaMachine'
 import type { ShockCauseReport } from './lib/shockCause'
 import { ShockDetector } from './lib/shockDetect'
 import {
@@ -2587,8 +2588,10 @@ export default function App() {
       return (h.importance ?? scoreHeadlineImportance(h.title)) >= 4
     })
     for (const h of speakable.slice(0, 3)) {
-      announceHeadline(h.title, {
-        importance: h.importance ?? scoreHeadlineImportance(h.title),
+      const importance = h.importance ?? scoreHeadlineImportance(h.title)
+      void translateHeadlineLive(h.title).then((ja) => {
+        if (speechHaltedRef.current) return
+        announceHeadline(ja, { importance })
       })
     }
     for (const h of fresh) spokenHeadlines.current.add(h.id)

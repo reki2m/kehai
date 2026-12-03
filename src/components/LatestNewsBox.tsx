@@ -1,11 +1,11 @@
 import { useMemo, useState } from 'react'
 import {
   scoreHeadlineImportance,
-  summarizeHeadline,
   type Headline,
   type Importance,
 } from '../lib/newsFeed'
-import { sourceLabelJa, translateHeadline } from '../lib/jaHeadline'
+import { sourceLabelJa } from '../lib/jaHeadline'
+import { useJaHeadlines } from '../lib/jaMachine'
 import { pinDeskHeadlines } from '../lib/xFeed'
 
 interface Props {
@@ -30,16 +30,6 @@ function fmtDay(ts: number) {
     month: 'numeric',
     day: 'numeric',
   }).format(new Date(ts * 1000))
-}
-
-function cleanTitle(title: string): string {
-  return translateHeadline(
-    title
-      .replace(/^Reuters ·\s*/i, '')
-      .replace(/\s*[-–—]\s*Reuters\s*$/i, '')
-      .replace(/\s*\|\s*ロイター\s*$/i, '')
-      .trim(),
-  )
 }
 
 /** Always re-score — ignore stale snapshot importance. */
@@ -70,6 +60,9 @@ export function LatestNewsBox({ headlines, loading, error, nowMs }: Props) {
     const cutoff = (nowMs ?? Date.now()) / 1000 - 36 * 3600
     return pinDeskHeadlines(headlines.filter((h) => h.time >= cutoff)).slice(0, 18)
   }, [headlines, nowMs])
+  const ja = useJaHeadlines(
+    items.flatMap((h) => (h.summary ? [h.title, h.summary] : [h.title])),
+  )
 
   return (
     <aside className="latest-news-box" aria-label="最新ニュース">
@@ -87,7 +80,7 @@ export function LatestNewsBox({ headlines, loading, error, nowMs }: Props) {
         {items.map((h) => {
           const n = impOf(h)
           const open = openId === h.id
-          const title = cleanTitle(h.title)
+          const title = ja.show(h.title)
           return (
             <li
               key={h.id}
@@ -115,11 +108,7 @@ export function LatestNewsBox({ headlines, loading, error, nowMs }: Props) {
               {open && (
                 <div className="latest-news-detail">
                   <p className="latest-news-body">
-                    {summarizeHeadline({
-                      title: h.title,
-                      summary: h.summary,
-                      source: h.source,
-                    })}
+                    {h.summary ? ja.show(h.summary) : ja.show(h.title)}
                   </p>
                   <div className="latest-news-meta">
                     <span>{sourceLabelJa(h.source)}</span>
