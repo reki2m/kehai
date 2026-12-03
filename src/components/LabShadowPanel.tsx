@@ -107,7 +107,10 @@ export function LabShadowPanel({ trades, live, snapshotAgeSec, error, nowMs }: P
               </dd>
             </div>
           </dl>
-          <p className="lab-note">時間切れ {spec.hold}分 · 手動で入る場合はこの価格を目安に</p>
+          <p className="lab-note">
+            時間切れ {spec.hold}分 · <strong>遅れに弱い</strong>: 次の足の始値から1分以内が前提
+            （2分遅れで利益が約半分、3分遅れで約1/4）· 手動なら成行で即
+          </p>
         </div>
       )}
 

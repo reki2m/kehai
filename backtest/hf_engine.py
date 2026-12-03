@@ -413,6 +413,7 @@ def simulate_be(
     be_trig: float,
     be_lock: float,
     trail_gap: float,
+    gap_sec: float = 600.0,
 ):
     """simulate_full + break-even lock (after be_trig favourable pips) and optional trailing
     stop (trail_gap pips behind the best price once armed; 0 = off). Arming applies from the NEXT bar."""
@@ -443,7 +444,7 @@ def simulate_be(
         armed = False
         best = entry
         for j in range(si + 1, last + 1):
-            if j > si + 1 and t[j] - t[j - 1] > 600:
+            if j > si + 1 and t[j] - t[j - 1] > gap_sec:
                 out = c[j - 1]
                 ei = j - 1
                 rs = 3
@@ -508,6 +509,106 @@ def simulate_be(
         busy = ei
         cnt += 1
     return pnl[:cnt], entry_i[:cnt], exit_i[:cnt], sides[:cnt], reason[:cnt]
+
+
+@njit(cache=True)
+def simulate_limit(
+    o, h, l, c, t, allowed, sig_idx, sig_side,
+    sl, tp, hold, pip, spread, be_trig, be_lock, off_pips, wait_bars, fill_pad,
+):
+    """BE exits with a LIMIT entry placed `off_pips` better than the signal close.
+    Fill only if price trades through it within `wait_bars` (needs `fill_pad` extra pips for the
+    ask side, i.e. conservative).  Entry = limit price. TP is not evaluated on the fill bar."""
+    n = len(o)
+    m = len(sig_idx)
+    pnl = np.empty(m)
+    exit_i = np.empty(m, dtype=np.int64)
+    entry_i = np.empty(m, dtype=np.int64)
+    cnt = 0
+    busy = -1
+    for k in range(m):
+        si = sig_idx[k]
+        if si <= busy or si + 1 >= n:
+            continue
+        if not allowed[si]:
+            continue
+        side = sig_side[k]
+        lim = c[si] - side * off_pips * pip
+        fj = -1
+        for j in range(si + 1, min(n - 1, si + wait_bars) + 1):
+            if t[j] - t[si] > wait_bars * 60 + 600:
+                break
+            if side == 1:
+                if l[j] + fill_pad * pip <= lim:
+                    fj = j
+                    break
+            else:
+                if h[j] - fill_pad * pip >= lim:
+                    fj = j
+                    break
+        if fj < 0:
+            continue
+        entry = lim
+        if side == 1 and o[fj] + fill_pad * pip < lim:
+            entry = o[fj]
+        if side == -1 and o[fj] - fill_pad * pip > lim:
+            entry = o[fj]
+        stop = entry - side * sl * pip
+        target = entry + side * tp * pip
+        last = min(n - 1, fj + hold)
+        out = c[last]
+        ei = last
+        best = entry
+        done = False
+        for j in range(fj, last + 1):
+            if j > fj and t[j] - t[j - 1] > 600:
+                out = c[j - 1]
+                ei = j - 1
+                done = True
+                break
+            if side == 1:
+                if l[j] <= stop:
+                    out = stop
+                    ei = j
+                    done = True
+                    break
+                if j > fj and h[j] >= target:
+                    out = target
+                    ei = j
+                    done = True
+                    break
+                if j > fj and h[j] > best:
+                    best = h[j]
+            else:
+                if h[j] >= stop:
+                    out = stop
+                    ei = j
+                    done = True
+                    break
+                if j > fj and l[j] <= target:
+                    out = target
+                    ei = j
+                    done = True
+                    break
+                if j > fj and l[j] < best:
+                    best = l[j]
+            if be_trig > 0 and side * (best - entry) / pip >= be_trig:
+                lock = entry + side * be_lock * pip
+                if side == 1:
+                    if lock > stop:
+                        stop = lock
+                else:
+                    if lock < stop:
+                        stop = lock
+        if not done:
+            out = c[last]
+            ei = last
+        pnl[cnt] = side * (out - entry) / pip - spread
+        exit_i[cnt] = ei
+        entry_i[cnt] = fj
+        busy = ei
+        cnt += 1
+    return pnl[:cnt], entry_i[:cnt], exit_i[:cnt]
 
 
 def monthly(pnl: np.ndarray, exit_i: np.ndarray, mon: np.ndarray, lo: int, hi: int):
