@@ -9,10 +9,13 @@
  *      (weekday, UTC 00:00–18:00)
  *  - entry = next bar open; SL checked before TP inside a bar; time exit at
  *      the close of bar (entry + hold); gap (> 600s) exits at the previous close
+ *  - break-even lock: once the best price is >= beTrig pips in favour (checked at the
+ *      end of each bar), the stop moves to entry + beLock pips from the NEXT bar
  *  - one position at a time; cost = spread pips per trade
  *
- * Research (2022–2026, GMO 0.2p): ≈ +99p/mo · +74p/mo at 0.3p/trade — high variance
- * (worst month ≈ −440p). Shadow/lab only; never wired to real entries.
+ * Research (2022–2026, M1): ≈ +126p/mo at GMO 0.2p · +99p/mo at 0.3p/trade, worst month
+ * ≈ −270p, max drawdown ≈ 550–760p. Negative-skew fade: many small wins, few big stops.
+ * Shadow/lab only; never wired to real entries.
  */
 
 import type { Candle } from './marketData'
@@ -25,6 +28,10 @@ export interface DonchianSpec {
   sl: number
   tp: number
   hold: number
+  /** Favourable pips that arm the break-even lock (0 = off). */
+  beTrig: number
+  /** Pips above/below entry the stop moves to once armed. */
+  beLock: number
   /** Round-trip cost in pips (GMO principal 0.2). */
   spreadPips: number
   /** Stop taking new trades after this JST-day net loss (pips). null = off. */
@@ -40,6 +47,8 @@ export const LAB_DONCHIAN_SPEC: DonchianSpec = {
   sl: 16,
   tp: 60,
   hold: 45,
+  beTrig: 10,
+  beLock: 1,
   spreadPips: 0.2,
   dayLossCap: 96,
   pip: 0.01,
@@ -76,6 +85,8 @@ export interface DonchianOpen {
   floatingPips: number
   barsHeld: number
   barsLeft: number
+  /** True once the break-even lock has moved the stop. */
+  beArmed: boolean
 }
 
 export interface DonchianPending {
@@ -219,8 +230,10 @@ export function runDonchian(
     const dir = sig.side === 'BUY' ? 1 : -1
     const entryBar = candles[si + 1]!
     const entry = entryBar.open
-    const stop = entry - dir * spec.sl * spec.pip
+    let stop = entry - dir * spec.sl * spec.pip
     const target = entry + dir * spec.tp * spec.pip
+    let best = entry
+    let beArmed = false
     const lastIdx = Math.min(n - 1, si + 1 + spec.hold)
     let exitPx = candles[lastIdx]!.close
     let exitIdx = lastIdx
@@ -250,6 +263,7 @@ export function runDonchian(
           decided = true
           break
         }
+        if (b.high > best) best = b.high
       } else {
         if (b.high >= stop) {
           exitPx = stop
@@ -265,6 +279,12 @@ export function runDonchian(
           decided = true
           break
         }
+        if (b.low < best) best = b.low
+      }
+      if (spec.beTrig > 0 && (dir * (best - entry)) / spec.pip >= spec.beTrig) {
+        const lock = entry + dir * spec.beLock * spec.pip
+        stop = dir === 1 ? Math.max(stop, lock) : Math.min(stop, lock)
+        beArmed = true
       }
     }
 
@@ -281,6 +301,7 @@ export function runDonchian(
         floatingPips: Math.round((dir * (lastClose - entry)) / spec.pip * 10) / 10,
         barsHeld: n - 1 - si,
         barsLeft: Math.max(0, si + 1 + spec.hold - (n - 1)),
+        beArmed,
       }
       busy = n - 1
       continue

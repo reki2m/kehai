@@ -136,6 +136,7 @@ export function LabShadowPanel({ trades, live, snapshotAgeSec, error, nowMs }: P
           </dl>
           <p className="lab-note">
             保有 {open.barsHeld}分 · 時間切れまで残り{open.barsLeft}分
+            {open.beArmed ? ' · 建値ロック済み' : ''}
           </p>
         </div>
       )}
@@ -209,8 +210,9 @@ export function LabShadowPanel({ trades, live, snapshotAgeSec, error, nowMs }: P
       )}
 
       <p className="lab-note">
-        前提: GMO {spec.spreadPips}p/回 · SL{spec.sl}/TP{spec.tp} · 保有{spec.hold}分 ·
-        日次−{spec.dayLossCap}pで停止 · 研究値 ≈ +99p/月（コスト+0.1pで+75p/月・月の振れ大）
+        前提: GMO {spec.spreadPips}p/回 · SL{spec.sl}/TP{spec.tp} · +{spec.beTrig}pで建値+{spec.beLock}pへ ·
+        保有{spec.hold}分 · 日次−{spec.dayLossCap}pで停止 · 研究値 ≈ +126p/月（コスト+0.1pで+99p/月）·
+        最悪月 ≈ −270p · 最大DD ≈ 550〜760p（1万通貨あたり 最悪月 −2.7万円・最大DD −7.6万円）
         {snapshotAgeSec != null
           ? ` · 集計データ ${Math.round(snapshotAgeSec / 60)}分遅れ`
           : ''}

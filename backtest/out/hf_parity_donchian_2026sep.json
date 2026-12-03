@@ -9,7 +9,9 @@
   ],
   "sl": 16.0,
   "tp": 60.0,
-  "hold": 45
+  "hold": 45,
+  "beTrig": 10.0,
+  "beLock": 1.0
  },
  "month": "2026-09",
  "trades": [
@@ -58,10 +60,10 @@
    "side": "BUY",
    "entryTime": 1788329460,
    "entry": 159.461,
-   "exitTime": 1788332160,
-   "exit": 159.585,
-   "reason": "TIME",
-   "pnlGross": 12.4
+   "exitTime": 1788331920,
+   "exit": 159.471,
+   "reason": "SL",
+   "pnlGross": 1.0
   },
   {
    "signalTime": 1788332700,
@@ -138,10 +140,10 @@
    "side": "BUY",
    "entryTime": 1788371160,
    "entry": 158.82,
-   "exitTime": 1788373860,
-   "exit": 158.918,
-   "reason": "TIME",
-   "pnlGross": 9.8
+   "exitTime": 1788373080,
+   "exit": 158.82999999999998,
+   "reason": "SL",
+   "pnlGross": 1.0
   },
   {
    "signalTime": 1788398160,
@@ -158,20 +160,30 @@
    "side": "BUY",
    "entryTime": 1788399600,
    "entry": 158.264,
-   "exitTime": 1788402300,
-   "exit": 158.104,
+   "exitTime": 1788402000,
+   "exit": 158.274,
+   "reason": "SL",
+   "pnlGross": 1.0
+  },
+  {
+   "signalTime": 1788402060,
+   "side": "BUY",
+   "entryTime": 1788402120,
+   "entry": 158.239,
+   "exitTime": 1788402480,
+   "exit": 158.079,
    "reason": "SL",
    "pnlGross": -16.0
   },
   {
-   "signalTime": 1788402480,
+   "signalTime": 1788402900,
    "side": "BUY",
-   "entryTime": 1788402540,
-   "entry": 158.077,
-   "exitTime": 1788403800,
-   "exit": 157.917,
+   "entryTime": 1788402960,
+   "entry": 158.006,
+   "exitTime": 1788403080,
+   "exit": 158.016,
    "reason": "SL",
-   "pnlGross": -16.0
+   "pnlGross": 1.0
   },
   {
    "signalTime": 1788404640,
@@ -268,18 +280,18 @@
    "side": "BUY",
    "entryTime": 1788425700,
    "entry": 156.537,
-   "exitTime": 1788428400,
-   "exit": 156.436,
-   "reason": "TIME",
-   "pnlGross": -10.1
+   "exitTime": 1788426600,
+   "exit": 156.547,
+   "reason": "SL",
+   "pnlGross": 1.0
   },
   {
-   "signalTime": 1788428640,
+   "signalTime": 1788426960,
    "side": "BUY",
-   "entryTime": 1788428700,
-   "entry": 156.361,
-   "exitTime": 1788428940,
-   "exit": 156.201,
+   "entryTime": 1788427020,
+   "entry": 156.497,
+   "exitTime": 1788428640,
+   "exit": 156.33700000000002,
    "reason": "SL",
    "pnlGross": -16.0
   },
@@ -288,18 +300,28 @@
    "side": "SELL",
    "entryTime": 1788431040,
    "entry": 156.45,
-   "exitTime": 1788433740,
-   "exit": 156.147,
-   "reason": "TIME",
-   "pnlGross": 30.3
+   "exitTime": 1788431700,
+   "exit": 156.44,
+   "reason": "SL",
+   "pnlGross": 1.0
   },
   {
-   "signalTime": 1788434100,
+   "signalTime": 1788431760,
+   "side": "SELL",
+   "entryTime": 1788431820,
+   "entry": 156.473,
+   "exitTime": 1788432180,
+   "exit": 156.46300000000002,
+   "reason": "SL",
+   "pnlGross": 1.0
+  },
+  {
+   "signalTime": 1788433740,
    "side": "BUY",
-   "entryTime": 1788434160,
-   "entry": 156.002,
-   "exitTime": 1788434340,
-   "exit": 155.842,
+   "entryTime": 1788433800,
+   "entry": 156.145,
+   "exitTime": 1788434100,
+   "exit": 155.985,
    "reason": "SL",
    "pnlGross": -16.0
   },
@@ -318,10 +340,10 @@
    "side": "SELL",
    "entryTime": 1788446400,
    "entry": 155.74,
-   "exitTime": 1788449100,
-   "exit": 155.595,
-   "reason": "TIME",
-   "pnlGross": 14.5
+   "exitTime": 1788448860,
+   "exit": 155.73000000000002,
+   "reason": "SL",
+   "pnlGross": 1.0
   },
   {
    "signalTime": 1788451140,
@@ -348,28 +370,38 @@
    "side": "SELL",
    "entryTime": 1788485160,
    "entry": 155.994,
-   "exitTime": 1788487860,
-   "exit": 155.887,
+   "exitTime": 1788485640,
+   "exit": 155.984,
+   "reason": "SL",
+   "pnlGross": 1.0
+  },
+  {
+   "signalTime": 1788485940,
+   "side": "SELL",
+   "entryTime": 1788486000,
+   "entry": 156.049,
+   "exitTime": 1788488700,
+   "exit": 156.018,
    "reason": "TIME",
-   "pnlGross": 10.7
+   "pnlGross": 3.1
   },
   {
    "signalTime": 1788488820,
    "side": "SELL",
    "entryTime": 1788488880,
    "entry": 156.037,
-   "exitTime": 1788491580,
-   "exit": 156.061,
-   "reason": "TIME",
-   "pnlGross": -2.4
+   "exitTime": 1788490320,
+   "exit": 156.02700000000002,
+   "reason": "SL",
+   "pnlGross": 1.0
   },
   {
-   "signalTime": 1788492600,
+   "signalTime": 1788490560,
    "side": "SELL",
-   "entryTime": 1788492660,
-   "entry": 156.115,
-   "exitTime": 1788493140,
-   "exit": 156.275,
+   "entryTime": 1788490620,
+   "entry": 156.063,
+   "exitTime": 1788493080,
+   "exit": 156.22299999999998,
    "reason": "SL",
    "pnlGross": -16.0
   },
@@ -428,20 +460,30 @@
    "side": "SELL",
    "entryTime": 1788511980,
    "entry": 156.407,
-   "exitTime": 1788514680,
-   "exit": 156.546,
-   "reason": "TIME",
-   "pnlGross": -13.9
+   "exitTime": 1788514260,
+   "exit": 156.39700000000002,
+   "reason": "SL",
+   "pnlGross": 1.0
   },
   {
-   "signalTime": 1788516780,
-   "side": "BUY",
-   "entryTime": 1788516840,
-   "entry": 156.399,
-   "exitTime": 1788519540,
-   "exit": 156.326,
+   "signalTime": 1788514380,
+   "side": "SELL",
+   "entryTime": 1788514440,
+   "entry": 156.445,
+   "exitTime": 1788517140,
+   "exit": 156.381,
    "reason": "TIME",
-   "pnlGross": -7.3
+   "pnlGross": 6.4
+  },
+  {
+   "signalTime": 1788517500,
+   "side": "BUY",
+   "entryTime": 1788517560,
+   "entry": 156.315,
+   "exitTime": 1788520260,
+   "exit": 156.342,
+   "reason": "TIME",
+   "pnlGross": 2.7
   },
   {
    "signalTime": 1788520320,
@@ -568,20 +610,30 @@
    "side": "BUY",
    "entryTime": 1788768780,
    "entry": 154.588,
-   "exitTime": 1788769200,
-   "exit": 154.428,
+   "exitTime": 1788769020,
+   "exit": 154.59799999999998,
    "reason": "SL",
-   "pnlGross": -16.0
+   "pnlGross": 1.0
   },
   {
    "signalTime": 1788769620,
    "side": "BUY",
    "entryTime": 1788769680,
    "entry": 154.206,
-   "exitTime": 1788772380,
-   "exit": 154.446,
+   "exitTime": 1788769740,
+   "exit": 154.21599999999998,
+   "reason": "SL",
+   "pnlGross": 1.0
+  },
+  {
+   "signalTime": 1788769920,
+   "side": "BUY",
+   "entryTime": 1788769980,
+   "entry": 154.061,
+   "exitTime": 1788772680,
+   "exit": 154.432,
    "reason": "TIME",
-   "pnlGross": 24.0
+   "pnlGross": 37.1
   },
   {
    "signalTime": 1788774780,
@@ -598,10 +650,20 @@
    "side": "SELL",
    "entryTime": 1788777540,
    "entry": 154.734,
-   "exitTime": 1788780240,
-   "exit": 154.666,
+   "exitTime": 1788778980,
+   "exit": 154.72400000000002,
+   "reason": "SL",
+   "pnlGross": 1.0
+  },
+  {
+   "signalTime": 1788779520,
+   "side": "SELL",
+   "entryTime": 1788779580,
+   "entry": 154.756,
+   "exitTime": 1788782280,
+   "exit": 154.712,
    "reason": "TIME",
-   "pnlGross": 6.8
+   "pnlGross": 4.4
   },
   {
    "signalTime": 1788789240,
@@ -618,10 +680,10 @@
    "side": "BUY",
    "entryTime": 1788793140,
    "entry": 154.272,
-   "exitTime": 1788795840,
-   "exit": 154.322,
-   "reason": "TIME",
-   "pnlGross": 5.0
+   "exitTime": 1788794820,
+   "exit": 154.28199999999998,
+   "reason": "SL",
+   "pnlGross": 1.0
   },
   {
    "signalTime": 1788796260,
@@ -668,10 +730,10 @@
    "side": "SELL",
    "entryTime": 1788836400,
    "entry": 153.349,
-   "exitTime": 1788839100,
-   "exit": 153.179,
-   "reason": "TIME",
-   "pnlGross": 17.0
+   "exitTime": 1788837060,
+   "exit": 153.339,
+   "reason": "SL",
+   "pnlGross": 1.0
   },
   {
    "signalTime": 1788839220,
@@ -708,10 +770,20 @@
    "side": "SELL",
    "entryTime": 1788851580,
    "entry": 153.933,
-   "exitTime": 1788854280,
-   "exit": 153.824,
-   "reason": "TIME",
-   "pnlGross": 10.9
+   "exitTime": 1788852180,
+   "exit": 153.923,
+   "reason": "SL",
+   "pnlGross": 1.0
+  },
+  {
+   "signalTime": 1788853260,
+   "side": "SELL",
+   "entryTime": 1788853320,
+   "entry": 153.964,
+   "exitTime": 1788854580,
+   "exit": 153.954,
+   "reason": "SL",
+   "pnlGross": 1.0
   },
   {
    "signalTime": 1788857040,
@@ -739,19 +811,19 @@
    "entryTime": 1788865620,
    "entry": 154.352,
    "exitTime": 1788868320,
-   "exit": 154.372,
-   "reason": "TIME",
-   "pnlGross": -2.0
+   "exit": 154.342,
+   "reason": "SL",
+   "pnlGross": 1.0
   },
   {
    "signalTime": 1788872400,
    "side": "BUY",
    "entryTime": 1788872460,
    "entry": 153.783,
-   "exitTime": 1788875160,
-   "exit": 153.839,
-   "reason": "TIME",
-   "pnlGross": 5.6
+   "exitTime": 1788873960,
+   "exit": 153.79299999999998,
+   "reason": "SL",
+   "pnlGross": 1.0
   },
   {
    "signalTime": 1788876480,
@@ -808,10 +880,10 @@
    "side": "BUY",
    "entryTime": 1788919020,
    "entry": 153.574,
-   "exitTime": 1788921720,
-   "exit": 153.58,
-   "reason": "TIME",
-   "pnlGross": 0.6
+   "exitTime": 1788921360,
+   "exit": 153.584,
+   "reason": "SL",
+   "pnlGross": 1.0
   },
   {
    "signalTime": 1788921900,
@@ -868,10 +940,10 @@
    "side": "SELL",
    "entryTime": 1788936120,
    "entry": 153.332,
-   "exitTime": 1788938820,
-   "exit": 153.31,
-   "reason": "TIME",
-   "pnlGross": 2.2
+   "exitTime": 1788938520,
+   "exit": 153.322,
+   "reason": "SL",
+   "pnlGross": 1.0
   },
   {
    "signalTime": 1788941760,
@@ -928,30 +1000,30 @@
    "side": "BUY",
    "entryTime": 1788958980,
    "entry": 153.278,
-   "exitTime": 1788961680,
-   "exit": 153.248,
-   "reason": "TIME",
-   "pnlGross": -3.0
+   "exitTime": 1788961560,
+   "exit": 153.28799999999998,
+   "reason": "SL",
+   "pnlGross": 1.0
   },
   {
    "signalTime": 1788962580,
    "side": "BUY",
    "entryTime": 1788962640,
    "entry": 153.192,
-   "exitTime": 1788965340,
-   "exit": 153.261,
-   "reason": "TIME",
-   "pnlGross": 6.9
+   "exitTime": 1788964560,
+   "exit": 153.202,
+   "reason": "SL",
+   "pnlGross": 1.0
   },
   {
    "signalTime": 1788965520,
    "side": "SELL",
    "entryTime": 1788965580,
    "entry": 153.338,
-   "exitTime": 1788966240,
-   "exit": 153.498,
+   "exitTime": 1788966060,
+   "exit": 153.328,
    "reason": "SL",
-   "pnlGross": -16.0
+   "pnlGross": 1.0
   },
   {
    "signalTime": 1788966660,
@@ -968,30 +1040,30 @@
    "side": "SELL",
    "entryTime": 1788970620,
    "entry": 153.594,
-   "exitTime": 1788973320,
-   "exit": 153.539,
-   "reason": "TIME",
-   "pnlGross": 5.5
+   "exitTime": 1788973200,
+   "exit": 153.584,
+   "reason": "SL",
+   "pnlGross": 1.0
   },
   {
    "signalTime": 1788973980,
    "side": "BUY",
    "entryTime": 1788974040,
    "entry": 153.474,
-   "exitTime": 1788976740,
-   "exit": 153.468,
-   "reason": "TIME",
-   "pnlGross": -0.6
+   "exitTime": 1788975840,
+   "exit": 153.48399999999998,
+   "reason": "SL",
+   "pnlGross": 1.0
   },
   {
    "signalTime": 1789002540,
    "side": "BUY",
    "entryTime": 1789002600,
    "entry": 153.575,
-   "exitTime": 1789005300,
-   "exit": 153.538,
-   "reason": "TIME",
-   "pnlGross": -3.7
+   "exitTime": 1789005240,
+   "exit": 153.58499999999998,
+   "reason": "SL",
+   "pnlGross": 1.0
   },
   {
    "signalTime": 1789005660,
@@ -1258,30 +1330,30 @@
    "side": "BUY",
    "entryTime": 1789127100,
    "entry": 153.896,
-   "exitTime": 1789129800,
-   "exit": 154.411,
-   "reason": "TIME",
-   "pnlGross": 51.5
+   "exitTime": 1789129740,
+   "exit": 153.90599999999998,
+   "reason": "SL",
+   "pnlGross": 1.0
   },
   {
    "signalTime": 1789131600,
    "side": "BUY",
    "entryTime": 1789131660,
    "entry": 153.392,
-   "exitTime": 1789134360,
-   "exit": 153.414,
-   "reason": "TIME",
-   "pnlGross": 2.2
+   "exitTime": 1789133520,
+   "exit": 153.402,
+   "reason": "SL",
+   "pnlGross": 1.0
   },
   {
    "signalTime": 1789136700,
    "side": "SELL",
    "entryTime": 1789136760,
    "entry": 153.547,
-   "exitTime": 1789139460,
-   "exit": 153.602,
-   "reason": "TIME",
-   "pnlGross": -5.5
+   "exitTime": 1789139040,
+   "exit": 153.537,
+   "reason": "SL",
+   "pnlGross": 1.0
   },
   {
    "signalTime": 1789141260,
@@ -1328,10 +1400,10 @@
    "side": "BUY",
    "entryTime": 1789360740,
    "entry": 153.962,
-   "exitTime": 1789363440,
-   "exit": 154.004,
-   "reason": "TIME",
-   "pnlGross": 4.2
+   "exitTime": 1789361700,
+   "exit": 153.97199999999998,
+   "reason": "SL",
+   "pnlGross": 1.0
   },
   {
    "signalTime": 1789363980,
@@ -1398,10 +1470,10 @@
    "side": "SELL",
    "entryTime": 1789386780,
    "entry": 154.6,
-   "exitTime": 1789389420,
-   "exit": 154.76,
+   "exitTime": 1789388400,
+   "exit": 154.59,
    "reason": "SL",
-   "pnlGross": -16.0
+   "pnlGross": 1.0
   },
   {
    "signalTime": 1789393680,
@@ -1478,10 +1550,20 @@
    "side": "BUY",
    "entryTime": 1789458420,
    "entry": 154.775,
-   "exitTime": 1789461120,
-   "exit": 154.945,
-   "reason": "TIME",
-   "pnlGross": 17.0
+   "exitTime": 1789458900,
+   "exit": 154.785,
+   "reason": "SL",
+   "pnlGross": 1.0
+  },
+  {
+   "signalTime": 1789459440,
+   "side": "SELL",
+   "entryTime": 1789459500,
+   "entry": 154.998,
+   "exitTime": 1789459680,
+   "exit": 155.158,
+   "reason": "SL",
+   "pnlGross": -16.0
   },
   {
    "signalTime": 1789466040,
@@ -1518,10 +1600,10 @@
    "side": "SELL",
    "entryTime": 1789478580,
    "entry": 155.029,
-   "exitTime": 1789481280,
-   "exit": 154.978,
-   "reason": "TIME",
-   "pnlGross": 5.1
+   "exitTime": 1789480860,
+   "exit": 155.019,
+   "reason": "SL",
+   "pnlGross": 1.0
   },
   {
    "signalTime": 1789483620,
@@ -1708,10 +1790,20 @@
    "side": "SELL",
    "entryTime": 1789628580,
    "entry": 155.699,
-   "exitTime": 1789631280,
-   "exit": 155.662,
-   "reason": "TIME",
-   "pnlGross": 3.7
+   "exitTime": 1789630380,
+   "exit": 155.68900000000002,
+   "reason": "SL",
+   "pnlGross": 1.0
+  },
+  {
+   "signalTime": 1789630860,
+   "side": "SELL",
+   "entryTime": 1789630920,
+   "entry": 155.749,
+   "exitTime": 1789631700,
+   "exit": 155.739,
+   "reason": "SL",
+   "pnlGross": 1.0
   },
   {
    "signalTime": 1789632420,
@@ -1788,10 +1880,10 @@
    "side": "SELL",
    "entryTime": 1789695240,
    "entry": 156.311,
-   "exitTime": 1789697940,
-   "exit": 156.253,
-   "reason": "TIME",
-   "pnlGross": 5.8
+   "exitTime": 1789697400,
+   "exit": 156.30100000000002,
+   "reason": "SL",
+   "pnlGross": 1.0
   },
   {
    "signalTime": 1789698240,
@@ -1848,10 +1940,10 @@
    "side": "BUY",
    "entryTime": 1789712640,
    "entry": 157.069,
-   "exitTime": 1789713780,
-   "exit": 156.909,
+   "exitTime": 1789713720,
+   "exit": 157.07899999999998,
    "reason": "SL",
-   "pnlGross": -16.0
+   "pnlGross": 1.0
   },
   {
    "signalTime": 1789716180,
@@ -1868,30 +1960,40 @@
    "side": "SELL",
    "entryTime": 1789717440,
    "entry": 157.488,
-   "exitTime": 1789719060,
-   "exit": 157.648,
+   "exitTime": 1789717560,
+   "exit": 157.478,
+   "reason": "SL",
+   "pnlGross": 1.0
+  },
+  {
+   "signalTime": 1789718400,
+   "side": "SELL",
+   "entryTime": 1789718460,
+   "entry": 157.594,
+   "exitTime": 1789719360,
+   "exit": 157.754,
    "reason": "SL",
    "pnlGross": -16.0
   },
   {
-   "signalTime": 1789719360,
+   "signalTime": 1789719840,
    "side": "SELL",
-   "entryTime": 1789719420,
-   "entry": 157.762,
-   "exitTime": 1789722120,
-   "exit": 157.833,
+   "entryTime": 1789719900,
+   "entry": 157.792,
+   "exitTime": 1789722600,
+   "exit": 157.718,
    "reason": "TIME",
-   "pnlGross": -7.1
+   "pnlGross": 7.4
   },
   {
-   "signalTime": 1789722600,
+   "signalTime": 1789722960,
    "side": "BUY",
-   "entryTime": 1789722660,
-   "entry": 157.718,
-   "exitTime": 1789725360,
-   "exit": 157.973,
+   "entryTime": 1789723020,
+   "entry": 157.675,
+   "exitTime": 1789725720,
+   "exit": 157.902,
    "reason": "TIME",
-   "pnlGross": 25.5
+   "pnlGross": 22.7
   },
   {
    "signalTime": 1789728900,
@@ -1908,10 +2010,10 @@
    "side": "SELL",
    "entryTime": 1789732260,
    "entry": 157.878,
-   "exitTime": 1789734960,
-   "exit": 157.81,
-   "reason": "TIME",
-   "pnlGross": 6.8
+   "exitTime": 1789733280,
+   "exit": 157.868,
+   "reason": "SL",
+   "pnlGross": 1.0
   },
   {
    "signalTime": 1789736400,
@@ -1928,10 +2030,10 @@
    "side": "SELL",
    "entryTime": 1789739340,
    "entry": 157.844,
-   "exitTime": 1789742040,
-   "exit": 157.801,
-   "reason": "TIME",
-   "pnlGross": 4.3
+   "exitTime": 1789740780,
+   "exit": 157.834,
+   "reason": "SL",
+   "pnlGross": 1.0
   },
   {
    "signalTime": 1789742760,
@@ -1948,30 +2050,50 @@
    "side": "BUY",
    "entryTime": 1789743120,
    "entry": 157.141,
-   "exitTime": 1789744380,
-   "exit": 156.981,
+   "exitTime": 1789743300,
+   "exit": 157.15099999999998,
    "reason": "SL",
-   "pnlGross": -16.0
+   "pnlGross": 1.0
+  },
+  {
+   "signalTime": 1789744380,
+   "side": "BUY",
+   "entryTime": 1789744440,
+   "entry": 156.923,
+   "exitTime": 1789744680,
+   "exit": 156.933,
+   "reason": "SL",
+   "pnlGross": 1.0
   },
   {
    "signalTime": 1789745700,
    "side": "BUY",
    "entryTime": 1789745760,
    "entry": 156.823,
-   "exitTime": 1789748460,
-   "exit": 156.848,
-   "reason": "TIME",
-   "pnlGross": 2.5
+   "exitTime": 1789746180,
+   "exit": 156.833,
+   "reason": "SL",
+   "pnlGross": 1.0
   },
   {
    "signalTime": 1789748940,
    "side": "BUY",
    "entryTime": 1789749000,
    "entry": 156.702,
-   "exitTime": 1789751700,
-   "exit": 156.65,
+   "exitTime": 1789750980,
+   "exit": 156.712,
+   "reason": "SL",
+   "pnlGross": 1.0
+  },
+  {
+   "signalTime": 1789751400,
+   "side": "BUY",
+   "entryTime": 1789751460,
+   "entry": 156.683,
+   "exitTime": 1789754160,
+   "exit": 156.667,
    "reason": "TIME",
-   "pnlGross": -5.2
+   "pnlGross": -1.6
   },
   {
    "signalTime": 1789953840,
@@ -2168,10 +2290,10 @@
    "side": "SELL",
    "entryTime": 1790088180,
    "entry": 157.381,
-   "exitTime": 1790090880,
-   "exit": 157.382,
-   "reason": "TIME",
-   "pnlGross": -0.1
+   "exitTime": 1790090760,
+   "exit": 157.371,
+   "reason": "SL",
+   "pnlGross": 1.0
   },
   {
    "signalTime": 1790091060,
@@ -2258,10 +2380,20 @@
    "side": "BUY",
    "entryTime": 1790212560,
    "entry": 157.864,
+   "exitTime": 1790214300,
+   "exit": 157.874,
+   "reason": "SL",
+   "pnlGross": 1.0
+  },
+  {
+   "signalTime": 1790214480,
+   "side": "BUY",
+   "entryTime": 1790214540,
+   "entry": 157.837,
    "exitTime": 1790215260,
-   "exit": 157.842,
-   "reason": "TIME",
-   "pnlGross": -2.2
+   "exit": 157.84699999999998,
+   "reason": "SL",
+   "pnlGross": 1.0
   },
   {
    "signalTime": 1790224320,
@@ -2308,10 +2440,20 @@
    "side": "BUY",
    "entryTime": 1790235960,
    "entry": 158.13,
-   "exitTime": 1790238660,
-   "exit": 158.372,
-   "reason": "TIME",
-   "pnlGross": 24.2
+   "exitTime": 1790237160,
+   "exit": 158.14,
+   "reason": "SL",
+   "pnlGross": 1.0
+  },
+  {
+   "signalTime": 1790237580,
+   "side": "SELL",
+   "entryTime": 1790237640,
+   "entry": 158.282,
+   "exitTime": 1790239740,
+   "exit": 158.442,
+   "reason": "SL",
+   "pnlGross": -16.0
   },
   {
    "signalTime": 1790239800,
@@ -2428,10 +2570,10 @@
    "side": "BUY",
    "entryTime": 1790305560,
    "entry": 158.366,
-   "exitTime": 1790308260,
-   "exit": 158.368,
-   "reason": "TIME",
-   "pnlGross": 0.2
+   "exitTime": 1790308020,
+   "exit": 158.376,
+   "reason": "SL",
+   "pnlGross": 1.0
   },
   {
    "signalTime": 1790311080,
@@ -2458,10 +2600,10 @@
    "side": "SELL",
    "entryTime": 1790321580,
    "entry": 158.129,
-   "exitTime": 1790324280,
-   "exit": 158.168,
-   "reason": "TIME",
-   "pnlGross": -3.9
+   "exitTime": 1790323200,
+   "exit": 158.119,
+   "reason": "SL",
+   "pnlGross": 1.0
   },
   {
    "signalTime": 1790324400,
@@ -2479,39 +2621,39 @@
    "entryTime": 1790327520,
    "entry": 157.912,
    "exitTime": 1790327880,
-   "exit": 157.752,
+   "exit": 157.922,
    "reason": "SL",
-   "pnlGross": -16.0
+   "pnlGross": 1.0
   },
   {
    "signalTime": 1790329740,
    "side": "SELL",
    "entryTime": 1790329800,
    "entry": 158.054,
-   "exitTime": 1790332500,
-   "exit": 157.752,
-   "reason": "TIME",
-   "pnlGross": 30.2
-  },
-  {
-   "signalTime": 1790332980,
-   "side": "BUY",
-   "entryTime": 1790333040,
-   "entry": 157.74,
-   "exitTime": 1790334960,
-   "exit": 157.58,
+   "exitTime": 1790330340,
+   "exit": 158.044,
    "reason": "SL",
-   "pnlGross": -16.0
+   "pnlGross": 1.0
   },
   {
-   "signalTime": 1790337120,
+   "signalTime": 1790330940,
    "side": "BUY",
-   "entryTime": 1790337180,
-   "entry": 157.533,
-   "exitTime": 1790339880,
-   "exit": 157.739,
+   "entryTime": 1790331000,
+   "entry": 157.851,
+   "exitTime": 1790333700,
+   "exit": 157.812,
    "reason": "TIME",
-   "pnlGross": 20.6
+   "pnlGross": -3.9
+  },
+  {
+   "signalTime": 1790334360,
+   "side": "BUY",
+   "entryTime": 1790334420,
+   "entry": 157.663,
+   "exitTime": 1790337120,
+   "exit": 157.534,
+   "reason": "TIME",
+   "pnlGross": -12.9
   },
   {
    "signalTime": 1790341200,
@@ -2548,10 +2690,10 @@
    "side": "SELL",
    "entryTime": 1790346360,
    "entry": 157.391,
-   "exitTime": 1790349060,
-   "exit": 157.42,
-   "reason": "TIME",
-   "pnlGross": -2.9
+   "exitTime": 1790348820,
+   "exit": 157.381,
+   "reason": "SL",
+   "pnlGross": 1.0
   },
   {
    "signalTime": 1790351580,
@@ -2598,50 +2740,80 @@
    "side": "BUY",
    "entryTime": 1790573820,
    "entry": 157.676,
-   "exitTime": 1790576520,
-   "exit": 157.671,
-   "reason": "TIME",
-   "pnlGross": -0.5
+   "exitTime": 1790575620,
+   "exit": 157.68599999999998,
+   "reason": "SL",
+   "pnlGross": 1.0
   },
   {
-   "signalTime": 1790577060,
+   "signalTime": 1790575980,
    "side": "BUY",
-   "entryTime": 1790577120,
-   "entry": 157.556,
-   "exitTime": 1790578020,
-   "exit": 157.39600000000002,
+   "entryTime": 1790576040,
+   "entry": 157.589,
+   "exitTime": 1790577060,
+   "exit": 157.599,
+   "reason": "SL",
+   "pnlGross": 1.0
+  },
+  {
+   "signalTime": 1790577480,
+   "side": "BUY",
+   "entryTime": 1790577540,
+   "entry": 157.46,
+   "exitTime": 1790580240,
+   "exit": 157.53,
+   "reason": "TIME",
+   "pnlGross": 7.0
+  },
+  {
+   "signalTime": 1790581140,
+   "side": "BUY",
+   "entryTime": 1790581200,
+   "entry": 157.432,
+   "exitTime": 1790582100,
+   "exit": 157.44199999999998,
+   "reason": "SL",
+   "pnlGross": 1.0
+  },
+  {
+   "signalTime": 1790582400,
+   "side": "BUY",
+   "entryTime": 1790582460,
+   "entry": 157.051,
+   "exitTime": 1790582460,
+   "exit": 156.891,
    "reason": "SL",
    "pnlGross": -16.0
-  },
-  {
-   "signalTime": 1790579640,
-   "side": "SELL",
-   "entryTime": 1790579700,
-   "entry": 157.593,
-   "exitTime": 1790582400,
-   "exit": 157.05,
-   "reason": "TIME",
-   "pnlGross": 54.3
   },
   {
    "signalTime": 1790582700,
    "side": "BUY",
    "entryTime": 1790582760,
    "entry": 156.62,
-   "exitTime": 1790585460,
-   "exit": 156.907,
-   "reason": "TIME",
-   "pnlGross": 28.7
+   "exitTime": 1790583180,
+   "exit": 156.63,
+   "reason": "SL",
+   "pnlGross": 1.0
   },
   {
-   "signalTime": 1790585700,
-   "side": "SELL",
-   "entryTime": 1790585760,
-   "entry": 156.935,
-   "exitTime": 1790588460,
-   "exit": 157.023,
+   "signalTime": 1790583660,
+   "side": "BUY",
+   "entryTime": 1790583720,
+   "entry": 156.526,
+   "exitTime": 1790586420,
+   "exit": 156.893,
    "reason": "TIME",
-   "pnlGross": -8.8
+   "pnlGross": 36.7
+  },
+  {
+   "signalTime": 1790586720,
+   "side": "SELL",
+   "entryTime": 1790586780,
+   "entry": 156.961,
+   "exitTime": 1790589480,
+   "exit": 157.006,
+   "reason": "TIME",
+   "pnlGross": -4.5
   },
   {
    "signalTime": 1790590260,
@@ -2678,8 +2850,18 @@
    "side": "SELL",
    "entryTime": 1790604300,
    "entry": 157.225,
-   "exitTime": 1790606820,
-   "exit": 157.385,
+   "exitTime": 1790605260,
+   "exit": 157.215,
+   "reason": "SL",
+   "pnlGross": 1.0
+  },
+  {
+   "signalTime": 1790605560,
+   "side": "SELL",
+   "entryTime": 1790605620,
+   "entry": 157.237,
+   "exitTime": 1790606880,
+   "exit": 157.397,
    "reason": "SL",
    "pnlGross": -16.0
   },
@@ -2878,10 +3060,10 @@
    "side": "BUY",
    "entryTime": 1790696880,
    "entry": 157.468,
-   "exitTime": 1790699580,
-   "exit": 157.41,
-   "reason": "TIME",
-   "pnlGross": -5.8
+   "exitTime": 1790697780,
+   "exit": 157.47799999999998,
+   "reason": "SL",
+   "pnlGross": 1.0
   },
   {
    "signalTime": 1790731020,
@@ -2898,70 +3080,80 @@
    "side": "BUY",
    "entryTime": 1790732460,
    "entry": 156.695,
-   "exitTime": 1790734560,
-   "exit": 156.535,
+   "exitTime": 1790734020,
+   "exit": 156.70499999999998,
+   "reason": "SL",
+   "pnlGross": 1.0
+  },
+  {
+   "signalTime": 1790734320,
+   "side": "BUY",
+   "entryTime": 1790734380,
+   "entry": 156.594,
+   "exitTime": 1790734740,
+   "exit": 156.434,
    "reason": "SL",
    "pnlGross": -16.0
   },
   {
-   "signalTime": 1790734620,
+   "signalTime": 1790735220,
    "side": "BUY",
-   "entryTime": 1790734680,
-   "entry": 156.513,
-   "exitTime": 1790737380,
-   "exit": 156.722,
-   "reason": "TIME",
-   "pnlGross": 20.9
+   "entryTime": 1790735280,
+   "entry": 156.421,
+   "exitTime": 1790735940,
+   "exit": 156.43099999999998,
+   "reason": "SL",
+   "pnlGross": 1.0
   },
   {
-   "signalTime": 1790737440,
+   "signalTime": 1790736900,
    "side": "SELL",
-   "entryTime": 1790737500,
-   "entry": 156.745,
-   "exitTime": 1790740200,
-   "exit": 156.837,
+   "entryTime": 1790736960,
+   "entry": 156.647,
+   "exitTime": 1790739660,
+   "exit": 156.795,
    "reason": "TIME",
-   "pnlGross": -9.2
+   "pnlGross": -14.8
   },
   {
-   "signalTime": 1790740620,
+   "signalTime": 1790739960,
    "side": "SELL",
-   "entryTime": 1790740680,
-   "entry": 156.884,
-   "exitTime": 1790743020,
-   "exit": 157.04399999999998,
+   "entryTime": 1790740020,
+   "entry": 156.871,
+   "exitTime": 1790742720,
+   "exit": 156.973,
+   "reason": "TIME",
+   "pnlGross": -10.2
+  },
+  {
+   "signalTime": 1790742780,
+   "side": "SELL",
+   "entryTime": 1790742840,
+   "entry": 156.999,
+   "exitTime": 1790743740,
+   "exit": 157.159,
    "reason": "SL",
    "pnlGross": -16.0
   },
   {
-   "signalTime": 1790743080,
-   "side": "SELL",
-   "entryTime": 1790743140,
-   "entry": 157.119,
-   "exitTime": 1790745840,
-   "exit": 157.034,
-   "reason": "TIME",
-   "pnlGross": 8.5
-  },
-  {
-   "signalTime": 1790745960,
+   "signalTime": 1790745480,
    "side": "BUY",
-   "entryTime": 1790746020,
-   "entry": 157.004,
-   "exitTime": 1790748720,
-   "exit": 156.957,
-   "reason": "TIME",
-   "pnlGross": -4.7
+   "entryTime": 1790745540,
+   "entry": 157.045,
+   "exitTime": 1790747880,
+   "exit": 156.885,
+   "reason": "SL",
+   "pnlGross": -16.0
   },
   {
    "signalTime": 1790749140,
    "side": "BUY",
    "entryTime": 1790749200,
    "entry": 156.858,
-   "exitTime": 1790751900,
-   "exit": 156.839,
-   "reason": "TIME",
-   "pnlGross": -1.9
+   "exitTime": 1790751120,
+   "exit": 156.868,
+   "reason": "SL",
+   "pnlGross": 1.0
   },
   {
    "signalTime": 1790752140,
@@ -3008,10 +3200,10 @@
    "side": "SELL",
    "entryTime": 1790765400,
    "entry": 157.057,
-   "exitTime": 1790768100,
-   "exit": 157.034,
-   "reason": "TIME",
-   "pnlGross": 2.3
+   "exitTime": 1790767980,
+   "exit": 157.047,
+   "reason": "SL",
+   "pnlGross": 1.0
   },
   {
    "signalTime": 1790774400,

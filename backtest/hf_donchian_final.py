@@ -6,6 +6,7 @@ SPEC (lab shadow):
   signal : close beyond the prior N=40 bars' high/low -> fade (BUY below low, SELL above high)
   filter : ATR14(M1) >= 2.0 pips, cooldown 5 bars, skip UTC 00h and 12h, GMO principal hours (UTC 0-18)
   exit   : SL 16 / TP 60 / hold 45 bars (time exit at close), one position at a time
+           break-even lock: after +10p favourable (bar high/low), stop -> entry +1p (from the NEXT bar)
   cost   : GMO USDJPY 0.2p spread
 
 Run: python3 backtest/hf_donchian_final.py
@@ -22,7 +23,7 @@ sys.path.insert(0, str(Path(__file__).parent))
 import hf_engine as E  # noqa: E402
 
 PAIR = "USDJPY"
-SPEC = dict(N=40, atrMin=2.0, cool=5, excludeUtcHours=[0, 12], sl=16.0, tp=60.0, hold=45)
+SPEC = dict(N=40, atrMin=2.0, cool=5, excludeUtcHours=[0, 12], sl=16.0, tp=60.0, hold=45, beTrig=10.0, beLock=1.0)
 
 d = E.load_pair(PAIR)
 t, o, h, l, c = d["t"], d["o"], d["h"], d["l"], d["c"]
@@ -42,9 +43,11 @@ M0 = (2020 - 1970) * 12
 
 
 def run(extra):
-    return E.simulate(
-        o, h, l, c, t, allowed, idx, side, SPEC["sl"], SPEC["tp"], SPEC["hold"], pip, E.SPREAD[PAIR] + extra
+    pnl_, _e, xi_, _s, _r = E.simulate_be(
+        o, h, l, c, t, allowed, idx, side, SPEC["sl"], SPEC["tp"], SPEC["hold"], pip,
+        E.SPREAD[PAIR] + extra, SPEC["beTrig"], SPEC["beLock"], 0.0,
     )
+    return pnl_, xi_
 
 
 print("== cost sensitivity (monthly net, 2022-2026 / by year) ==")
@@ -96,6 +99,7 @@ for k in range(len(idx)):
     target = entry + sd * SPEC["tp"] * pip
     last = min(n_bars - 1, si + 1 + SPEC["hold"])
     out_px, exit_i, reason = float(c[last]), last, "TIME"
+    best = entry
     for j in range(si + 1, last + 1):
         if j > si + 1 and t[j] - t[j - 1] > 600:
             out_px, exit_i, reason = float(c[j - 1]), j - 1, "GAP"
@@ -107,6 +111,7 @@ for k in range(len(idx)):
             if h[j] >= target:
                 out_px, exit_i, reason = target, j, "TP"
                 break
+            best = max(best, h[j])
         else:
             if h[j] >= stop:
                 out_px, exit_i, reason = stop, j, "SL"
@@ -114,6 +119,10 @@ for k in range(len(idx)):
             if l[j] <= target:
                 out_px, exit_i, reason = target, j, "TP"
                 break
+            best = min(best, l[j])
+        if SPEC["beTrig"] > 0 and sd * (best - entry) / pip >= SPEC["beTrig"]:
+            lock = entry + sd * SPEC["beLock"] * pip
+            stop = max(stop, lock) if sd == 1 else min(stop, lock)
     busy = exit_i
     mt = int(mon[si + 1])
     if mt == (2026 - 1970) * 12 + 8:  # 2026-09

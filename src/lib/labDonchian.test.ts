@@ -111,6 +111,18 @@ describe('labDonchian', () => {
     expect(capped).toBeLessThan(uncapped)
   })
 
+  it('break-even lock turns a reversal into a small win instead of a full stop', () => {
+    const c = flat(120)
+    c[50] = bar(50, 150.0, 150.05, 150.0, 150.04) // SELL fade, entry 150.04 next bar
+    c[51] = bar(51, 150.04, 150.045, 149.9, 149.95) // best low 149.90 = +14p in favour -> arms
+    c[52] = bar(52, 149.95, 150.1, 149.94, 150.05) // rebounds above the lock, below the full stop
+    const noBe = runDonchian(c, { ...spec, beTrig: 0 }).trades.find((x) => x.signalTime === c[50]!.time)!
+    const be = runDonchian(c, spec).trades.find((x) => x.signalTime === c[50]!.time)!
+    expect(noBe.reason).not.toBe('SL')
+    expect(be.reason).toBe('SL')
+    expect(be.grossPips).toBeCloseTo(1, 6) // locked entry-1p (SELL: 150.03)
+  })
+
   it('status exposes distance to the channel edges', () => {
     const s = donchianStatus(flat(60), spec)
     expect(s.atrOk).toBe(true)

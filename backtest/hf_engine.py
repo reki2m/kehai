@@ -308,6 +308,208 @@ def simulate(
     return pnl[:cnt], exit_i[:cnt]
 
 
+@njit(cache=True)
+def simulate_full(
+    o: np.ndarray,
+    h: np.ndarray,
+    l: np.ndarray,
+    c: np.ndarray,
+    t: np.ndarray,
+    allowed: np.ndarray,
+    sig_idx: np.ndarray,
+    sig_side: np.ndarray,
+    sl: float,
+    tp: float,
+    hold: int,
+    pip: float,
+    spread: float,
+):
+    """Same as simulate() but also returns entry index, side and exit reason (0 SL,1 TP,2 TIME,3 GAP)."""
+    n = len(o)
+    m = len(sig_idx)
+    pnl = np.empty(m)
+    exit_i = np.empty(m, dtype=np.int64)
+    entry_i = np.empty(m, dtype=np.int64)
+    sides = np.empty(m, dtype=np.int8)
+    reason = np.empty(m, dtype=np.int8)
+    cnt = 0
+    busy = -1
+    for k in range(m):
+        si = sig_idx[k]
+        if si <= busy or si + 1 >= n:
+            continue
+        if not allowed[si]:
+            continue
+        side = sig_side[k]
+        entry = o[si + 1]
+        stop = entry - side * sl * pip
+        target = entry + side * tp * pip
+        out = c[si + 1]
+        ei = si + 1
+        last = min(n - 1, si + 1 + hold)
+        rs = 2
+        done = False
+        for j in range(si + 1, last + 1):
+            if j > si + 1 and t[j] - t[j - 1] > 600:
+                out = c[j - 1]
+                ei = j - 1
+                rs = 3
+                done = True
+                break
+            if side == 1:
+                if l[j] <= stop:
+                    out = stop
+                    ei = j
+                    rs = 0
+                    done = True
+                    break
+                if h[j] >= target:
+                    out = target
+                    ei = j
+                    rs = 1
+                    done = True
+                    break
+            else:
+                if h[j] >= stop:
+                    out = stop
+                    ei = j
+                    rs = 0
+                    done = True
+                    break
+                if l[j] <= target:
+                    out = target
+                    ei = j
+                    rs = 1
+                    done = True
+                    break
+        if not done:
+            out = c[last]
+            ei = last
+        pnl[cnt] = side * (out - entry) / pip - spread
+        exit_i[cnt] = ei
+        entry_i[cnt] = si + 1
+        sides[cnt] = side
+        reason[cnt] = rs
+        busy = ei
+        cnt += 1
+    return pnl[:cnt], entry_i[:cnt], exit_i[:cnt], sides[:cnt], reason[:cnt]
+
+
+@njit(cache=True)
+def simulate_be(
+    o: np.ndarray,
+    h: np.ndarray,
+    l: np.ndarray,
+    c: np.ndarray,
+    t: np.ndarray,
+    allowed: np.ndarray,
+    sig_idx: np.ndarray,
+    sig_side: np.ndarray,
+    sl: float,
+    tp: float,
+    hold: int,
+    pip: float,
+    spread: float,
+    be_trig: float,
+    be_lock: float,
+    trail_gap: float,
+):
+    """simulate_full + break-even lock (after be_trig favourable pips) and optional trailing
+    stop (trail_gap pips behind the best price once armed; 0 = off). Arming applies from the NEXT bar."""
+    n = len(o)
+    m = len(sig_idx)
+    pnl = np.empty(m)
+    exit_i = np.empty(m, dtype=np.int64)
+    entry_i = np.empty(m, dtype=np.int64)
+    sides = np.empty(m, dtype=np.int8)
+    reason = np.empty(m, dtype=np.int8)
+    cnt = 0
+    busy = -1
+    for k in range(m):
+        si = sig_idx[k]
+        if si <= busy or si + 1 >= n:
+            continue
+        if not allowed[si]:
+            continue
+        side = sig_side[k]
+        entry = o[si + 1]
+        stop = entry - side * sl * pip
+        target = entry + side * tp * pip
+        out = c[si + 1]
+        ei = si + 1
+        last = min(n - 1, si + 1 + hold)
+        rs = 2
+        done = False
+        armed = False
+        best = entry
+        for j in range(si + 1, last + 1):
+            if j > si + 1 and t[j] - t[j - 1] > 600:
+                out = c[j - 1]
+                ei = j - 1
+                rs = 3
+                done = True
+                break
+            if side == 1:
+                if l[j] <= stop:
+                    out = stop
+                    ei = j
+                    rs = 0
+                    done = True
+                    break
+                if h[j] >= target:
+                    out = target
+                    ei = j
+                    rs = 1
+                    done = True
+                    break
+                if h[j] > best:
+                    best = h[j]
+            else:
+                if h[j] >= stop:
+                    out = stop
+                    ei = j
+                    rs = 0
+                    done = True
+                    break
+                if l[j] <= target:
+                    out = target
+                    ei = j
+                    rs = 1
+                    done = True
+                    break
+                if l[j] < best:
+                    best = l[j]
+            fav = side * (best - entry) / pip
+            if be_trig > 0 and fav >= be_trig:
+                armed = True
+                lock = entry + side * be_lock * pip
+                if side == 1:
+                    if lock > stop:
+                        stop = lock
+                else:
+                    if lock < stop:
+                        stop = lock
+            if armed and trail_gap > 0:
+                tr = best - side * trail_gap * pip
+                if side == 1:
+                    if tr > stop:
+                        stop = tr
+                else:
+                    if tr < stop:
+                        stop = tr
+        if not done:
+            out = c[last]
+            ei = last
+        pnl[cnt] = side * (out - entry) / pip - spread
+        exit_i[cnt] = ei
+        entry_i[cnt] = si + 1
+        sides[cnt] = side
+        reason[cnt] = rs
+        busy = ei
+        cnt += 1
+    return pnl[:cnt], entry_i[:cnt], exit_i[:cnt], sides[:cnt], reason[:cnt]
+
+
 def monthly(pnl: np.ndarray, exit_i: np.ndarray, mon: np.ndarray, lo: int, hi: int):
     """Return per-month net array for months lo..hi inclusive."""
     nm = hi - lo + 1
