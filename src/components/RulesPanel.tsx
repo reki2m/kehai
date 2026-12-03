@@ -68,9 +68,9 @@ export function RulesPanel({ compact = false }: Props) {
         <li>
           <strong>操作</strong>
           <span>
-            自立トレーダーでエントリー／決済（途中可）／取消 · 銘柄切替は確認用 ·
-            連動GOは1本 · SL/TP/時間切れも自動記録 · 取消は成績に載せない
-          </span>
+            自立トレーダー欄に 待機→READY→GO→参加中 を点灯表示 ·
+            GOは自動記録（OFFなら手動エントリー）· 決済は途中可 · 取り消しは成績に載せない ·
+            連動GOは1本 · SL/TP/時間切れも自動記録 </span>
         </li>
         <li>
           <strong>ガード</strong>

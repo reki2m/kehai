@@ -8,11 +8,7 @@ import { ContextCharts } from './components/ContextCharts'
 import { SpeechMarquee } from './components/SpeechMarquee'
 import { HistPerformancePanel } from './components/HistPerformancePanel'
 import { FusionPanel } from './components/FusionPanel'
-import {
-  LEARN_JOINED_KEY,
-  LearnPanel,
-  type LearnSignalRow,
-} from './components/LearnPanel'
+import { LearnPanel } from './components/LearnPanel'
 import { DayReportPanel } from './components/DayReportPanel'
 import { DeskOpsPanel } from './components/DeskOpsPanel'
 import { DeskRatesPanel } from './components/DeskRatesPanel'
@@ -131,7 +127,6 @@ import {
   type DeskPickRow,
 } from './lib/deskCore'
 import { DeskPicksPanel } from './components/DeskPicksPanel'
-import { EntryPickSheet } from './components/EntryPickSheet'
 import {
   buildEntryPickModel,
   type EntryPickOption,
@@ -161,6 +156,7 @@ import {
   buildLearnExport,
   downloadLearnExport,
 } from './lib/learnExport'
+import { buildEntryBoard, signalKey } from './lib/entryBoard'
 import type { ShockCauseReport } from './lib/shockCause'
 import { ShockDetector } from './lib/shockDetect'
 import {
@@ -280,15 +276,18 @@ export default function App() {
       window.removeEventListener('focus', sync)
     }
   }, [])
-  const [entryPickerOpen, setEntryPickerOpen] = useState(false)
   const [entryPickBusy, setEntryPickBusy] = useState(false)
   /** Dismissed desk signal keys (pair:action) until the action changes. */
   const [dismissedSignals, setDismissedSignals] = useState<Set<string>>(
     () => new Set(),
   )
-  const [learnSignalMenuKey, setLearnSignalMenuKey] = useState<string | null>(
-    null,
-  )
+  const [autoRecord, setAutoRecord] = useState<boolean>(() => {
+    try {
+      return localStorage.getItem('kehai-auto-record') !== '0'
+    } catch {
+      return true
+    }
+  })
   const [briefSpeaking, setBriefSpeaking] = useState(false)
   const [shockReport, setShockReport] = useState<{
     dir: 'UP' | 'DOWN'
@@ -1398,71 +1397,6 @@ export default function App() {
     ],
   )
 
-  function handleEntryClick() {
-    if (!canMarkEntry) return
-    if (entryPickModel.options.length === 0) return
-    setEntryPickerOpen(true)
-  }
-
-  const learnSignals: LearnSignalRow[] = useMemo(() => {
-    const rows: LearnSignalRow[] = []
-    for (const row of deskPicks) {
-      const isGo = row.action === 'BUY' || row.action === 'SELL'
-      const isReady =
-        row.action === 'READY_BUY' || row.action === 'READY_SELL'
-      if (!isGo && !isReady) continue
-      if (row.error) continue
-      const key = `${row.pairId}:${row.action}`
-      if (dismissedSignals.has(key)) continue
-      // Hide GO that is already the open 参加中 trade.
-      if (
-        isGo &&
-        stats.open &&
-        stats.open.pairId === row.pairId &&
-        stats.open.side === row.action
-      ) {
-        continue
-      }
-      const side: 'BUY' | 'SELL' =
-        row.action === 'BUY' || row.action === 'READY_BUY' ? 'BUY' : 'SELL'
-      if (isGo) {
-        rows.push({
-          key,
-          pairId: row.pairId,
-          label: row.label,
-          side,
-          kind: 'GO',
-          pipsText: `+${row.tpPips}/−${row.slPips}p`,
-          pipsTone: row.tpPips,
-          grade: row.grade,
-          sessionLabel: row.sessionLabel,
-        })
-      } else {
-        const trail =
-          row.trailDistancePips != null && Number.isFinite(row.trailDistancePips)
-            ? row.trailDistancePips
-            : null
-        rows.push({
-          key,
-          pairId: row.pairId,
-          label: row.label,
-          side,
-          kind: 'READY',
-          pipsText:
-            trail != null ? `残り${trail.toFixed(1)}p` : 'READY',
-          pipsTone: trail != null ? -Math.abs(trail) : null,
-          grade: row.grade,
-          sessionLabel: row.sessionLabel,
-        })
-      }
-    }
-    rows.sort((a, b) => {
-      if (a.kind !== b.kind) return a.kind === 'GO' ? -1 : 1
-      return a.label.localeCompare(b.label, 'ja')
-    })
-    return rows
-  }, [deskPicks, dismissedSignals, stats.open])
-
   // Drop dismissals once the underlying action is gone / changed.
   useEffect(() => {
     if (dismissedSignals.size === 0) return
@@ -1477,6 +1411,9 @@ export default function App() {
         )
         .map((r) => `${r.pairId}:${r.action}`),
     )
+    if (raw.action === 'BUY' || raw.action === 'SELL') {
+      live.add(`${pairId}:${raw.action}`)
+    }
     let changed = false
     const next = new Set<string>()
     for (const k of dismissedSignals) {
@@ -1484,9 +1421,12 @@ export default function App() {
       else changed = true
     }
     if (changed) setDismissedSignals(next)
-  }, [deskPicks, dismissedSignals])
+  }, [deskPicks, dismissedSignals, raw.action, pairId])
 
-  function confirmEntryPick(opt: EntryPickOption) {
+  function confirmEntryPick(
+    opt: EntryPickOption,
+    how: { auto?: boolean; switchChart?: boolean } = {},
+  ) {
     if (!canMarkEntry || entryPickBusy) return
     setEntryPickBusy(true)
     try {
@@ -1499,10 +1439,12 @@ export default function App() {
               : bidNum
             : NaN
       if (!Number.isFinite(expected)) {
-        window.alert('建値が取れません。銘柄を表示してから再度選んでください')
+        if (!how.auto) {
+          window.alert('建値が取れません。しばらくしてから再度エントリーしてください')
+        }
         return
       }
-      if (opt.pairId !== pairId) setPairId(opt.pairId)
+      if (how.switchChart && opt.pairId !== pairId) setPairId(opt.pairId)
       setStats((s) => {
         const next = openTrade(s, {
           session: opt.session,
@@ -1521,7 +1463,7 @@ export default function App() {
             session: opt.session,
             expectedPrice: expected,
             fillPrice: parsePriceInput(actualEntryInput) ?? undefined,
-            source: 'manual',
+            source: how.auto ? 'auto' : 'manual',
             boardSource,
             boardSpreadPips: liveSpread ?? undefined,
             note:
@@ -1537,18 +1479,16 @@ export default function App() {
       setActualExitInput('')
       stickyOfferRef.current = null
       bumpSticky((n) => n + 1)
-      setEntryPickerOpen(false)
-      setLearnSignalMenuKey(null)
       setDismissedSignals((prev) => {
         const next = new Set(prev)
-        next.add(`${opt.pairId}:${opt.side}`)
+        next.add(signalKey(opt.pairId, opt.side))
         return next
       })
       setJournal(
         appendJournal({
           at: Date.now(),
           kind: 'note',
-          text: `エントリー · ${opt.label} ${opt.side} · SL${opt.slPips}/TP${opt.tpPips}`,
+          text: `${how.auto ? '自動記録' : 'エントリー'} · ${opt.label} ${opt.side} · SL${opt.slPips}/TP${opt.tpPips}`,
         }),
       )
     } finally {
@@ -1556,35 +1496,30 @@ export default function App() {
     }
   }
 
-  function handleLearnSelectSignal(key: string) {
-    const sig = learnSignals.find((s) => s.key === key)
-    if (!sig) return
-    setPairAutoVol(false)
-    if (sig.pairId !== pairId) setPairId(sig.pairId)
-    setLearnSignalMenuKey((cur) => (cur === key ? null : key))
+  function toggleAutoRecord() {
+    setAutoRecord((v) => {
+      const next = !v
+      try {
+        localStorage.setItem('kehai-auto-record', next ? '1' : '0')
+      } catch {
+        /* ignore */
+      }
+      return next
+    })
   }
 
-  function handleLearnSelectJoined() {
-    if (!stats.open) return
-    const id = stats.open.pairId as PairId
+  function selectBoardPair(id: PairId) {
     setPairAutoVol(false)
     if (id !== pairId) setPairId(id)
-    setLearnSignalMenuKey((cur) =>
-      cur === LEARN_JOINED_KEY ? null : LEARN_JOINED_KEY,
-    )
   }
 
-  function handleLearnEntry(key: string) {
-    if (key === LEARN_JOINED_KEY) return
-    const sig = learnSignals.find((s) => s.key === key)
-    if (!sig || sig.kind !== 'GO') return
-    const opt = entryPickModel.options.find(
-      (o) => o.pairId === sig.pairId && o.side === sig.side,
+  /** ボードに出ているGOを手動でエントリー記録（自動記録OFF／見送り解除後用）. */
+  function handleBoardEntry() {
+    const shown = entryPickModel.options.filter(
+      (o) => !dismissedSignals.has(signalKey(o.pairId, o.side)),
     )
-    if (!opt) {
-      window.alert('このGOの建値が取れません。しばらくしてから再度エントリーしてください')
-      return
-    }
+    const opt = shown.find((o) => o.recommended) ?? shown[0]
+    if (!opt) return
     if (!canMarkEntry) {
       window.alert(entryBlockReason || 'いまは新規エントリーできません')
       return
@@ -1649,7 +1584,6 @@ export default function App() {
     setOtherPnl('')
     setActualEntryInput('')
     setActualExitInput('')
-    setLearnSignalMenuKey(null)
     setJournal(
       appendJournal({
         at: Date.now(),
@@ -1659,27 +1593,16 @@ export default function App() {
     )
   }
 
-  function handleLearnExit(key: string) {
+  /** 決済（途中決済）: 含み±pipsで即記録。数値が取れないときだけ手入力. */
+  function handleBoardExit() {
     const o = stats.open
     if (!o) {
       window.alert('決済する建玉がありません')
       return
     }
-    if (key !== LEARN_JOINED_KEY) {
-      const sig = learnSignals.find((s) => s.key === key)
-      if (sig && (sig.pairId !== o.pairId || sig.side !== o.side)) {
-        const go = window.confirm(
-          `建玉は ${getPair(o.pairId as PairId).label} ${o.side} です。この建玉を決済しますか？`,
-        )
-        if (!go) return
-      }
-    }
     let pnl = openPips
     if (pnl == null || !Number.isFinite(pnl)) {
-      const raw = window.prompt(
-        '途中決済の損益ピプス（例: 3.5 / -2）',
-        '',
-      )
+      const raw = window.prompt('途中決済の損益ピプス（例: 3.5 / -2）', '')
       if (raw == null) return
       const n = Number(raw.trim())
       if (!Number.isFinite(n)) {
@@ -1687,33 +1610,16 @@ export default function App() {
         return
       }
       pnl = n
-    } else {
-      const ok = window.confirm(
-        `途中決済 ${pnl >= 0 ? '+' : ''}${pnl.toFixed(1)}p で記録しますか？\n（違う数値ならキャンセルして手入力）`,
-      )
-      if (!ok) {
-        const raw = window.prompt(
-          '途中決済の損益ピプス（例: 3.5 / -2）',
-          String(pnl),
-        )
-        if (raw == null) return
-        const n = Number(raw.trim())
-        if (!Number.isFinite(n)) {
-          window.alert('数値が読めません')
-          return
-        }
-        pnl = n
-      }
     }
     closeOpenAsOther(pnl, '途中決済')
   }
 
-  function handleLearnCancel(key: string) {
-    if (key === LEARN_JOINED_KEY) {
-      if (!stats.open) return
+  /** 取り消し: 建玉あり→成績に載せず破棄 / GO表示中→そのサインを見送り. */
+  function handleBoardCancel() {
+    if (stats.open) {
       if (
         !window.confirm(
-          '参加中の建玉表示を取り消しますか？（成績には載せません）',
+          '参加中の建玉を取り消しますか？（成績には載せません）',
         )
       ) {
         return
@@ -1722,7 +1628,6 @@ export default function App() {
       setOtherPnl('')
       setActualEntryInput('')
       setActualExitInput('')
-      setLearnSignalMenuKey(null)
       setJournal(
         appendJournal({
           at: Date.now(),
@@ -1732,12 +1637,14 @@ export default function App() {
       )
       return
     }
-    setDismissedSignals((prev) => {
-      const next = new Set(prev)
-      next.add(key)
-      return next
-    })
-    setLearnSignalMenuKey((cur) => (cur === key ? null : cur))
+    if (entryBoard.phase === 'GO' && entryBoard.pairId && entryBoard.side) {
+      const key = signalKey(entryBoard.pairId, entryBoard.side)
+      setDismissedSignals((prev) => {
+        const next = new Set(prev)
+        next.add(key)
+        return next
+      })
+    }
   }
 
   function discordExitForOpen(
@@ -1779,7 +1686,7 @@ export default function App() {
       actualEntryInput,
       actualExitInput,
       otherPnl,
-      pip: pair.pip,
+      pip: getPair(o.pairId as PairId).pip,
     })
     if (!resolved.ok) return
     if (resolved.slipInputNext != null) setSlipInput(resolved.slipInputNext)
@@ -1883,6 +1790,64 @@ export default function App() {
           beArmed: beArmedRef.current,
         })
       : null
+
+  const boardOpenLevels =
+    stats.open && openPairMeta
+      ? computeOpenLevels({
+          side: stats.open.side,
+          entry: stats.open.expectedEntry,
+          slPips: stats.open.slPips ?? brain.policy.slPips,
+          tpPips: stats.open.tpPips ?? brain.policy.tpPips,
+          pip: openPairMeta.pip,
+          beTriggerPips: beTrigger,
+          beLockPips: beLock,
+          openPips,
+          beArmed: beArmedRef.current,
+        })
+      : null
+
+  const entryBoard = buildEntryBoard({
+    deskRows: deskPicks,
+    activePairId: pairId,
+    open: stats.open
+      ? {
+          pairId: stats.open.pairId as PairId,
+          side: stats.open.side,
+          expectedEntry: stats.open.expectedEntry,
+          slPips: stats.open.slPips ?? brain.policy.slPips,
+          tpPips: stats.open.tpPips ?? brain.policy.tpPips,
+          openedAt: stats.open.openedAt,
+        }
+      : null,
+    openPips,
+    openLevels: boardOpenLevels,
+    maxHoldBars: brain.policy.maxHoldBars || SIMPLE.maxHoldBars,
+    entryOptions: entryPickModel.options,
+    dismissed: dismissedSignals,
+    blockReason: entryBlockReason,
+    canMarkEntry,
+    nowMs: freshClock,
+  })
+
+  // 自動記録: 推奨GOが出たら選択なしでエントリー記録（取り消しは自立トレーダー欄）。
+  useEffect(() => {
+    if (!autoRecord || !canMarkEntry || entryPickBusy || stats.open) return
+    const opt = entryPickModel.options.find(
+      (o) =>
+        o.recommended && !dismissedSignals.has(signalKey(o.pairId, o.side)),
+    )
+    if (!opt) return
+    if (opt.expectedEntry == null || !Number.isFinite(opt.expectedEntry)) return
+    confirmEntryPick(opt, { auto: true })
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [
+    autoRecord,
+    canMarkEntry,
+    entryPickBusy,
+    stats.open?.id,
+    entryPickModel,
+    dismissedSignals,
+  ])
 
   // Hard SL/TP (+ BE lock): never let floating PnL drift past risk.
   useEffect(() => {
@@ -2601,31 +2566,7 @@ export default function App() {
           </div>
 
           <div className="voice-controls" role="group" aria-label="ポジション">
-            {!inPosition ? (
-              <button
-                type="button"
-                className="voice-btn primary"
-                disabled={!canMarkEntry || entryPickModel.options.length === 0}
-                onClick={handleEntryClick}
-                title={
-                  dailyHalted
-                    ? `日次ロス上限 −${brain.policy.dailyLossCapPips}p · 本日${dayNet}p`
-                    : canMarkEntry && entryPickModel.options.length > 0
-                      ? entryPickModel.pace.hint
-                      : 'BUY/SELLサイン待ち'
-                }
-              >
-                {dailyHalted
-                  ? `日次停止 · ${dayNet}p`
-                  : `エントリーした${
-                      entryPickModel.options.length > 1
-                        ? ` · ${entryPickModel.options.length}銘柄`
-                        : entryPickModel.options[0]
-                          ? ` · ${entryPickModel.options[0].label}`
-                          : ''
-                    }`}
-              </button>
-            ) : (
+            {inPosition && (
               <>
                 <span
                   className={`voice-btn active open-pips ${
@@ -3017,18 +2958,13 @@ export default function App() {
                 atrPips={atrPipsLive}
                 journal={journal}
                 week={weekRoll}
-                signals={learnSignals}
-                joined={
-                  stats.open && openPairMeta
-                    ? {
-                        pairId: stats.open.pairId as PairId,
-                        label: openPairMeta.label,
-                        side: stats.open.side,
-                        pips: openPips,
-                      }
-                    : null
-                }
-                menuKey={learnSignalMenuKey}
+                board={entryBoard}
+                autoRecord={autoRecord}
+                onToggleAuto={toggleAutoRecord}
+                onSelectPair={selectBoardPair}
+                onEntry={handleBoardEntry}
+                onExit={handleBoardExit}
+                onCancel={handleBoardCancel}
                 onExportAll={() => {
                   downloadLearnExport(
                     buildLearnExport({ brain, journal, stats }),
@@ -3049,11 +2985,6 @@ export default function App() {
                     `書き出し (${data.exportedAt.slice(0, 10)}) を読み込みました`,
                   )
                 }}
-                onSelectSignal={handleLearnSelectSignal}
-                onSelectJoined={handleLearnSelectJoined}
-                onEntry={handleLearnEntry}
-                onExit={handleLearnExit}
-                onCancel={handleLearnCancel}
                 onAddNote={(text) => {
                   setJournal(
                     appendJournal({
@@ -3171,13 +3102,6 @@ export default function App() {
           </div>
         </aside>
       </main>
-      <EntryPickSheet
-        open={entryPickerOpen}
-        model={entryPickModel}
-        busy={entryPickBusy}
-        onClose={() => setEntryPickerOpen(false)}
-        onPick={confirmEntryPick}
-      />
     </div>
   )
 }

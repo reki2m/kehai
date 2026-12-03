@@ -9,7 +9,7 @@ export default defineConfig({
   base: process.env.GITHUB_PAGES === '1' ? '/kehai/' : '/',
   test: {
     environment: 'node',
-    include: ['src/**/*.test.ts'],
+    include: ['src/**/*.test.{ts,tsx}'],
   },
   server: {
     proxy: {

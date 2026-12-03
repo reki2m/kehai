@@ -66,6 +66,8 @@ export interface DeskPickRow {
   /** Distance to UT trail when READY (else null). */
   trailDistancePips: number | null
   grade: string
+  /** Leading-side gates still missing (WAIT/READY readout). */
+  missing?: string[]
   error?: string
 }
 
@@ -204,6 +206,12 @@ export async function rankDeskPicks(
           takeProfitPrice: sig.takeProfitPrice,
           trailDistancePips: sig.trailDistancePips,
           grade: sig.grade,
+          missing:
+            sig.progress.leading === 'BUY'
+              ? sig.progress.buy.missing
+              : sig.progress.leading === 'SELL'
+                ? sig.progress.sell.missing
+                : [],
         } satisfies DeskPickRow
       } catch (e) {
         return {

@@ -15,26 +15,12 @@ import {
   parseLearnExport,
   type LearnExport,
 } from '../lib/learnExport'
+import type { EntryBoardModel } from '../lib/entryBoard'
+import { EntryBoard } from './EntryBoard'
 
 function jstShort(ms: number): string {
   const p = toJstParts(Math.floor(ms / 1000))
   return `${p.m}/${p.day} ${p.h}:${p.min}`
-}
-
-export type LearnSignalKind = 'GO' | 'READY'
-
-export interface LearnSignalRow {
-  key: string
-  pairId: PairId
-  label: string
-  side: 'BUY' | 'SELL'
-  kind: LearnSignalKind
-  /** e.g. +24/−12p or 残り2.1p */
-  pipsText: string
-  /** Numeric hint for coloring (± live or trail). */
-  pipsTone: number | null
-  grade?: string
-  sessionLabel?: string | null
 }
 
 interface Props {
@@ -42,24 +28,14 @@ interface Props {
   atrPips: number
   journal?: JournalEntry[]
   week?: { thisWeek: WeekRollup; prevWeek: WeekRollup }
-  signals?: LearnSignalRow[]
-  /** Currently open / 参加中 trade summary. */
-  joined?: {
-    pairId: PairId
-    label: string
-    side: 'BUY' | 'SELL'
-    pips: number | null
-  } | null
-  /** Which row has the action menu open (`__joined__` or signal key). */
-  menuKey?: string | null
-  onSelectSignal?: (key: string) => void
-  onSelectJoined?: () => void
-  /** エントリー — record fill / join GO. */
-  onEntry?: (key: string) => void
-  /** 決済 — close incl. mid-exit; key may be `__joined__`. */
-  onExit?: (key: string) => void
-  /** 取り消し — dismiss signal or drop open without scoring. */
-  onCancel?: (key: string) => void
+  /** 現在のエントリーサイン（待機→READY→GO→参加中）. */
+  board?: EntryBoardModel | null
+  autoRecord?: boolean
+  onToggleAuto?: () => void
+  onSelectPair?: (id: PairId) => void
+  onEntry?: () => void
+  onExit?: () => void
+  onCancel?: () => void
   onReset?: () => void
   onClearJournal?: () => void
   onAddNote?: (text: string) => void
@@ -67,52 +43,6 @@ interface Props {
   onExportAll?: () => void
   /** 本体連携: 書き出しJSONを読み込んで状態を復元する. */
   onImportAll?: (data: LearnExport) => void
-}
-
-export const LEARN_JOINED_KEY = '__joined__'
-
-function ActionTriple({
-  rowKey,
-  canEntry,
-  canExit,
-  onEntry,
-  onExit,
-  onCancel,
-}: {
-  rowKey: string
-  canEntry: boolean
-  canExit: boolean
-  onEntry?: (key: string) => void
-  onExit?: (key: string) => void
-  onCancel?: (key: string) => void
-}) {
-  return (
-    <div className="learn-signal-actions" role="group" aria-label="エントリー・決済・取消">
-      <button
-        type="button"
-        className="learn-signal-join"
-        disabled={!canEntry}
-        onClick={() => onEntry?.(rowKey)}
-      >
-        エントリー
-      </button>
-      <button
-        type="button"
-        className="learn-signal-exit"
-        disabled={!canExit}
-        onClick={() => onExit?.(rowKey)}
-      >
-        決済
-      </button>
-      <button
-        type="button"
-        className="learn-signal-dismiss"
-        onClick={() => onCancel?.(rowKey)}
-      >
-        取り消し
-      </button>
-    </div>
-  )
 }
 
 const MODE_HINT: Record<TraderMode, string> = {
@@ -137,23 +67,16 @@ function fmtWeek(w: WeekRollup): string {
   return `${sign}${w.netPips}p · ${w.trades}本 · 勝率${w.winRate}% · ズレ${w.avgSlip}p`
 }
 
-function fmtLivePips(pips: number | null): string {
-  if (pips == null || !Number.isFinite(pips)) return '±—p'
-  const sign = pips > 0 ? '+' : pips < 0 ? '' : '±'
-  return `${sign}${pips.toFixed(1)}p`
-}
-
 /** Self-learning trader status — honest: edge-seeking, not guaranteed wins. */
 export function LearnPanel({
   brain,
   atrPips,
   journal = [],
   week,
-  signals = [],
-  joined = null,
-  menuKey = null,
-  onSelectSignal,
-  onSelectJoined,
+  board = null,
+  autoRecord = true,
+  onToggleAuto,
+  onSelectPair,
   onEntry,
   onExit,
   onCancel,
@@ -165,7 +88,6 @@ export function LearnPanel({
 }: Props) {
   const p = brain.policy
   const recent = [...journal].reverse().slice(0, 16)
-  const joinedOpen = menuKey === LEARN_JOINED_KEY
 
   return (
     <section className="learn-panel" aria-label="自立学習トレーダー">
@@ -173,101 +95,22 @@ export function LearnPanel({
         <h2>自立トレーダー</h2>
         <span className={`learn-mode mode-${p.mode}`}>{modeLabel(p.mode)}</span>
       </div>
+      {board && (
+        <EntryBoard
+          model={board}
+          autoRecord={autoRecord}
+          onToggleAuto={() => onToggleAuto?.()}
+          onSelectPair={(id) => onSelectPair?.(id)}
+          onEntry={() => onEntry?.()}
+          onExit={() => onExit?.()}
+          onCancel={() => onCancel?.()}
+        />
+      )}
+
       <p className="learn-lead">
         Peak シグナルは固定 · 学習は休場・日次上限・BE のリスク制御のみ（常勝ではない）
       </p>
       <p className="learn-lesson">{p.lesson}</p>
-
-      {(joined || signals.length > 0 || onSelectSignal) && (
-        <div className="learn-signals" aria-label="エントリーサイン">
-          <p className="learn-signals-head">
-            クリック → エントリー / 決済（途中可） / 取り消し
-          </p>
-          {joined && (
-            <div
-              className={`learn-joined${joinedOpen ? ' is-open' : ''}`}
-              aria-label="参加中"
-            >
-              <button
-                type="button"
-                className="learn-joined-btn"
-                onClick={() => onSelectJoined?.()}
-                aria-expanded={joinedOpen}
-              >
-                <span className="learn-joined-tag">参加中</span>
-                <strong>
-                  {joined.label} {joined.side}
-                </strong>
-                <span
-                  className={`learn-signal-pips ${
-                    joined.pips != null && joined.pips >= 0 ? 'up' : 'down'
-                  }`}
-                >
-                  {fmtLivePips(joined.pips)}
-                </span>
-              </button>
-              {joinedOpen && (
-                <ActionTriple
-                  rowKey={LEARN_JOINED_KEY}
-                  canEntry={false}
-                  canExit
-                  onEntry={onEntry}
-                  onExit={onExit}
-                  onCancel={onCancel}
-                />
-              )}
-            </div>
-          )}
-          {signals.length === 0 && !joined ? (
-            <p className="learn-signals-empty">GO/READY 待ち</p>
-          ) : (
-            <ul className="learn-signal-list">
-              {signals.map((s) => {
-                const open = menuKey === s.key
-                const tone =
-                  s.pipsTone != null && Number.isFinite(s.pipsTone)
-                    ? s.pipsTone >= 0
-                      ? 'up'
-                      : 'down'
-                    : ''
-                const sameOpen =
-                  joined != null &&
-                  joined.pairId === s.pairId &&
-                  joined.side === s.side
-                return (
-                  <li key={s.key} className={open ? 'is-open' : ''}>
-                    <button
-                      type="button"
-                      className={`learn-signal-row kind-${s.kind.toLowerCase()} side-${s.side.toLowerCase()}`}
-                      onClick={() => onSelectSignal?.(s.key)}
-                      aria-expanded={open}
-                    >
-                      <span className="learn-signal-kind">{s.kind}</span>
-                      <span className="learn-signal-pair">
-                        {s.label}{' '}
-                        <em className={s.side === 'BUY' ? 'buy' : 'sell'}>
-                          {s.side}
-                        </em>
-                      </span>
-                      <span className={`learn-signal-pips ${tone}`}>{s.pipsText}</span>
-                    </button>
-                    {open && (
-                      <ActionTriple
-                        rowKey={s.key}
-                        canEntry={s.kind === 'GO' && !sameOpen}
-                        canExit={!!joined}
-                        onEntry={onEntry}
-                        onExit={onExit}
-                        onCancel={onCancel}
-                      />
-                    )}
-                  </li>
-                )
-              })}
-            </ul>
-          )}
-        </div>
-      )}
 
       {week && (
         <ul className="learn-week" aria-label="週次レビュー">
