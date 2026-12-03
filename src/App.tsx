@@ -2534,7 +2534,10 @@ export default function App() {
     // Squawk posts every few seconds. Read them only when they are a release.
     const speakable = fresh.filter((h) => {
       const squawk =
-        h.source === 'X · FirstSquawk' || h.source === 'X · DeItaone'
+        h.source === 'X · FirstSquawk' ||
+        h.source === 'X · DeItaone' ||
+        h.source === 'X · LiveSquawk' ||
+        h.source === 'X · FJ'
       if (!squawk) return true
       return (h.importance ?? scoreHeadlineImportance(h.title)) >= 4
     })

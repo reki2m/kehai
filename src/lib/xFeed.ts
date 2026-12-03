@@ -18,8 +18,10 @@ export interface XAccount {
   /** Japanese rail label. */
   label: string
   kind: XAccountKind
-  /** How many of this account stay on the rail when everyone is posting. */
+  /** Latest non-release posts kept on the rail. */
   slots: number
+  /** Release posts kept even when newer chatter fills the timeline. */
+  printSlots: number
 }
 
 /**
@@ -33,6 +35,7 @@ export const X_ACCOUNTS: XAccount[] = [
     label: 'ロイター',
     kind: 'wire',
     slots: 4,
+    printSlots: 1,
   },
   {
     handle: 'BloombergJapan',
@@ -40,20 +43,47 @@ export const X_ACCOUNTS: XAccount[] = [
     label: 'ブルームバーグ',
     kind: 'wire',
     slots: 4,
+    printSlots: 1,
+  },
+  {
+    handle: 'nikkei',
+    path: 'id:169480493',
+    label: '日経',
+    kind: 'wire',
+    slots: 3,
+    printSlots: 1,
   },
   {
     handle: 'FirstSquawk',
     path: 'id:3295423333',
     label: 'FirstSquawk',
     kind: 'wire',
-    slots: 3,
+    slots: 1,
+    printSlots: 2,
   },
   {
     handle: 'DeItaone',
     path: 'id:2704294333',
     label: 'DeItaone',
     kind: 'wire',
-    slots: 3,
+    slots: 1,
+    printSlots: 2,
+  },
+  {
+    handle: 'LiveSquawk',
+    path: 'id:59393368',
+    label: 'LiveSquawk',
+    kind: 'print',
+    slots: 0,
+    printSlots: 2,
+  },
+  {
+    handle: 'financialjuice',
+    path: 'id:381696140',
+    label: 'FJ',
+    kind: 'print',
+    slots: 0,
+    printSlots: 2,
   },
   {
     handle: 'realDonaldTrump',
@@ -61,13 +91,15 @@ export const X_ACCOUNTS: XAccount[] = [
     label: 'トランプ',
     kind: 'vip',
     slots: 2,
+    printSlots: 0,
   },
   {
     handle: 'SecScottBessent',
     path: 'id:1889019333960998912',
     label: 'ベッセント',
     kind: 'vip',
-    slots: 2,
+    slots: 1,
+    printSlots: 0,
   },
 ]
 
@@ -128,22 +160,32 @@ export function xStatusesToHeadlines(
   return out
 }
 
+export function isReleaseHeadline(h: Headline): boolean {
+  if ((h.importance ?? 0) >= 5) return true
+  return INDICATOR_RE.test(`${h.summary ?? ''} ${h.title}`.normalize('NFKC'))
+}
+
 function mergeAccount(handle: string, fresh: Headline[]): void {
   const prev = cache.get(handle) ?? []
   const seen = new Set<string>()
-  const merged: Headline[] = []
+  const prints: Headline[] = []
+  const rest: Headline[] = []
   for (const h of [...fresh, ...prev].sort((a, b) => b.time - a.time)) {
     if (seen.has(h.id)) continue
     seen.add(h.id)
-    merged.push(h)
+    if (isReleaseHeadline(h)) {
+      if (prints.length < 8) prints.push(h)
+    } else if (rest.length < 8) {
+      rest.push(h)
+    }
   }
-  cache.set(handle, merged.slice(0, 8))
+  cache.set(handle, [...prints, ...rest])
 }
 
 async function pullPath(account: XAccount, path: string): Promise<'ok' | 'miss' | 'fail'> {
   const since = sinceSec.get(account.handle)
   const url = new URL(`${FX_API}/${path}/statuses`)
-  url.searchParams.set('count', '12')
+  url.searchParams.set('count', account.kind === 'vip' ? '8' : '20')
   if (since) url.searchParams.set('since', String(since))
   let res: Response
   try {
@@ -216,23 +258,21 @@ export function mergeDeskHeadlines(
     const rows = xPosts
       .filter((h) => h.source === `X · ${account.label}`)
       .sort((a, b) => b.time - a.time)
-    for (const h of rows.slice(0, account.slots)) push(h)
+    const prints = rows.filter((h) => isReleaseHeadline(h))
+    const chatter = rows.filter((h) => !isReleaseHeadline(h))
+    for (const h of prints.slice(0, account.printSlots)) push(h)
+    for (const h of chatter.slice(0, account.slots)) push(h)
   }
-
-  const prints = xPosts
-    .filter((h) => (h.importance ?? 0) >= 5)
-    .sort((a, b) => b.time - a.time)
-  for (const h of prints.slice(0, 4)) push(h)
 
   for (const h of [...rss].sort((a, b) => b.time - a.time)) {
     if (out.length >= 18) break
     push(h)
   }
 
-  return out
-    .sort(
-      (a, b) =>
-        b.time - a.time || (b.importance ?? 0) - (a.importance ?? 0),
-    )
-    .slice(0, 18)
+  const byTime = (a: Headline, b: Headline) =>
+    b.time - a.time || (b.importance ?? 0) - (a.importance ?? 0)
+  const pinned = out.filter((h) => isReleaseHeadline(h)).sort(byTime).slice(0, 5)
+  const pinnedIds = new Set(pinned.map((h) => h.id))
+  const rest = out.filter((h) => !pinnedIds.has(h.id)).sort(byTime)
+  return [...pinned, ...rest].slice(0, 18)
 }

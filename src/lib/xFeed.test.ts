@@ -15,13 +15,15 @@ const trump: XAccount = {
   label: 'トランプ',
   kind: 'vip',
   slots: 2,
+  printSlots: 0,
 }
 const juice: XAccount = {
   handle: 'financialjuice',
   path: 'financialjuice',
   label: 'FJ',
   kind: 'print',
-  slots: 2,
+  slots: 0,
+  printSlots: 2,
 }
 
 describe('xStatusesToHeadlines', () => {
@@ -104,7 +106,8 @@ describe('mergeDeskHeadlines', () => {
       path: 'id:1',
       label: 'FirstSquawk',
       kind: 'wire',
-      slots: 3,
+      slots: 1,
+      printSlots: 2,
     }
     const wires: XAccount = {
       handle: 'ReutersJapan',
@@ -112,6 +115,7 @@ describe('mergeDeskHeadlines', () => {
       label: 'ロイター',
       kind: 'wire',
       slots: 4,
+      printSlots: 1,
     }
     const fast = xStatusesToHeadlines(
       squawk,
@@ -132,6 +136,34 @@ describe('mergeDeskHeadlines', () => {
     expect(merged.some((h) => h.id === 'x-r1')).toBe(true)
     expect(merged.filter((h) => h.source === 'X · FirstSquawk').length).toBeLessThanOrEqual(3)
     expect(scoreHeadlineImportance(jp[0]!.title)).toBe(5)
+  })
+
+  it('keeps an older squawk print above newer chatter', () => {
+    const fast = xStatusesToHeadlines(
+      {
+        handle: 'FirstSquawk',
+        path: 'id:1',
+        label: 'FirstSquawk',
+        kind: 'wire',
+        slots: 1,
+        printSlots: 2,
+      },
+      [
+        ...Array.from({ length: 6 }, (_, i) => ({
+          id: `c${i}`,
+          text: `HUANG COMMENT ${i}`,
+          created_timestamp: 3_000 + i,
+        })),
+        {
+          id: 'print',
+          text: 'US CPI YoY ACTUAL 3.1% VS 2.9% EXPECTED',
+          created_timestamp: 1_000,
+        },
+      ],
+    )
+    const merged = mergeDeskHeadlines(fast, [])
+    expect(merged.some((h) => h.id === 'x-print')).toBe(true)
+    expect(merged[0]?.id).toBe('x-print')
   })
 })
 

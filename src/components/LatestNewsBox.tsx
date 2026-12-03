@@ -5,6 +5,7 @@ import {
   type Headline,
   type Importance,
 } from '../lib/newsFeed'
+import { isReleaseHeadline } from '../lib/xFeed'
 
 interface Props {
   headlines: Headline[]
@@ -64,10 +65,13 @@ export function LatestNewsBox({ headlines, loading, error, nowMs }: Props) {
   const [openId, setOpenId] = useState<string | null>(null)
   const items = useMemo(() => {
     const cutoff = (nowMs ?? Date.now()) / 1000 - 36 * 3600
-    return [...headlines]
-      .filter((h) => h.time >= cutoff)
-      .sort((a, b) => b.time - a.time || impOf(b) - impOf(a))
-      .slice(0, 18)
+    const fresh = headlines.filter((h) => h.time >= cutoff)
+    const byTime = (a: Headline, b: Headline) =>
+      b.time - a.time || impOf(b) - impOf(a)
+    const pinned = fresh.filter((h) => isReleaseHeadline(h)).sort(byTime).slice(0, 5)
+    const pinnedIds = new Set(pinned.map((h) => h.id))
+    const rest = fresh.filter((h) => !pinnedIds.has(h.id)).sort(byTime)
+    return [...pinned, ...rest].slice(0, 18)
   }, [headlines, nowMs])
 
   return (
@@ -75,7 +79,7 @@ export function LatestNewsBox({ headlines, loading, error, nowMs }: Props) {
       <div className="latest-news-head">
         <h2>最新ニュース</h2>
         <p className="latest-news-lead">
-          Xは5秒 · ロイター / ブルームバーグ / スクワーク · 結果は指標へ
+          結果を上に固定 · 日経/ロイター/BB · スクワークは数字だけ優先
         </p>
       </div>
 

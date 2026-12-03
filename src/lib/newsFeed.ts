@@ -80,7 +80,8 @@ const HEADLINE_MID_RE =
 
 /** X rail prefixes. Wires stay quiet unless the post is a release or FX shock. */
 const X_VIP_RE = /^(トランプ|ベッセント)\s*·/
-const X_WIRE_RE = /^(ロイター|ブルームバーグ|FirstSquawk|DeItaone)\s*·/
+const X_WIRE_RE =
+  /^(ロイター|ブルームバーグ|日経|FirstSquawk|DeItaone|LiveSquawk|FJ)\s*·/
 const X_MARKET_RE =
   /関税|ドル円|利下げ|利上げ|制裁|戦争|FRB|Fed\b|日銀|為替|tariff|yen\b|yield|sanction|ceasefire|recession/i
 const X_STAT_RE =

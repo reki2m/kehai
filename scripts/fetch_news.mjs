@@ -180,13 +180,18 @@ try {
 }
 
 const X_ACCOUNTS = [
-  { handle: 'ReutersJapan', path: 'id:119603478', label: 'ロイター', slots: 4 },
-  { handle: 'BloombergJapan', path: 'id:145455082', label: 'ブルームバーグ', slots: 4 },
-  { handle: 'FirstSquawk', path: 'id:3295423333', label: 'FirstSquawk', slots: 3 },
-  { handle: 'DeItaone', path: 'id:2704294333', label: 'DeItaone', slots: 3 },
-  { handle: 'realDonaldTrump', path: 'id:25073877', label: 'トランプ', slots: 2 },
-  { handle: 'SecScottBessent', path: 'id:1889019333960998912', label: 'ベッセント', slots: 2 },
+  { handle: 'ReutersJapan', path: 'id:119603478', label: 'ロイター', slots: 4, printSlots: 1 },
+  { handle: 'BloombergJapan', path: 'id:145455082', label: 'ブルームバーグ', slots: 4, printSlots: 1 },
+  { handle: 'nikkei', path: 'id:169480493', label: '日経', slots: 3, printSlots: 1 },
+  { handle: 'FirstSquawk', path: 'id:3295423333', label: 'FirstSquawk', slots: 1, printSlots: 2 },
+  { handle: 'DeItaone', path: 'id:2704294333', label: 'DeItaone', slots: 1, printSlots: 2 },
+  { handle: 'LiveSquawk', path: 'id:59393368', label: 'LiveSquawk', slots: 0, printSlots: 2 },
+  { handle: 'financialjuice', path: 'id:381696140', label: 'FJ', slots: 0, printSlots: 2 },
+  { handle: 'realDonaldTrump', path: 'id:25073877', label: 'トランプ', slots: 2, printSlots: 0 },
+  { handle: 'SecScottBessent', path: 'id:1889019333960998912', label: 'ベッセント', slots: 1, printSlots: 0 },
 ]
+const PRINT_RE =
+  /\b(CPI|PPI|PCE|NFP|non-?farm|payrolls?|unemployment rate|jobless claims|initial claims|continuing claims|GDP|retail sales|ISM|PMI|durable goods|housing starts|building permits|ADP|consumer price|producer price|personal income|personal spending|trade balance|manufactured goods|JOLTS|average hourly|core inflation|natural gas)\b|雇用統計|失業率|求人|消費者物価|生産者物価|小売売上|住宅着工|耐久財|新規失業|天然ガス|ACTUAL\b|実績/i
 
 let xposts = []
 await Promise.all(
@@ -195,7 +200,7 @@ await Promise.all(
     for (const path of paths) {
       try {
         const res = await fetch(
-          `https://api.fxtwitter.com/2/profile/${path}/statuses?count=12`,
+          `https://api.fxtwitter.com/2/profile/${path}/statuses?count=20`,
           { headers: { 'User-Agent': 'Mozilla/5.0 KEHAI-news' } },
         )
         if (!res.ok) {
@@ -235,7 +240,9 @@ for (const account of X_ACCOUNTS) {
   const rows = xposts
     .filter((h) => h.source === `X · ${account.label}`)
     .sort((a, b) => b.time - a.time)
-  for (const h of rows.slice(0, account.slots)) {
+  const prints = rows.filter((h) => PRINT_RE.test(`${h.summary ?? ''} ${h.title}`))
+  const chatter = rows.filter((h) => !PRINT_RE.test(`${h.summary ?? ''} ${h.title}`))
+  for (const h of [...prints.slice(0, account.printSlots), ...chatter.slice(0, account.slots)]) {
     if (seenX.has(h.id)) continue
     seenX.add(h.id)
     picked.push(h)
