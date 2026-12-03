@@ -1,0 +1,174 @@
+import { afterEach, describe, expect, it, vi } from 'vitest'
+import { scoreHeadlineImportance } from './newsFeed'
+import {
+  fetchXHeadlines,
+  INDICATOR_RE,
+  mergeDeskHeadlines,
+  resetXFeedCache,
+  xStatusesToHeadlines,
+  type XAccount,
+} from './xFeed'
+
+const trump: XAccount = {
+  handle: 'realDonaldTrump',
+  path: 'id:25073877',
+  label: 'トランプ',
+  kind: 'vip',
+  slots: 2,
+}
+const juice: XAccount = {
+  handle: 'financialjuice',
+  path: 'financialjuice',
+  label: 'FJ',
+  kind: 'print',
+  slots: 2,
+}
+
+describe('xStatusesToHeadlines', () => {
+  it('keeps every Trump post and scores market language as critical', () => {
+    const [vote, tariff] = xStatusesToHeadlines(trump, [
+      {
+        id: '1',
+        text: 'GET OUT AND VOTE for these Great Patriots!',
+        created_timestamp: 1_700_000_000,
+        url: 'https://x.com/realDonaldTrump/status/1',
+      },
+      {
+        id: '2',
+        text: 'We will put a huge tariff on China. The dollar will be strong.',
+        created_timestamp: 1_700_000_100,
+      },
+    ])
+    expect(vote?.title.startsWith('トランプ · GET OUT')).toBe(true)
+    expect(vote?.source).toBe('X · トランプ')
+    expect(scoreHeadlineImportance(vote!.title)).toBe(4)
+    expect(scoreHeadlineImportance(tariff!.title)).toBe(5)
+  })
+
+  it('drops squawk chatter and keeps indicator prints', () => {
+    const rows = xStatusesToHeadlines(juice, [
+      {
+        id: 'n',
+        text: 'Nvidia CEO Huang: Megaspeed did not want us looking.',
+        created_timestamp: 1_700_000_200,
+      },
+      {
+        id: 'c',
+        text: 'US CPI (YoY) ACTUAL 3.1% VS 2.9% EXPECTED',
+        created_timestamp: 1_700_000_300,
+      },
+    ])
+    expect(rows.map((h) => h.id)).toEqual(['x-c'])
+    expect(scoreHeadlineImportance(rows[0]!.title)).toBe(5)
+    expect(INDICATOR_RE.test('South Dakota unemployment rate in October')).toBe(
+      true,
+    )
+  })
+
+  it('labels reposts', () => {
+    const [row] = xStatusesToHeadlines(trump, [
+      {
+        id: 'r',
+        text: 'Energy dominance bill is on my desk.',
+        created_timestamp: 10,
+        reposted_by: { screen_name: 'realDonaldTrump' },
+      },
+    ])
+    expect(row?.title).toContain('転送 ')
+  })
+})
+
+describe('mergeDeskHeadlines', () => {
+  it('puts a fresh X post ahead of older RSS and drops duplicate ids', () => {
+    const x = xStatusesToHeadlines(trump, [
+      { id: '9', text: 'Hello from X', created_timestamp: 500 },
+    ])
+    const rss = [
+      {
+        id: 'rss-1',
+        time: 100,
+        title: 'Reuters · ドル小動き',
+        kind: 'headline' as const,
+        source: 'Reuters',
+      },
+      { ...x[0]!, time: 400 },
+    ]
+    const merged = mergeDeskHeadlines(x, rss)
+    expect(merged[0]?.id).toBe('x-9')
+    expect(merged.filter((h) => h.id === 'x-9')).toHaveLength(1)
+  })
+
+  it('keeps Reuters Japan when squawk posts are newer', () => {
+    const squawk: XAccount = {
+      handle: 'FirstSquawk',
+      path: 'id:1',
+      label: 'FirstSquawk',
+      kind: 'wire',
+      slots: 3,
+    }
+    const wires: XAccount = {
+      handle: 'ReutersJapan',
+      path: 'id:2',
+      label: 'ロイター',
+      kind: 'wire',
+      slots: 4,
+    }
+    const fast = xStatusesToHeadlines(
+      squawk,
+      Array.from({ length: 8 }, (_, i) => ({
+        id: `s${i}`,
+        text: `HUANG COMMENT ${i}`,
+        created_timestamp: 2_000 + i,
+      })),
+    )
+    const jp = xStatusesToHeadlines(wires, [
+      {
+        id: 'r1',
+        text: '米11月ISM非製造指数、55.8に上昇',
+        created_timestamp: 1_000,
+      },
+    ])
+    const merged = mergeDeskHeadlines([...fast, ...jp], [])
+    expect(merged.some((h) => h.id === 'x-r1')).toBe(true)
+    expect(merged.filter((h) => h.source === 'X · FirstSquawk').length).toBeLessThanOrEqual(3)
+    expect(scoreHeadlineImportance(jp[0]!.title)).toBe(5)
+  })
+})
+
+describe('fetchXHeadlines', () => {
+  afterEach(() => {
+    resetXFeedCache()
+    vi.unstubAllGlobals()
+  })
+
+  it('keeps the last good page when the next poll is unchanged', async () => {
+    const payload = {
+      results: [
+        {
+          id: '42',
+          text: 'Treasury yields are moving.',
+          created_timestamp: 1_800_000_000,
+          url: 'https://x.com/SecScottBessent/status/42',
+        },
+      ],
+    }
+    const fetchMock = vi.fn(async (input: RequestInfo | URL) => {
+      const url = String(input)
+      if (!url.includes('1889019333960998912') && !url.includes('25073877')) {
+        return new Response(JSON.stringify({ results: [] }), { status: 200 })
+      }
+      if (url.includes('since=')) {
+        return new Response(null, { status: 204 })
+      }
+      return new Response(JSON.stringify(payload), { status: 200 })
+    })
+    vi.stubGlobal('fetch', fetchMock)
+    const first = await fetchXHeadlines()
+    expect(first.some((h) => h.id === 'x-42')).toBe(true)
+    const second = await fetchXHeadlines()
+    expect(second.some((h) => h.id === 'x-42')).toBe(true)
+    expect(fetchMock.mock.calls.some((c) => String(c[0]).includes('since='))).toBe(
+      true,
+    )
+  })
+})

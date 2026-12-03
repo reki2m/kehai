@@ -88,6 +88,8 @@ import {
   type CalendarEvent,
   type Headline,
 } from './lib/newsFeed'
+import { fetchXHeadlines, mergeDeskHeadlines } from './lib/xFeed'
+import { applyStatPrints } from './lib/xPrints'
 import {
   getPair,
   TIMEFRAMES,
@@ -665,13 +667,20 @@ export default function App() {
     let cancelled = false
     async function boostFetch() {
       try {
-        const [cal, head] = await Promise.all([
+        const [cal, head, xposts] = await Promise.all([
           fetchCalendarEvents().catch(() => null),
           fetchHeadlines().catch(() => null),
+          fetchXHeadlines().catch(() => null),
         ])
         if (cancelled) return
         if (cal) setEvents(cal)
-        if (head) setHeadlines(head)
+        if (head || xposts) {
+          setHeadlines((prev) => {
+            const rss = head ?? prev.filter((h) => !h.source?.startsWith('X'))
+            const x = xposts ?? prev.filter((h) => h.source?.startsWith('X'))
+            return mergeDeskHeadlines(x, rss)
+          })
+        }
       } catch {
         /* keep last good */
       }
@@ -833,7 +842,7 @@ export default function App() {
       try {
         const cal = await fetchCalendarEvents()
         if (cancelled) return
-        setEvents(cal)
+        setEvents(applyStatPrints(cal, headlinesRef.current))
       } catch (e) {
         if (cancelled) return
         setNewsError(e instanceof Error ? e.message : 'ニュース取得失敗')
@@ -841,23 +850,35 @@ export default function App() {
         if (!cancelled && initial) setNewsLoading(false)
       }
     }
+    const rssRef: { current: Headline[] } = { current: [] }
+    const xRef: { current: Headline[] } = { current: [] }
+    let headInflight = false
     async function loadHeadlines() {
+      if (headInflight) return
+      headInflight = true
       try {
-        const head = await fetchHeadlines()
+        const [rss, xposts] = await Promise.all([
+          fetchHeadlines().catch(() => null),
+          fetchXHeadlines().catch(() => null),
+        ])
         if (cancelled) return
-        setHeadlines(head)
-        setNewsError(null)
-      } catch (e) {
-        if (cancelled) return
-        // Keep last headlines; surface error only when empty.
-        setNewsError((prev) =>
-          prev ?? (e instanceof Error ? e.message : 'ヘッドライン取得失敗'),
-        )
+        if (rss) rssRef.current = rss
+        if (xposts) xRef.current = xposts
+        const merged = mergeDeskHeadlines(xRef.current, rssRef.current)
+        if (merged.length) {
+          headlinesRef.current = merged
+          setHeadlines(merged)
+          setNewsError(null)
+          return
+        }
+        setNewsError((prev) => prev ?? 'ヘッドライン取得失敗')
+      } finally {
+        headInflight = false
       }
     }
     void loadCalendar(true)
     void loadHeadlines()
-    // Latest news rail: refresh every 5s.
+    // RSS plus X (トランプ・ベッセント・指標結果): every 5s.
     const headId = window.setInterval(() => void loadHeadlines(), 5_000)
     // Calendar actuals / speeches: poll ~45s (CI live-data is ~1m).
     const calId = window.setInterval(() => void loadCalendar(false), 45_000)
@@ -867,6 +888,18 @@ export default function App() {
       window.clearInterval(calId)
     }
   }, [])
+
+  // Xの指標結果を、ヘッドライン更新のたびに本日の指標へ書き戻す。
+  useEffect(() => {
+    if (!headlines.length) return
+    setEvents((prev) => {
+      const next = applyStatPrints(prev, headlines)
+      const same =
+        next.length === prev.length &&
+        next.every((e, i) => e.actual === prev[i]?.actual)
+      return same ? prev : next
+    })
+  }, [headlines])
 
   const [brain, setBrain] = useState<BrainState>(() => loadBrain())
   const [journal, setJournal] = useState<JournalEntry[]>(() => loadJournal())
@@ -2498,15 +2531,19 @@ export default function App() {
           b.time - a.time,
       )
 
-    // Cap per refresh so a burst doesn't bury rate/alerts.
-    for (const h of fresh.slice(0, 3)) {
-      spokenHeadlines.current.add(h.id)
+    // Squawk posts every few seconds. Read them only when they are a release.
+    const speakable = fresh.filter((h) => {
+      const squawk =
+        h.source === 'X · FirstSquawk' || h.source === 'X · DeItaone'
+      if (!squawk) return true
+      return (h.importance ?? scoreHeadlineImportance(h.title)) >= 4
+    })
+    for (const h of speakable.slice(0, 3)) {
       announceHeadline(h.title, {
         importance: h.importance ?? scoreHeadlineImportance(h.title),
       })
     }
-    // Mark the rest seen so we don't dump a backlog later.
-    for (const h of fresh.slice(3)) spokenHeadlines.current.add(h.id)
+    for (const h of fresh) spokenHeadlines.current.add(h.id)
   }, [headlines, voiceOn, newsVoice])
 
   return (

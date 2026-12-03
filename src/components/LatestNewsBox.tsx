@@ -74,7 +74,9 @@ export function LatestNewsBox({ headlines, loading, error, nowMs }: Props) {
     <aside className="latest-news-box" aria-label="最新ニュース">
       <div className="latest-news-head">
         <h2>最新ニュース</h2>
-        <p className="latest-news-lead">厳しめ重要度 · クリックで要約</p>
+        <p className="latest-news-lead">
+          Xは5秒 · ロイター / ブルームバーグ / スクワーク · 結果は指標へ
+        </p>
       </div>
 
       {loading && <p className="latest-news-status">読み込み中…</p>}
@@ -88,7 +90,9 @@ export function LatestNewsBox({ headlines, loading, error, nowMs }: Props) {
           return (
             <li
               key={h.id}
-              className={`latest-news-item ${impClass(n)}${open ? ' is-open' : ''}`}
+              className={`latest-news-item ${impClass(n)}${open ? ' is-open' : ''}${
+                h.source?.startsWith('X') ? ' is-x' : ''
+              }`}
             >
               <button
                 type="button"

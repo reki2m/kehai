@@ -2049,6 +2049,10 @@
   border-left-color: rgba(148, 185, 198, 0.28);
 }
 
+.latest-news-item.is-x {
+  background: rgba(28, 48, 62, 0.55);
+}
+
 .latest-news-row {
   display: flex;
   flex-direction: column;

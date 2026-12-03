@@ -1,0 +1,238 @@
+import {
+  scoreHeadlineImportance,
+  type Headline,
+} from './newsFeed'
+
+/** Public FxEmbed timeline. CORS * so the desk can poll from the browser. */
+const FX_API = 'https://api.fxtwitter.com/2/profile'
+
+export type XAccountKind = 'vip' | 'wire' | 'print'
+
+export interface XAccount {
+  handle: string
+  /**
+   * FxEmbed path. Numeric ids are required for accounts whose screen name
+   * intermittently 404s (FirstSquawk, BloombergJapan).
+   */
+  path: string
+  /** Japanese rail label. */
+  label: string
+  kind: XAccountKind
+  /** How many of this account stay on the rail when everyone is posting. */
+  slots: number
+}
+
+/**
+ * Headline wires the desk asked for, plus the two officials polled every 5s.
+ * Slots keep a fast squawk from burying the Japanese wires.
+ */
+export const X_ACCOUNTS: XAccount[] = [
+  {
+    handle: 'ReutersJapan',
+    path: 'id:119603478',
+    label: 'ロイター',
+    kind: 'wire',
+    slots: 4,
+  },
+  {
+    handle: 'BloombergJapan',
+    path: 'id:145455082',
+    label: 'ブルームバーグ',
+    kind: 'wire',
+    slots: 4,
+  },
+  {
+    handle: 'FirstSquawk',
+    path: 'id:3295423333',
+    label: 'FirstSquawk',
+    kind: 'wire',
+    slots: 3,
+  },
+  {
+    handle: 'DeItaone',
+    path: 'id:2704294333',
+    label: 'DeItaone',
+    kind: 'wire',
+    slots: 3,
+  },
+  {
+    handle: 'realDonaldTrump',
+    path: 'id:25073877',
+    label: 'トランプ',
+    kind: 'vip',
+    slots: 2,
+  },
+  {
+    handle: 'SecScottBessent',
+    path: 'id:1889019333960998912',
+    label: 'ベッセント',
+    kind: 'vip',
+    slots: 2,
+  },
+]
+
+/** Release language. Used for print-only accounts and for stat coloring. */
+export const INDICATOR_RE =
+  /\b(CPI|PPI|PCE|NFP|non-?farm|payrolls?|unemployment rate|jobless claims|initial claims|continuing claims|GDP|retail sales|ISM|PMI|durable goods|housing starts|building permits|ADP|consumer price|producer price|personal income|personal spending|trade balance|manufactured goods|JOLTS|average hourly|core inflation|natural gas)\b|雇用統計|失業率|求人|消費者物価|生産者物価|小売売上|住宅着工|耐久財|新規失業|天然ガス|ACTUAL\b|実績/i
+
+export interface XStatus {
+  id?: string
+  text?: string
+  raw_text?: string
+  url?: string
+  created_timestamp?: number
+  reposted_by?: { screen_name?: string } | null
+}
+
+const cache = new Map<string, Headline[]>()
+const sinceSec = new Map<string, number>()
+
+export function resetXFeedCache(): void {
+  cache.clear()
+  sinceSec.clear()
+}
+
+function oneLine(text: string): string {
+  return text.replace(/\s+/g, ' ').trim()
+}
+
+export function xTitle(account: XAccount, text: string, repost: boolean): string {
+  const body = oneLine(text).slice(0, 180)
+  const relay = repost ? '転送 ' : ''
+  return `${account.label} · ${relay}${body}`
+}
+
+/** Wires and VIP keep every post. Print accounts keep releases only. */
+export function xStatusesToHeadlines(
+  account: XAccount,
+  posts: XStatus[],
+): Headline[] {
+  const out: Headline[] = []
+  for (const post of posts) {
+    const text = oneLine(post.text || post.raw_text || '')
+    if (!text || !post.id) continue
+    if (account.kind === 'print' && !INDICATOR_RE.test(text)) continue
+    const title = xTitle(account, text, Boolean(post.reposted_by))
+    const time = Number(post.created_timestamp)
+    out.push({
+      id: `x-${post.id}`,
+      time: Number.isFinite(time) ? time : Math.floor(Date.now() / 1000),
+      title,
+      link: post.url || `https://x.com/${account.handle}/status/${post.id}`,
+      kind: 'headline',
+      source: `X · ${account.label}`,
+      summary: text,
+      importance: scoreHeadlineImportance(title),
+    })
+  }
+  return out
+}
+
+function mergeAccount(handle: string, fresh: Headline[]): void {
+  const prev = cache.get(handle) ?? []
+  const seen = new Set<string>()
+  const merged: Headline[] = []
+  for (const h of [...fresh, ...prev].sort((a, b) => b.time - a.time)) {
+    if (seen.has(h.id)) continue
+    seen.add(h.id)
+    merged.push(h)
+  }
+  cache.set(handle, merged.slice(0, 8))
+}
+
+async function pullPath(account: XAccount, path: string): Promise<'ok' | 'miss' | 'fail'> {
+  const since = sinceSec.get(account.handle)
+  const url = new URL(`${FX_API}/${path}/statuses`)
+  url.searchParams.set('count', '12')
+  if (since) url.searchParams.set('since', String(since))
+  let res: Response
+  try {
+    res = await fetch(url, { signal: AbortSignal.timeout(8_000) })
+  } catch {
+    return 'fail'
+  }
+  if (res.status === 204) return 'ok'
+  if (!res.ok) return 'miss'
+  let data: { results?: XStatus[] }
+  try {
+    data = (await res.json()) as { results?: XStatus[] }
+  } catch {
+    return 'fail'
+  }
+  const posts = Array.isArray(data.results) ? data.results : []
+  mergeAccount(account.handle, xStatusesToHeadlines(account, posts))
+  let maxT = since ?? 0
+  for (const post of posts) {
+    const t = Number(post.created_timestamp)
+    if (Number.isFinite(t) && t > maxT) maxT = t
+  }
+  if (maxT > 0) sinceSec.set(account.handle, maxT)
+  return 'ok'
+}
+
+async function pullAccount(account: XAccount): Promise<void> {
+  const first = await pullPath(account, account.path)
+  if (first === 'ok') return
+  if (account.path !== account.handle) {
+    await pullPath(account, account.handle)
+  }
+}
+
+/** Latest watched posts. A failed account keeps its previous page. */
+export async function fetchXHeadlines(): Promise<Headline[]> {
+  await Promise.all(X_ACCOUNTS.map((account) => pullAccount(account)))
+  return [...cache.values()]
+    .flat()
+    .sort(
+      (a, b) =>
+        b.time - a.time || (b.importance ?? 0) - (a.importance ?? 0),
+    )
+}
+
+function dedupeKey(h: Headline): string {
+  return h.id.startsWith('x-')
+    ? h.id
+    : h.title.replace(/^Reuters · /, '').trim().toLowerCase()
+}
+
+/**
+ * Keep a fixed number of posts per account so FirstSquawk cannot fill the rail.
+ * Indicator-colored posts can still take a leftover slot.
+ */
+export function mergeDeskHeadlines(
+  xPosts: Headline[],
+  rss: Headline[],
+): Headline[] {
+  const seen = new Set<string>()
+  const out: Headline[] = []
+  const push = (h: Headline) => {
+    const key = dedupeKey(h)
+    if (seen.has(key)) return
+    seen.add(key)
+    out.push(h)
+  }
+
+  for (const account of X_ACCOUNTS) {
+    const rows = xPosts
+      .filter((h) => h.source === `X · ${account.label}`)
+      .sort((a, b) => b.time - a.time)
+    for (const h of rows.slice(0, account.slots)) push(h)
+  }
+
+  const prints = xPosts
+    .filter((h) => (h.importance ?? 0) >= 5)
+    .sort((a, b) => b.time - a.time)
+  for (const h of prints.slice(0, 4)) push(h)
+
+  for (const h of [...rss].sort((a, b) => b.time - a.time)) {
+    if (out.length >= 18) break
+    push(h)
+  }
+
+  return out
+    .sort(
+      (a, b) =>
+        b.time - a.time || (b.importance ?? 0) - (a.importance ?? 0),
+    )
+    .slice(0, 18)
+}

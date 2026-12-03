@@ -179,7 +179,79 @@ try {
   console.error('investing fail', e.message || e)
 }
 
-const headlines = mergeHeadlines([vip, reuters, investing])
+const X_ACCOUNTS = [
+  { handle: 'ReutersJapan', path: 'id:119603478', label: 'ロイター', slots: 4 },
+  { handle: 'BloombergJapan', path: 'id:145455082', label: 'ブルームバーグ', slots: 4 },
+  { handle: 'FirstSquawk', path: 'id:3295423333', label: 'FirstSquawk', slots: 3 },
+  { handle: 'DeItaone', path: 'id:2704294333', label: 'DeItaone', slots: 3 },
+  { handle: 'realDonaldTrump', path: 'id:25073877', label: 'トランプ', slots: 2 },
+  { handle: 'SecScottBessent', path: 'id:1889019333960998912', label: 'ベッセント', slots: 2 },
+]
+
+let xposts = []
+await Promise.all(
+  X_ACCOUNTS.map(async (account) => {
+    const paths = [account.path, account.handle]
+    for (const path of paths) {
+      try {
+        const res = await fetch(
+          `https://api.fxtwitter.com/2/profile/${path}/statuses?count=12`,
+          { headers: { 'User-Agent': 'Mozilla/5.0 KEHAI-news' } },
+        )
+        if (!res.ok) {
+          console.error('x', account.handle, path, res.status)
+          continue
+        }
+        const data = await res.json()
+        for (const post of data.results ?? []) {
+          const text = String(post.text || post.raw_text || '')
+            .replace(/\s+/g, ' ')
+            .trim()
+          if (!text || !post.id) continue
+          const relay = post.reposted_by ? '転送 ' : ''
+          const title = `${account.label} · ${relay}${text.slice(0, 180)}`
+          const time = Number(post.created_timestamp)
+          xposts.push({
+            id: `x-${post.id}`,
+            time: Number.isFinite(time) ? time : fetchedAt,
+            title,
+            link: post.url || `https://x.com/${account.handle}/status/${post.id}`,
+            kind: 'headline',
+            source: `X · ${account.label}`,
+            summary: text,
+          })
+        }
+        break
+      } catch (e) {
+        console.error('x fail', account.handle, e.message || e)
+      }
+    }
+  }),
+)
+
+const picked = []
+const seenX = new Set()
+for (const account of X_ACCOUNTS) {
+  const rows = xposts
+    .filter((h) => h.source === `X · ${account.label}`)
+    .sort((a, b) => b.time - a.time)
+  for (const h of rows.slice(0, account.slots)) {
+    if (seenX.has(h.id)) continue
+    seenX.add(h.id)
+    picked.push(h)
+  }
+}
+
+const rssHeads = mergeHeadlines([vip, reuters, investing])
+const seenTitles = new Set(
+  picked.map((h) => h.title.replace(/^Reuters · /, '').trim().toLowerCase()),
+)
+const headlines = [
+  ...picked,
+  ...rssHeads.filter(
+    (h) => !seenTitles.has(h.title.replace(/^Reuters · /, '').trim().toLowerCase()),
+  ),
+].slice(0, 28)
 
 writeFileSync(
   join(OUT, 'calendar.json'),
@@ -195,5 +267,6 @@ console.log('news ok', {
   reuters: reuters.length,
   vip: vip.length,
   investing: investing.length,
+  x: picked.length,
   fetchedAt,
 })
