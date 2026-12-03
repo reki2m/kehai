@@ -5883,3 +5883,33 @@
 .lab-health.lvl-stop span {
   color: #f0a8a8;
 }
+
+.lab-cost {
+  width: 100%;
+  margin-top: 0.4rem;
+  border-collapse: collapse;
+  font-size: 0.68rem;
+}
+
+.lab-cost th,
+.lab-cost td {
+  padding: 0.15rem 0.25rem;
+  text-align: right;
+  border-bottom: 1px solid var(--line);
+  font-family: var(--font-mono);
+}
+
+.lab-cost th:first-child {
+  text-align: left;
+  font-family: inherit;
+  font-weight: 500;
+  color: var(--muted);
+}
+
+.lab-cost td.up {
+  color: #5eead4;
+}
+
+.lab-cost td.down {
+  color: #f0a8a8;
+}

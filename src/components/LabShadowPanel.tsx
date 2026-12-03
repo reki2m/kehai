@@ -2,6 +2,7 @@ import { LAB_DONCHIAN_SPEC, type DonchianRun } from '../lib/labDonchian'
 import {
   dailySeries,
   jstKeyFromSec,
+  netAtCost,
   rollupWindows,
   strategyHealth,
   type LedgerTrade,
@@ -194,6 +195,36 @@ export function LabShadowPanel({ trades, live, snapshotAgeSec, error, nowMs }: P
         <Stat label="本月" r={w.month} />
         <Stat label="通算" r={w.all} />
       </dl>
+
+      <table className="lab-cost" aria-label="業者コスト別の影の成績">
+        <thead>
+          <tr>
+            <th>1回のコスト</th>
+            <th>本日</th>
+            <th>本月</th>
+            <th>通算</th>
+          </tr>
+        </thead>
+        <tbody>
+          {[
+            { label: '0.2p（GMOクリック・手動のみ）', extra: 0 },
+            { label: '0.5p（OANDA MT5 東京）', extra: 0.3 },
+            { label: '1.1p（GMOコインAPI概算）', extra: 0.9 },
+          ].map((row) => (
+            <tr key={row.label}>
+              <th>{row.label}</th>
+              {[w.today, w.month, w.all].map((r, i) => {
+                const v = netAtCost(r, row.extra)
+                return (
+                  <td key={i} className={v > 0 ? 'up' : v < 0 ? 'down' : ''}>
+                    {signed(v)}p
+                  </td>
+                )
+              })}
+            </tr>
+          ))}
+        </tbody>
+      </table>
 
       <div className="lab-spark" aria-label="直近7日の日別ネット">
         {series.map((d) => (

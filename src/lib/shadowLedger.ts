@@ -72,6 +72,11 @@ function finish(r: PerfRollup): PerfRollup {
   }
 }
 
+/** Re-price a rollup at a higher per-trade cost (shadow trades are booked at GMO 0.2p). */
+export function netAtCost(r: PerfRollup, extraPipsPerTrade: number): number {
+  return Math.round((r.netPips - extraPipsPerTrade * r.n) * 10) / 10
+}
+
 /** Roll closed trades up by exit time (JST). */
 export function rollupWindows(
   trades: readonly LedgerTrade[],

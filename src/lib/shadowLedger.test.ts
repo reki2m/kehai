@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import {
   dailySeries,
+  netAtCost,
   strategyHealth,
   trailingNet,
   emptySigLedger,
@@ -134,5 +135,12 @@ describe('strategy health (advisory)', () => {
     expect(strategyHealth(ok, NOW).level).toBe('ok')
     expect(strategyHealth([mk('c', 2, -160)], NOW).level).toBe('warn')
     expect(strategyHealth([mk('d', 2, -140), mk('e', 3, -120)], NOW).level).toBe('stop')
+  })
+})
+
+describe('netAtCost', () => {
+  it('subtracts the extra cost per trade', () => {
+    expect(netAtCost({ n: 10, wins: 6, netPips: 12, winRate: 60 }, 0.3)).toBe(9)
+    expect(netAtCost({ n: 0, wins: 0, netPips: 0, winRate: 0 }, 0.3)).toBe(0)
   })
 })
