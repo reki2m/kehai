@@ -9,14 +9,14 @@ function post(partial: Partial<Headline> & Pick<Headline, 'id' | 'title' | 'sour
 describe('officialBandItems', () => {
   const now = 1_700_000_000_000
 
-  it('puts a post from the last two minutes on the band as 新着', () => {
+  it('puts a post from the last five seconds on the band as 新着', () => {
     const items = officialBandItems(
       [
         post({
           id: 'x-1',
           source: 'X · トランプ',
           title: 'トランプ · Tariffs start Friday.',
-          time: now / 1000 - 30,
+          time: now / 1000 - 3,
         }),
         post({
           id: 'x-2',
@@ -29,6 +29,21 @@ describe('officialBandItems', () => {
     )
     expect(items[0]?.text.startsWith('新着 トランプ｜Tariffs')).toBe(true)
     expect(items.some((item) => item.text.includes('ロイター'))).toBe(false)
+  })
+
+  it('keeps a post that is already past five seconds, without the 新着 mark', () => {
+    const items = officialBandItems(
+      [
+        post({
+          id: 'x-aged',
+          source: 'X · ベッセント',
+          title: 'ベッセント · Yields moved.',
+          time: now / 1000 - 30,
+        }),
+      ],
+      now,
+    )
+    expect(items[0]?.text.startsWith('ベッセント｜Yields')).toBe(true)
   })
 
   it('drops official posts older than the band window', () => {

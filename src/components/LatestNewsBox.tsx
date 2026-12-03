@@ -73,7 +73,7 @@ export function LatestNewsBox({ headlines, loading, error, nowMs }: Props) {
       <div className="latest-news-head">
         <h2>最新ニュース</h2>
         <p className="latest-news-lead">
-          トランプ/ベッセントを最新ニュースに · 結果はその次
+          要人は1秒 · スクワーク4本は5秒
         </p>
       </div>
 

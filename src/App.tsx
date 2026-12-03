@@ -88,7 +88,12 @@ import {
   type CalendarEvent,
   type Headline,
 } from './lib/newsFeed'
-import { fetchXHeadlines, mergeDeskHeadlines } from './lib/xFeed'
+import {
+  fetchOfficialXHeadlines,
+  fetchSquawkXHeadlines,
+  fetchXHeadlines,
+  mergeDeskHeadlines,
+} from './lib/xFeed'
 import { applyStatPrints } from './lib/xPrints'
 import {
   getPair,
@@ -876,15 +881,55 @@ export default function App() {
         headInflight = false
       }
     }
+    let officialInflight = false
+    async function loadOfficial() {
+      if (officialInflight) return
+      officialInflight = true
+      try {
+        const xposts = await fetchOfficialXHeadlines().catch(() => null)
+        if (cancelled || !xposts) return
+        xRef.current = xposts
+        const merged = mergeDeskHeadlines(xRef.current, rssRef.current)
+        if (!merged.length) return
+        headlinesRef.current = merged
+        setHeadlines(merged)
+      } finally {
+        officialInflight = false
+      }
+    }
+    let squawkInflight = false
+    async function loadSquawk() {
+      if (squawkInflight) return
+      squawkInflight = true
+      try {
+        const xposts = await fetchSquawkXHeadlines().catch(() => null)
+        if (cancelled || !xposts) return
+        xRef.current = xposts
+        const merged = mergeDeskHeadlines(xRef.current, rssRef.current)
+        if (!merged.length) return
+        headlinesRef.current = merged
+        setHeadlines(merged)
+      } finally {
+        squawkInflight = false
+      }
+    }
     void loadCalendar(true)
     void loadHeadlines()
-    // RSS plus X (トランプ・ベッセント・指標結果): every 5s.
+    void loadOfficial()
+    void loadSquawk()
+    // Reuters / Bloomberg / Nikkei plus RSS: every 5s.
     const headId = window.setInterval(() => void loadHeadlines(), 5_000)
+    // Trump / Bessent: every 1s, so a new post is on the band inside 5s.
+    const officialId = window.setInterval(() => void loadOfficial(), 1_000)
+    // Squawk wires, on their own timer so a slow RSS fetch cannot hold them.
+    const squawkId = window.setInterval(() => void loadSquawk(), 5_000)
     // Calendar actuals / speeches: poll ~45s (CI live-data is ~1m).
     const calId = window.setInterval(() => void loadCalendar(false), 45_000)
     return () => {
       cancelled = true
       window.clearInterval(headId)
+      window.clearInterval(officialId)
+      window.clearInterval(squawkId)
       window.clearInterval(calId)
     }
   }, [])

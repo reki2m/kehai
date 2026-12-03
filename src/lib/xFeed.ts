@@ -106,6 +106,14 @@ export const X_ACCOUNTS: XAccount[] = [
 /** These posts are the latest news: they stay ahead of wires and prints. */
 export const OFFICIAL_X_LABELS = ['トランプ', 'ベッセント'] as const
 
+/** Squawk wires polled on their own 5 second timer, not behind the RSS fetch. */
+export const SQUAWK_HANDLES = [
+  'FirstSquawk',
+  'DeItaone',
+  'LiveSquawk',
+  'financialjuice',
+] as const
+
 export function isOfficialPost(h: Headline): boolean {
   return OFFICIAL_X_LABELS.some((label) => h.source === `X · ${label}`)
 }
@@ -189,14 +197,22 @@ function mergeAccount(handle: string, fresh: Headline[]): void {
   cache.set(handle, [...prints, ...rest])
 }
 
-async function pullPath(account: XAccount, path: string): Promise<'ok' | 'miss' | 'fail'> {
-  const since = sinceSec.get(account.handle)
+async function pullPath(
+  account: XAccount,
+  path: string,
+  fresh = false,
+  count?: number,
+): Promise<'ok' | 'miss' | 'fail'> {
+  const since = fresh ? undefined : sinceSec.get(account.handle)
   const url = new URL(`${FX_API}/${path}/statuses`)
-  url.searchParams.set('count', account.kind === 'vip' ? '8' : '20')
+  url.searchParams.set(
+    'count',
+    String(count ?? (fresh ? 3 : account.kind === 'vip' ? 8 : 20)),
+  )
   if (since) url.searchParams.set('since', String(since))
   let res: Response
   try {
-    res = await fetch(url, { signal: AbortSignal.timeout(8_000) })
+    res = await fetch(url, { signal: AbortSignal.timeout(fresh ? 2_500 : 8_000) })
   } catch {
     return 'fail'
   }
@@ -219,23 +235,50 @@ async function pullPath(account: XAccount, path: string): Promise<'ok' | 'miss' 
   return 'ok'
 }
 
-async function pullAccount(account: XAccount): Promise<void> {
-  const first = await pullPath(account, account.path)
+async function pullAccount(
+  account: XAccount,
+  fresh = false,
+  count?: number,
+): Promise<void> {
+  const first = await pullPath(account, account.path, fresh, count)
   if (first === 'ok') return
   if (account.path !== account.handle) {
-    await pullPath(account, account.handle)
+    await pullPath(account, account.handle, fresh, count)
   }
 }
 
-/** Latest watched posts. A failed account keeps its previous page. */
-export async function fetchXHeadlines(): Promise<Headline[]> {
-  await Promise.all(X_ACCOUNTS.map((account) => pullAccount(account)))
+function cachedHeadlines(): Headline[] {
   return [...cache.values()]
     .flat()
     .sort(
       (a, b) =>
         b.time - a.time || (b.importance ?? 0) - (a.importance ?? 0),
     )
+}
+
+/** Latest watched posts. A failed account keeps its previous page. */
+export async function fetchXHeadlines(): Promise<Headline[]> {
+  await Promise.all(X_ACCOUNTS.map((account) => pullAccount(account)))
+  return cachedHeadlines()
+}
+
+/**
+ * Trump and Bessent only, ignoring the since-watermark.
+ * Polled every second so a new post can reach the band inside 5 seconds.
+ */
+export async function fetchOfficialXHeadlines(): Promise<Headline[]> {
+  const officials = X_ACCOUNTS.filter((account) => account.kind === 'vip')
+  await Promise.all(officials.map((account) => pullAccount(account, true)))
+  return cachedHeadlines()
+}
+
+/** FirstSquawk, DeItaone, LiveSquawk, FinancialJuice. Fresh page every 5 seconds. */
+export async function fetchSquawkXHeadlines(): Promise<Headline[]> {
+  const wires = X_ACCOUNTS.filter((account) =>
+    (SQUAWK_HANDLES as readonly string[]).includes(account.handle),
+  )
+  await Promise.all(wires.map((account) => pullAccount(account, true, 12)))
+  return cachedHeadlines()
 }
 
 function dedupeKey(h: Headline): string {

@@ -9,8 +9,8 @@ import { OFFICIAL_X_LABELS } from '../lib/xFeed'
 
 /** How long a Trump / Bessent post stays on the band after it arrives. */
 const OFFICIAL_BAND_SEC = 20 * 60
-/** A post this fresh is still inside the 1–2 minute desk window. */
-const OFFICIAL_FRESH_SEC = 120
+/** Label a post 新着 only while it is still inside the 5 second arrival window. */
+const OFFICIAL_FRESH_SEC = 5
 
 interface Props {
   events: CalendarEvent[]

@@ -1,6 +1,8 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { scoreHeadlineImportance } from './newsFeed'
 import {
+  fetchOfficialXHeadlines,
+  fetchSquawkXHeadlines,
   fetchXHeadlines,
   INDICATOR_RE,
   mergeDeskHeadlines,
@@ -221,5 +223,63 @@ describe('fetchXHeadlines', () => {
     expect(fetchMock.mock.calls.some((c) => String(c[0]).includes('since='))).toBe(
       true,
     )
+  })
+
+  it('reads Trump and Bessent without the since watermark', async () => {
+    resetXFeedCache()
+    const fetchMock = vi.fn(async (input: RequestInfo | URL) => {
+      const url = String(input)
+      if (!url.includes('25073877') && !url.includes('1889019333960998912')) {
+        return new Response(JSON.stringify({ results: [] }), { status: 200 })
+      }
+      return new Response(
+        JSON.stringify({
+          results: [
+            {
+              id: url.includes('25073877') ? 't' : 'b',
+              text: 'fresh post',
+              created_timestamp: 1_800_000_100,
+            },
+          ],
+        }),
+        { status: 200 },
+      )
+    })
+    vi.stubGlobal('fetch', fetchMock)
+    const rows = await fetchOfficialXHeadlines()
+    expect(rows.map((h) => h.id).sort()).toEqual(['x-b', 'x-t'])
+    expect(fetchMock.mock.calls.every((c) => !String(c[0]).includes('since='))).toBe(
+      true,
+    )
+  })
+
+  it('reads the four squawk wires fresh, twelve posts at a time', async () => {
+    resetXFeedCache()
+    const ids = ['3295423333', '2704294333', '59393368', '381696140']
+    const fetchMock = vi.fn(async (input: RequestInfo | URL) => {
+      const url = String(input)
+      const hit = ids.find((id) => url.includes(id))
+      if (!hit) return new Response(JSON.stringify({ results: [] }), { status: 200 })
+      return new Response(
+        JSON.stringify({
+          results: [
+            {
+              id: hit,
+              text: 'US CPI YoY ACTUAL 3.1%',
+              created_timestamp: 1_800_000_200,
+            },
+          ],
+        }),
+        { status: 200 },
+      )
+    })
+    vi.stubGlobal('fetch', fetchMock)
+    const rows = await fetchSquawkXHeadlines()
+    expect(new Set(rows.map((h) => h.id))).toEqual(new Set(ids.map((id) => `x-${id}`)))
+    for (const call of fetchMock.mock.calls) {
+      const url = String(call[0])
+      expect(url.includes('since=')).toBe(false)
+      if (ids.some((id) => url.includes(id))) expect(url.includes('count=12')).toBe(true)
+    }
   })
 })
