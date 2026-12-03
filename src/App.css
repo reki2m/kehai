@@ -375,7 +375,7 @@
   display: inline-flex;
   gap: 3.5rem;
   width: max-content;
-  animation: speech-marquee-x 44s linear infinite;
+  animation: speech-marquee-x 38s linear infinite;
   align-items: center;
   /* Keep glyph ink inside the overflow box while scrolling. */
   padding-block: 0.2rem;
