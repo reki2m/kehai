@@ -98,10 +98,17 @@ export const X_ACCOUNTS: XAccount[] = [
     path: 'id:1889019333960998912',
     label: 'ベッセント',
     kind: 'vip',
-    slots: 1,
+    slots: 2,
     printSlots: 0,
   },
 ]
+
+/** These posts are the latest news: they stay ahead of wires and prints. */
+export const OFFICIAL_X_LABELS = ['トランプ', 'ベッセント'] as const
+
+export function isOfficialPost(h: Headline): boolean {
+  return OFFICIAL_X_LABELS.some((label) => h.source === `X · ${label}`)
+}
 
 /** Release language. Used for print-only accounts and for stat coloring. */
 export const INDICATOR_RE =
@@ -269,10 +276,22 @@ export function mergeDeskHeadlines(
     push(h)
   }
 
+  return pinDeskHeadlines(out).slice(0, 18)
+}
+
+/** Official posts first, then release prints, then everything else by time. */
+export function pinDeskHeadlines(items: Headline[], releaseLimit = 5): Headline[] {
   const byTime = (a: Headline, b: Headline) =>
     b.time - a.time || (b.importance ?? 0) - (a.importance ?? 0)
-  const pinned = out.filter((h) => isReleaseHeadline(h)).sort(byTime).slice(0, 5)
+  const officials = items.filter((h) => isOfficialPost(h)).sort(byTime)
+  const officialIds = new Set(officials.map((h) => h.id))
+  const pinned = items
+    .filter((h) => !officialIds.has(h.id) && isReleaseHeadline(h))
+    .sort(byTime)
+    .slice(0, releaseLimit)
   const pinnedIds = new Set(pinned.map((h) => h.id))
-  const rest = out.filter((h) => !pinnedIds.has(h.id)).sort(byTime)
-  return [...pinned, ...rest].slice(0, 18)
+  const rest = items
+    .filter((h) => !officialIds.has(h.id) && !pinnedIds.has(h.id))
+    .sort(byTime)
+  return [...officials, ...pinned, ...rest]
 }

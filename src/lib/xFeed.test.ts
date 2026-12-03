@@ -165,6 +165,25 @@ describe('mergeDeskHeadlines', () => {
     expect(merged.some((h) => h.id === 'x-print')).toBe(true)
     expect(merged[0]?.id).toBe('x-print')
   })
+
+  it('keeps a Trump post ahead of a newer wire', () => {
+    const trumpPost = xStatusesToHeadlines(trump, [
+      { id: 't1', text: 'A short note from the president.', created_timestamp: 1_000 },
+    ])
+    const wire = xStatusesToHeadlines(
+      {
+        handle: 'ReutersJapan',
+        path: 'id:2',
+        label: 'ロイター',
+        kind: 'wire',
+        slots: 4,
+        printSlots: 1,
+      },
+      [{ id: 'w1', text: '市場は小動き', created_timestamp: 5_000 }],
+    )
+    const merged = mergeDeskHeadlines([...wire, ...trumpPost], [])
+    expect(merged[0]?.source).toBe('X · トランプ')
+  })
 })
 
 describe('fetchXHeadlines', () => {

@@ -188,7 +188,7 @@ const X_ACCOUNTS = [
   { handle: 'LiveSquawk', path: 'id:59393368', label: 'LiveSquawk', slots: 0, printSlots: 2 },
   { handle: 'financialjuice', path: 'id:381696140', label: 'FJ', slots: 0, printSlots: 2 },
   { handle: 'realDonaldTrump', path: 'id:25073877', label: 'トランプ', slots: 2, printSlots: 0 },
-  { handle: 'SecScottBessent', path: 'id:1889019333960998912', label: 'ベッセント', slots: 1, printSlots: 0 },
+  { handle: 'SecScottBessent', path: 'id:1889019333960998912', label: 'ベッセント', slots: 2, printSlots: 0 },
 ]
 const PRINT_RE =
   /\b(CPI|PPI|PCE|NFP|non-?farm|payrolls?|unemployment rate|jobless claims|initial claims|continuing claims|GDP|retail sales|ISM|PMI|durable goods|housing starts|building permits|ADP|consumer price|producer price|personal income|personal spending|trade balance|manufactured goods|JOLTS|average hourly|core inflation|natural gas)\b|雇用統計|失業率|求人|消費者物価|生産者物価|小売売上|住宅着工|耐久財|新規失業|天然ガス|ACTUAL\b|実績/i
