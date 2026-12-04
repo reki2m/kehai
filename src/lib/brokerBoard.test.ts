@@ -24,26 +24,28 @@ describe('brokerBoard', () => {
     )
   })
 
-  it('accepts free BBO ticks even when wider than GMO 既定', () => {
+  it('shows GMO 0.2 even when the feed is 0.7p wide', () => {
     const q = resolveBrokerBoard({
       mid: 150,
       pip: 0.01,
-      broker: { bid: 149.99, ask: 150.01 },
+      broker: { bid: 149.9965, ask: 150.0035 },
       pairId: 'USDJPY',
     })
-    expect(q.source).toBe('broker')
-    expect(q.spreadPips).toBeCloseTo(2, 5)
+    expect(q.source).toBe('synthetic')
+    expect(q.spreadPips).toBe(0.2)
+    expect(q.mid).toBeCloseTo(150, 5)
+    expect(q.ask - q.bid).toBeCloseTo(0.002, 8)
   })
 
-  it('accepts broker tick near GMO principal', () => {
+  it('keeps a near feed mid and still draws the GMO width', () => {
     const q = resolveBrokerBoard({
       mid: 150,
       pip: 0.01,
       broker: { bid: 149.999, ask: 150.001 },
       pairId: 'USDJPY',
     })
-    expect(q.source).toBe('broker')
     expect(q.spreadPips).toBeCloseTo(0.2, 5)
+    expect(q.mid).toBeCloseTo(150, 5)
   })
 
   it('keeps desk 0.2 even in off-hours timestamps', () => {

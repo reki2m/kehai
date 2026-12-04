@@ -73,8 +73,8 @@ export function fromBrokerTick(
 }
 
 /**
- * Desk board: live BBO when bid/ask are valid, else synthetic GMO 既定.
- * Free Swissquote / proxy ticks are accepted as-is (operator OK'd them as GMO-close).
+ * Desk board price can follow a feed mid, but the shown width is always the
+ * GMO principal spread. A 0.7p USDJPY feed is not the desk spread.
  */
 export function resolveBrokerBoard(opts: {
   mid: number
@@ -83,11 +83,16 @@ export function resolveBrokerBoard(opts: {
   pairId?: PairId
 }): BrokerBoardQuote {
   const pairId = opts.pairId ?? 'USDJPY'
+  let mid = opts.mid
+  let at = Date.now()
   if (opts.broker) {
     const q = fromBrokerTick(opts.broker, opts.pip, pairId)
-    if (q) return q
+    if (q) {
+      mid = q.mid
+      at = q.at
+    }
   }
-  return syntheticBoard(opts.mid, opts.pip, Date.now(), pairId)
+  return syntheticBoard(mid, opts.pip, at, pairId)
 }
 
 /**

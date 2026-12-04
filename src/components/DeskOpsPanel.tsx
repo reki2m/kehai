@@ -67,7 +67,7 @@ export function DeskOpsPanel({
       <p className="desk-ops-spread">
         スプレッド{' '}
         {spreadPips != null ? `${spreadPips.toFixed(2)}p` : '0.20p'}
-        （GMO既定 · ドル円0.2）
+        （GMO通常帯 · ドル円は0.2）
       </p>
       <p className="desk-ops-exit">
         出口ロック hold{SIMPLE.maxHoldBars} · BE+{SIMPLE.beTriggerPips}/+

@@ -49,9 +49,7 @@ export function FillLogPanel({
       <p className="fill-log-lead">
         板 {boardSource === 'broker' ? 'ブローカー' : '合成'} · 表示スプレッド{' '}
         {boardSpreadPips.toFixed(1)}p
-        {boardSource === 'synthetic'
-          ? `（実板BBO優先 · なければGMO想定 · 0.2はドル円のみ）`
-          : ''}
+        （GMO通常帯 · 0.2はドル円のみ）
       </p>
       {today ? (
         <p className="fill-log-day">

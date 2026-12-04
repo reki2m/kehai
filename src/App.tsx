@@ -133,6 +133,7 @@ import {
   resolveBrokerBoard,
   type BrokerTick,
 } from './lib/brokerBoard'
+import { deskBoardSpreadPips } from './lib/filters'
 import {
   displayBidAsk,
   entryNewsBlock,
@@ -1399,14 +1400,8 @@ export default function App() {
   const bid = Number.isFinite(bidNum) ? bidNum.toFixed(pair.digits) : '—'
   const ask = Number.isFinite(askNum) ? askNum.toFixed(pair.digits) : '—'
   const midText = Number.isFinite(mid) ? mid.toFixed(pair.digits) : '—'
-  const spreadLabel =
-    boardSource === 'broker' && liveSpread != null
-      ? `${liveSpread.toFixed(1)}p 実板`
-      : pairId === 'USDJPY'
-        ? '0.2p GMO既定（ドル円）'
-        : liveSpread != null
-          ? `${liveSpread.toFixed(1)}p GMO既定`
-          : 'GMO既定'
+  const gmoSpread = deskBoardSpreadPips(pairId)
+  const spreadLabel = `${gmoSpread.toFixed(1)}p GMO`
 
   // Optional real broker board via local proxy (never embed API secrets).
   useEffect(() => {
@@ -3164,7 +3159,7 @@ export default function App() {
                 </DayReportPanel>
                 <DeskOpsPanel
                   entryBlock={entryBlockReason}
-                  spreadPips={liveSpread}
+                  spreadPips={gmoSpread}
                   freshness={freshness}
                   slip={slipStatus}
                 />
