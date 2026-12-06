@@ -1,0 +1,75 @@
+{
+  "fetchedAt": 1796515459,
+  "ok": 110,
+  "fail": 0,
+  "failRate": 0,
+  "ticks": {
+    "USDJPY": {
+      "fetchedAt": 1796515459,
+      "bid": 160.704,
+      "ask": 160.724,
+      "mid": 160.714
+    },
+    "EURUSD": {
+      "fetchedAt": 1796515459,
+      "bid": 1.08271,
+      "ask": 1.08282,
+      "mid": 1.082765
+    },
+    "GBPJPY": {
+      "fetchedAt": 1796515459,
+      "bid": 208.713,
+      "ask": 208.746,
+      "mid": 208.7295
+    },
+    "EURJPY": {
+      "fetchedAt": 1796515459,
+      "bid": 173.996,
+      "ask": 174.032,
+      "mid": 174.014
+    },
+    "AUDUSD": {
+      "fetchedAt": 1796515459,
+      "bid": 0.65837,
+      "ask": 0.6585,
+      "mid": 0.658435
+    },
+    "USDCHF": {
+      "fetchedAt": 1796515459,
+      "bid": 0.85254,
+      "ask": 0.85273,
+      "mid": 0.852635
+    },
+    "GBPUSD": {
+      "fetchedAt": 1796515459,
+      "bid": 1.29866,
+      "ask": 1.2989,
+      "mid": 1.2987799999999998
+    },
+    "NZDUSD": {
+      "fetchedAt": 1796515459,
+      "bid": 0.53781,
+      "ask": 0.53808,
+      "mid": 0.537945
+    },
+    "CADJPY": {
+      "fetchedAt": 1796515459,
+      "bid": 112.91,
+      "ask": 112.945,
+      "mid": 112.9275
+    },
+    "EURGBP": {
+      "fetchedAt": 1796515459,
+      "bid": 0.83357,
+      "ask": 0.83379,
+      "mid": 0.83368
+    }
+  },
+  "failures": [],
+  "health": {
+    "usdjpyTickOk": true,
+    "failRate": 0,
+    "ok": 110,
+    "fail": 0
+  }
+}
