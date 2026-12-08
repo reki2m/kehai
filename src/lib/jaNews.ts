@@ -452,3 +452,35 @@ export function translateNewsLabel(label: string): string {
   }
   return map[label] ?? translateEventTitle(label)
 }
+
+/** Calendar id embeds the English FF title: `{epoch}-{CCY}-{English Title}`. */
+export function englishTitleFromEventId(id: string): string | null {
+  const m = id.match(/^\d+-[A-Z]{3}-(.+)$/)
+  return m?.[1]?.trim() || null
+}
+
+/**
+ * Desk display title for a calendar row.
+ * Prefer translating the English source in `id` — CI snapshots often keep
+ * half-translated titles that substring cleanup alone cannot fix cleanly.
+ */
+export function displayCalendarTitle(event: {
+  id: string
+  title: string
+}): string {
+  const fromId = englishTitleFromEventId(event.id)
+  if (fromId && /[A-Za-z]/.test(fromId)) {
+    return translateEventTitle(fromId)
+  }
+  return translateEventTitle(event.title)
+}
+
+/** USD/JPY/EUR/GBP → short Japanese desk labels. */
+export function displayCalendarCountry(country: string): string {
+  const c = country.trim().toUpperCase()
+  if (c === 'USD' || c === 'US') return '米'
+  if (c === 'JPY' || c === 'JP') return '日'
+  if (c === 'EUR' || c === 'EU' || c === 'EZ') return '欧'
+  if (c === 'GBP' || c === 'UK' || c === 'GB') return '英'
+  return country
+}

@@ -1,7 +1,7 @@
 import { parseFinancialJuiceRss } from './financialJuice'
 import { apiUrl, liveNewsUrl } from './http'
 import { sourceLabelJa, translateHeadline } from './jaHeadline'
-import { translateEventTitle } from './jaNews'
+import { displayCalendarTitle, translateEventTitle } from './jaNews'
 import { parseForexLiveRss, parseInvestingRss } from './wireFeeds'
 
 export type NewsImpact = 'High' | 'Medium' | 'Low' | 'Holiday' | string
@@ -228,7 +228,7 @@ function parseCalendarRows(rows: FfRow[]): CalendarEvent[] {
 function localizeEvents(events: CalendarEvent[]): CalendarEvent[] {
   return events.map((e) => ({
     ...e,
-    title: translateEventTitle(e.title),
+    title: displayCalendarTitle(e),
   }))
 }
 

@@ -4,7 +4,10 @@ import {
   type DeskAnomaly,
 } from '../lib/anomalyCause'
 import type { CalendarEvent } from '../lib/newsFeed'
-import { translateEventTitle } from '../lib/jaNews'
+import {
+  displayCalendarCountry,
+  displayCalendarTitle,
+} from '../lib/jaNews'
 
 interface Props {
   events: CalendarEvent[]
@@ -240,9 +243,11 @@ export function CalendarFocusPanel({
         >
           <div className="cal-spotlight-top">
             <span className="cal-spotlight-time">{fmtHm(spotlight.time)}</span>
-            <span className="cal-spotlight-ccy">{spotlight.country}</span>
+            <span className="cal-spotlight-ccy">
+              {displayCalendarCountry(spotlight.country)}
+            </span>
             <span className="cal-spotlight-title">
-              {translateEventTitle(spotlight.title)}
+              {displayCalendarTitle(spotlight)}
             </span>
           </div>
           <div className="cal-spotlight-figures">
@@ -283,9 +288,11 @@ export function CalendarFocusPanel({
               className={`cal-focus-item ${impClass(e.importance)}${live ? ' is-live' : ''}${isFocus ? ' is-focus' : ''}${done ? ' is-done' : ''}`}
             >
               <span className="cal-focus-time">{fmtHm(e.time)}</span>
-              <span className="cal-focus-ccy">{e.country}</span>
+              <span className="cal-focus-ccy">
+                {displayCalendarCountry(e.country)}
+              </span>
               <span className="cal-focus-title">
-                {translateEventTitle(e.title)}
+                {displayCalendarTitle(e)}
               </span>
               {(e.previous || e.forecast || e.actual) && (
                 <span className="cal-focus-meta">

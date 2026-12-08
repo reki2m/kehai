@@ -1,6 +1,9 @@
 import type { CalendarEvent, Headline } from '../lib/newsFeed'
 import { translateHeadline } from '../lib/jaHeadline'
-import { translateEventTitle } from '../lib/jaNews'
+import {
+  displayCalendarCountry,
+  displayCalendarTitle,
+} from '../lib/jaNews'
 
 interface Props {
   events: CalendarEvent[]
@@ -63,10 +66,10 @@ export function NewsPanel({ events, headlines, loading, error, alertIds }: Props
               >
                 <ImpBadge n={e.importance} />
                 <span className="news-time">{fmt(e.time)}</span>
-                <span className="news-ccy">{e.country}</span>
-                <span className="news-title">
-                  {translateEventTitle(e.title)}
+                <span className="news-ccy">
+                  {displayCalendarCountry(e.country)}
                 </span>
+                <span className="news-title">{displayCalendarTitle(e)}</span>
                 <span className="news-meta">
                   {e.previous ? `前 ${e.previous}` : ''}
                   {e.forecast ? ` · 予 ${e.forecast}` : ''}
@@ -90,10 +93,12 @@ export function NewsPanel({ events, headlines, loading, error, alertIds }: Props
               <li key={e.id} className={`news-item imp-row-${e.importance}`}>
                 <ImpBadge n={e.importance} />
                 <span className="news-time">{fmt(e.time)}</span>
-                <span className="news-ccy">{e.country}</span>
+                <span className="news-ccy">
+                  {displayCalendarCountry(e.country)}
+                </span>
                 <span className="news-title">
                   {e.kind === 'speech' ? '発言 · ' : ''}
-                  {translateEventTitle(e.title)}
+                  {displayCalendarTitle(e)}
                 </span>
               </li>
             ))}
@@ -110,10 +115,10 @@ export function NewsPanel({ events, headlines, loading, error, alertIds }: Props
             <li key={`cal-${e.id}`} className={`news-item imp-row-${e.importance}`}>
               <ImpBadge n={e.importance} />
               <span className="news-time">{fmt(e.time)}</span>
-              <span className="news-ccy">{e.country}</span>
-              <span className="news-title">
-                {translateEventTitle(e.title)}
+              <span className="news-ccy">
+                {displayCalendarCountry(e.country)}
               </span>
+              <span className="news-title">{displayCalendarTitle(e)}</span>
               {(e.forecast || e.previous || e.actual) && (
                 <span className="news-meta">
                   {e.previous ? `前 ${e.previous}` : ''}

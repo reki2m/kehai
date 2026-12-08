@@ -1,5 +1,9 @@
 import { describe, expect, it } from 'vitest'
-import { translateEventTitle } from './jaNews'
+import {
+  displayCalendarCountry,
+  displayCalendarTitle,
+  translateEventTitle,
+} from './jaNews'
 
 describe('translateEventTitle', () => {
   it('localizes common indicator titles that used to stay English', () => {
@@ -32,5 +36,22 @@ describe('translateEventTitle', () => {
     expect(translateEventTitle('FOMC Member Barkin Speaks')).toBe(
       'FOMC委員 バーキン 発言',
     )
+  })
+
+  it('rebuilds Japanese titles from the English FF id', () => {
+    expect(
+      displayCalendarTitle({
+        id: '1796686200-JPY-Average Cash Earnings y/y',
+        title: 'Average Cash Earnings 前年比',
+      }),
+    ).toBe('現金給与総額 前年比')
+    expect(
+      displayCalendarTitle({
+        id: '1796687400-JPY-Current Account',
+        title: 'Current Account',
+      }),
+    ).toBe('経常収支')
+    expect(displayCalendarCountry('USD')).toBe('米')
+    expect(displayCalendarCountry('JPY')).toBe('日')
   })
 })
