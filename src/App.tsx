@@ -84,7 +84,6 @@ import {
   eventsDueSoon,
   fetchCalendarEvents,
   fetchHeadlines,
-  scoreHeadlineImportance,
   type CalendarEvent,
   type Headline,
 } from './lib/newsFeed'
@@ -186,7 +185,7 @@ import {
 } from './lib/learnExport'
 import { buildEntryBoard, signalKey } from './lib/entryBoard'
 import { translateHeadlineLive } from './lib/jaMachine'
-import { learnFromHeadlines } from './lib/newsLearn'
+import { bandImportance, learnFromHeadlines } from './lib/newsLearn'
 import type { ShockCauseReport } from './lib/shockCause'
 import { ShockDetector } from './lib/shockDetect'
 import {
@@ -2556,47 +2555,66 @@ export default function App() {
     return () => window.clearInterval(id)
   }, [events, voiceOn, newsVoice])
 
-  // 最新ニュースが来たらすぐ読み上げ（5秒ポーリング反映を待つ）
+  // 最新ニュースは読み上げ。重大はアラーム付き。初回も直近だけ拾う。
   useEffect(() => {
     if (!voiceOn || !newsVoice) return
     if (speechHaltedRef.current) return
     if (!headlines.length) return
 
-    if (spokenHeadlines.current.size === 0) {
-      for (const h of headlines) spokenHeadlines.current.add(h.id)
-      return
-    }
-
     const nowSec = Date.now() / 1000
-    const fresh = headlines
-      .filter((h) => !spokenHeadlines.current.has(h.id))
-      .filter((h) => h.time >= nowSec - 36 * 3600)
-      .sort(
-        (a, b) =>
-          (b.importance ?? scoreHeadlineImportance(b.title)) -
-            (a.importance ?? scoreHeadlineImportance(a.title)) ||
-          b.time - a.time,
-      )
+    const firstPass = spokenHeadlines.current.size === 0
+    const candidates = firstPass
+      ? headlines.filter((h) => h.time >= nowSec - 20 * 60)
+      : headlines.filter(
+          (h) =>
+            !spokenHeadlines.current.has(h.id) &&
+            h.time >= nowSec - 36 * 3600,
+        )
 
-    // Squawk posts every few seconds. Read them only when they are a release.
-    const speakable = fresh.filter((h) => {
+    const ranked = [...candidates].sort((a, b) => {
+      const ia = bandImportance(a.title)
+      const ib = bandImportance(b.title)
+      return ib - ia || b.time - a.time
+    })
+
+    // X squawk chatter floods — speak releases / majors only.
+    // FJ / ForexLive / Investing RSS are treated as latest news wires.
+    const speakable = ranked.filter((h) => {
+      const imp = bandImportance(h.title)
       const squawk =
         h.source === 'X · FirstSquawk' ||
         h.source === 'X · DeItaone' ||
         h.source === 'X · LiveSquawk' ||
-        h.source === 'X · FJ' ||
-        h.source === 'FJ'
-      if (!squawk) return true
-      return (h.importance ?? scoreHeadlineImportance(h.title)) >= 4
+        h.source === 'X · FJ'
+      if (squawk) return imp >= 4
+      return imp >= 2
     })
-    for (const h of speakable.slice(0, 3)) {
-      const importance = h.importance ?? scoreHeadlineImportance(h.title)
+
+    // First open: at most 2 latest + any major in the recent window.
+    const majors = speakable.filter((h) => bandImportance(h.title) >= 4)
+    const normals = speakable.filter((h) => bandImportance(h.title) < 4)
+    const toSpeak = firstPass
+      ? [
+          ...majors.slice(0, 2),
+          ...normals
+            .filter((h) => !majors.some((m) => m.id === h.id))
+            .slice(0, 2),
+        ].slice(0, 3)
+      : speakable.slice(0, 4)
+
+    for (const h of toSpeak) {
+      const importance = bandImportance(h.title)
       void translateHeadlineLive(h.title).then((ja) => {
         if (speechHaltedRef.current) return
         announceHeadline(ja, { importance })
       })
     }
-    for (const h of fresh) spokenHeadlines.current.add(h.id)
+
+    if (firstPass) {
+      for (const h of headlines) spokenHeadlines.current.add(h.id)
+    } else {
+      for (const h of candidates) spokenHeadlines.current.add(h.id)
+    }
   }, [headlines, voiceOn, newsVoice])
 
   return (

@@ -827,6 +827,58 @@ function playAlertBeep(importance: number): void {
   }
 }
 
+/** 重大ニュース用：はっきり分かる短いアラーム（警告ビープより強め）。 */
+export function playMajorNewsAlarm(importance = 5): void {
+  if (!unlocked) return
+  try {
+    const Ctx =
+      window.AudioContext ||
+      (window as unknown as { webkitAudioContext: typeof AudioContext })
+        .webkitAudioContext
+    const ctx = new Ctx()
+    void ctx.resume()
+    const now = ctx.currentTime
+    const bursts = importance >= 5 ? 5 : 4
+    const hi = importance >= 5 ? 1480 : 1240
+    const lo = importance >= 5 ? 880 : 740
+    for (let i = 0; i < bursts; i++) {
+      const osc = ctx.createOscillator()
+      const gain = ctx.createGain()
+      osc.type = i % 2 === 0 ? 'square' : 'sawtooth'
+      osc.frequency.value = i % 2 === 0 ? hi : lo
+      const t0 = now + i * 0.14
+      gain.gain.setValueAtTime(0.0001, t0)
+      gain.gain.exponentialRampToValueAtTime(beepGain(0.26), t0 + 0.02)
+      gain.gain.exponentialRampToValueAtTime(0.0001, t0 + 0.12)
+      osc.connect(gain)
+      gain.connect(ctx.destination)
+      osc.start(t0)
+      osc.stop(t0 + 0.14)
+    }
+  } catch {
+    /* ignore */
+  }
+}
+
+/** Strip wire labels so TTS does not say English source names. */
+export function cleanHeadlineForSpeech(title: string): string {
+  return translateHeadline(
+    title
+      .replace(
+        /^(Reuters|FJ|ForexLive|Investing|FirstSquawk|DeItaone|LiveSquawk|トランプ|ベッセント|ロイター|ブルームバーグ|日経|フィナンシャルジュース|フォレックスライブ|インベスティング)\s*·\s*/i,
+        '',
+      )
+      .replace(/\s*[-–—]\s*Reuters\s*$/i, '')
+      .replace(/\s*\|\s*ロイター\s*$/i, '')
+      .replace(/\s+/g, ' ')
+      .trim(),
+  )
+}
+
+export function isMajorNewsImportance(importance: number): boolean {
+  return importance >= 4
+}
+
 /** 介入警戒：長めのサイレン（下落専用） */
 export function playInterventionSiren(): void {
   if (!unlocked || !shockAlertOn) return
@@ -1128,28 +1180,30 @@ export function announceEventResult(e: CalendarEvent): void {
   )
 }
 
-/** 最新ヘッドライン（長文は短く）。重要度が高いほど先に・警告音付き。 */
+/** 最新ヘッドライン（長文は短く）。重大はアラーム音→読み上げ。 */
 export function announceHeadline(
   title: string,
   opts?: { importance?: number },
 ): void {
   if (!newsVoiceOn) return
-  const cleaned = translateHeadline(
-    title
-      .replace(/^Reuters ·\s*/i, '')
-      .replace(/\s*[-–—]\s*Reuters\s*$/i, '')
-      .replace(/\s*\|\s*ロイター\s*$/i, '')
-      .trim(),
-  )
+  const cleaned = cleanHeadlineForSpeech(title)
+  if (!cleaned) return
   const short =
     cleaned.length > 90 ? `${cleaned.slice(0, 88)}、以下略` : cleaned
   const imp = opts?.importance ?? 2
-  if (imp >= 4) playAlertBeep(imp)
-  const tag =
-    imp >= 5 ? '最重要ニュース' : imp >= 4 ? '重要ニュース' : imp >= 3 ? '注目ニュース' : '最新ニュース'
+  const major = isMajorNewsImportance(imp)
+  if (major) playMajorNewsAlarm(imp)
+  const tag = major
+    ? imp >= 5
+      ? '重大ニュース'
+      : '重要ニュース'
+    : imp >= 3
+      ? '注目ニュース'
+      : '最新ニュース'
   speak(`${tag}。${short}。`, {
     force: true,
-    priority: imp >= 4 ? 1 : 2,
+    priority: major ? 1 : 2,
+    interrupt: major,
   })
 }
 

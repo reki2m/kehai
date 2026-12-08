@@ -1,8 +1,10 @@
 import { describe, expect, it } from 'vitest'
 import {
+  cleanHeadlineForSpeech,
   forSpeech,
   formatPipsChange,
   getVoiceVolume,
+  isMajorNewsImportance,
   midTextFromBidAsk,
   setVoiceVolume,
   splitSpeechChunks,
@@ -48,5 +50,23 @@ describe('voice helpers', () => {
     expect(midTextFromBidAsk('149.500', '149.520')).toBe('149.510')
     expect(midTextFromBidAsk('1.08500', '1.08520')).toBe('1.08510')
     expect(midTextFromBidAsk('—', '—', '150.000')).toBe('150.000')
+  })
+
+  it('strips wire labels before speaking headlines', () => {
+    expect(cleanHeadlineForSpeech('ForexLive · US CPI rises 0.3%')).not.toMatch(
+      /ForexLive/i,
+    )
+    expect(cleanHeadlineForSpeech('Investing · 米CPI発表')).not.toMatch(
+      /Investing/i,
+    )
+    expect(cleanHeadlineForSpeech('FJ · Oil inventories draw')).not.toMatch(
+      /^FJ/,
+    )
+  })
+
+  it('treats importance 4+ as major news for alarm', () => {
+    expect(isMajorNewsImportance(3)).toBe(false)
+    expect(isMajorNewsImportance(4)).toBe(true)
+    expect(isMajorNewsImportance(5)).toBe(true)
   })
 })
