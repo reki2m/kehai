@@ -179,6 +179,44 @@ try {
   console.error('investing fail', e.message || e)
 }
 
+/** FinancialJuice public RSS — X/@financialjuice via FxEmbed is often 404/500. */
+let financialjuice = []
+try {
+  const rssRes = await fetch('https://www.financialjuice.com/feed.ashx', {
+    headers: { 'User-Agent': 'Mozilla/5.0 KEHAI-news' },
+  })
+  if (rssRes.ok) {
+    const xml = await rssRes.text()
+    const items = [...xml.matchAll(/<item>([\s\S]*?)<\/item>/g)].slice(0, 16)
+    for (const m of items) {
+      const block = m[1]
+      const raw = decode(pick(block, 'title'))
+        .replace(/^FinancialJuice\s*:\s*/i, '')
+        .replace(/\s+/g, ' ')
+        .trim()
+      if (!raw) continue
+      const link = pick(block, 'link')
+      const pub = pick(block, 'pubDate')
+      const guid = pick(block, 'guid')
+      const t = Date.parse(pub)
+      const time = Number.isFinite(t) ? Math.floor(t / 1000) : fetchedAt
+      financialjuice.push({
+        id: guid ? `fj-${guid}` : `fj-${time}-${raw.slice(0, 40)}`,
+        time,
+        title: `FJ · ${raw.slice(0, 180)}`,
+        link: link || undefined,
+        kind: 'headline',
+        source: 'FJ',
+        summary: raw,
+      })
+    }
+  } else {
+    console.error('financialjuice status', rssRes.status)
+  }
+} catch (e) {
+  console.error('financialjuice fail', e.message || e)
+}
+
 const X_ACCOUNTS = [
   { handle: 'ReutersJapan', path: 'id:119603478', label: 'ロイター', slots: 4, printSlots: 1 },
   { handle: 'BloombergJapan', path: 'id:145455082', label: 'ブルームバーグ', slots: 4, printSlots: 1 },
@@ -249,7 +287,7 @@ for (const account of X_ACCOUNTS) {
   }
 }
 
-const rssHeads = mergeHeadlines([vip, reuters, investing])
+const rssHeads = mergeHeadlines([financialjuice, vip, reuters, investing])
 const seenTitles = new Set(
   picked.map((h) => h.title.replace(/^Reuters · /, '').trim().toLowerCase()),
 )
@@ -258,7 +296,7 @@ const headlines = [
   ...rssHeads.filter(
     (h) => !seenTitles.has(h.title.replace(/^Reuters · /, '').trim().toLowerCase()),
   ),
-].slice(0, 28)
+].slice(0, 32)
 
 writeFileSync(
   join(OUT, 'calendar.json'),
@@ -274,6 +312,7 @@ console.log('news ok', {
   reuters: reuters.length,
   vip: vip.length,
   investing: investing.length,
+  financialjuice: financialjuice.length,
   x: picked.length,
   fetchedAt,
 })

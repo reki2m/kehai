@@ -96,7 +96,7 @@ function bandItems(
     headlines
       .filter(
         (h) =>
-          h.source === `X · ${label}` &&
+          (h.source === `X · ${label}` || h.source === label) &&
           isBandWorthy(h.title) &&
           now - h.time <= windowSec &&
           h.time <= now + 60,

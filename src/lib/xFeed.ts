@@ -126,10 +126,12 @@ export const SQUAWK_X_LABELS = [
 export const WIRE_X_LABELS = ['ロイター', 'ブルームバーグ', '日経'] as const
 
 /** Desk list length. Officials, wires, squawk, and release prints all fit. */
-export const DESK_HEADLINE_LIMIT = 28
+export const DESK_HEADLINE_LIMIT = 32
 
 export function isSquawkPost(h: Headline): boolean {
-  return SQUAWK_X_LABELS.some((label) => h.source === `X · ${label}`)
+  return SQUAWK_X_LABELS.some(
+    (label) => h.source === `X · ${label}` || h.source === label,
+  )
 }
 
 export function isOfficialPost(h: Headline): boolean {
@@ -332,6 +334,17 @@ export function mergeDeskHeadlines(
     for (const h of chatter.slice(0, account.slots)) push(h)
   }
 
+  // FinancialJuice RSS (X path often 404/500) — reserved rail slots.
+  {
+    const rows = rss
+      .filter((h) => h.source === 'FJ')
+      .sort((a, b) => b.time - a.time)
+    const prints = rows.filter((h) => isReleaseHeadline(h))
+    const chatter = rows.filter((h) => !isReleaseHeadline(h))
+    for (const h of prints.slice(0, 2)) push(h)
+    for (const h of chatter.slice(0, 2)) push(h)
+  }
+
   for (const h of [...rss].sort((a, b) => b.time - a.time)) {
     if (out.length >= DESK_HEADLINE_LIMIT) break
     push(h)
@@ -349,7 +362,7 @@ function latestOf(
   return labels
     .flatMap((label) =>
       items
-        .filter((h) => h.source === `X · ${label}`)
+        .filter((h) => h.source === `X · ${label}` || h.source === label)
         .sort(byTime)
         .slice(0, perLabel),
     )

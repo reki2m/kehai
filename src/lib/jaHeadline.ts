@@ -29,6 +29,7 @@ export function sourceLabelJa(source: string | undefined): string {
   if (/^reuters$/i.test(source)) return 'ロイター'
   if (/investing/i.test(source)) return 'インベスティング'
   if (/forex\s*factory/i.test(source)) return 'FXファクトリー'
+  if (/^(FJ|financialjuice)$/i.test(source)) return 'フィナンシャルジュース'
   return accountLabelJa(source)
 }
 

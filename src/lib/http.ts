@@ -12,6 +12,10 @@ export function apiUrl(path: string): string {
     const target = `https://www.investing.com${path.replace(/^\/api\/investing-rss/, '')}`
     return `https://corsproxy.io/?${encodeURIComponent(target)}`
   }
+  if (path.startsWith('/api/financialjuice')) {
+    const target = `https://www.financialjuice.com${path.replace(/^\/api\/financialjuice/, '')}`
+    return `https://corsproxy.io/?${encodeURIComponent(target)}`
+  }
   // Yahoo is blocked in browser (403 via CORS relays). Use /live/*.json instead.
   return path
 }

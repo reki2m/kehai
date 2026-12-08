@@ -2584,7 +2584,8 @@ export default function App() {
         h.source === 'X · FirstSquawk' ||
         h.source === 'X · DeItaone' ||
         h.source === 'X · LiveSquawk' ||
-        h.source === 'X · FJ'
+        h.source === 'X · FJ' ||
+        h.source === 'FJ'
       if (!squawk) return true
       return (h.importance ?? scoreHeadlineImportance(h.title)) >= 4
     })

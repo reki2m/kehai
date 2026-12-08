@@ -43,6 +43,12 @@ export default defineConfig({
         changeOrigin: true,
         rewrite: (path) => path.replace(/^\/api\/gnews/, ''),
       },
+      // FinancialJuice public headline RSS (X path is unreliable)
+      '/api/financialjuice': {
+        target: 'https://www.financialjuice.com',
+        changeOrigin: true,
+        rewrite: (path) => path.replace(/^\/api\/financialjuice/, ''),
+      },
     },
   },
 })

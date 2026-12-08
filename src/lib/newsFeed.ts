@@ -1,3 +1,4 @@
+import { parseFinancialJuiceRss } from './financialJuice'
 import { apiUrl, liveNewsUrl } from './http'
 import { sourceLabelJa, translateHeadline } from './jaHeadline'
 import { translateEventTitle } from './jaNews'
@@ -313,7 +314,7 @@ export async function fetchHeadlines(): Promise<Headline[]> {
       importance: h.importance ?? scoreHeadlineImportance(h.title),
     }))
   }
-  const [reuters, vip, investing] = await Promise.all([
+  const [reuters, vip, investing, fj] = await Promise.all([
     fetch(apiUrl(`/api/gnews/rss/search?q=${REUTERS_GNEWS}`))
       .then(async (res) => {
         if (!res.ok) return [] as Headline[]
@@ -332,8 +333,14 @@ export async function fetchHeadlines(): Promise<Headline[]> {
         return parseRssItems(await res.text(), 'Investing', 12)
       })
       .catch(() => [] as Headline[]),
+    fetch(apiUrl('/api/financialjuice/feed.ashx'))
+      .then(async (res) => {
+        if (!res.ok) return [] as Headline[]
+        return parseFinancialJuiceRss(await res.text(), 16)
+      })
+      .catch(() => [] as Headline[]),
   ])
-  const merged = mergeHeadlines([vip, reuters, investing])
+  const merged = mergeHeadlines([fj, vip, reuters, investing])
   if (!merged.length) throw new Error('rss empty')
   return merged
 }
