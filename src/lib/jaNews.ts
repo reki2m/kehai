@@ -98,6 +98,45 @@ const EXACT: Record<string, string> = {
   '2-y Bond Auction': '2年債入札',
   '5-y Bond Auction': '5年債入札',
   '7-y Bond Auction': '7年債入札',
+  'Consumer Credit m/m': '消費者信用残高 前月比',
+  'Consumer Credit': '消費者信用残高',
+  'NFIB Small Business Index': 'NFIB中小企業景況指数',
+  'FOMC Economic Projections': 'FOMC経済見通し',
+  'Revised Nonfarm Productivity q/q': '非農業部門生産性 改定 前期比',
+  'Nonfarm Productivity q/q': '非農業部門生産性 前期比',
+  'Revised Unit Labor Costs q/q': '単位労働コスト 改定 前期比',
+  'Unit Labor Costs q/q': '単位労働コスト 前期比',
+  'Final Wholesale Inventories m/m': '卸売在庫確報 前月比',
+  'Wholesale Inventories m/m': '卸売在庫 前月比',
+  'Federal Budget Balance': '連邦財政収支',
+  'Revised GDP q/q': 'GDP改定 前期比',
+  'Final Employment Change q/q': '雇用者数変化確報 前期比',
+  'Employment Change q/q': '雇用者数変化 前期比',
+  'Employment Change': '雇用者数変化',
+  'Sentix Investor Confidence': 'センティックス投資家信頼感',
+  'Leading Indicators': '景気先行指数',
+  'Current Account': '経常収支',
+  'Economy Watchers Sentiment': '景気ウォッチャー調査',
+  'BSI Manufacturing Index': 'BSI製造業景況指数',
+  'RICS House Price Balance': 'RICS住宅価格DI',
+  'Eurogroup Meetings': 'ユーログループ会合',
+  'ECOFIN Meetings': 'ECOFIN理事会',
+  'Index of Services 3m/3m': 'サービス業指数 3カ月比',
+  'Construction Output m/m': '建設業生産 前月比',
+  'Manufacturing Production m/m': '製造業生産 前月比',
+  'Consumer Inflation Expectations': '消費者インフレ期待',
+  'Italian Quarterly Unemployment Rate': 'イタリア四半期失業率',
+  'BRC Retail Sales Monitor y/y': 'BRC小売売上高モニター 前年比',
+  'Lloyds HPI m/m': 'ロイズ住宅価格指数 前月比',
+  'Average Cash Earnings y/y': '現金給与総額 前年比',
+  'Household Spending y/y': '家計調査・消費支出 前年比',
+  'Final GDP Price Index y/y': 'GDP物価指数確報 前年比',
+  'GDP Price Index y/y': 'GDP物価指数 前年比',
+  'Bank Lending y/y': '銀行貸出 前年比',
+  'M2 Money Stock y/y': 'マネーストックM2 前年比',
+  'Prelim Machine Tool Orders y/y': '工作機械受注速報 前年比',
+  'Machine Tool Orders y/y': '工作機械受注 前年比',
+  'German Factory Orders m/m': 'ドイツ工場受注 前月比',
 
   // Japan
   'BOJ Policy Rate': '日銀政策金利',
@@ -199,6 +238,10 @@ const NAME_JA: Record<string, string> = {
   Breeden: 'ブリーデン',
   Mann: 'マン',
   Guindos: 'デギンドス',
+  Ramsden: 'ラムズデン',
+  Barkin: 'バーキン',
+  Hernandez: 'エルナンデス',
+  Cos: 'コス',
 }
 
 const PREFIX_JA: [RegExp, string][] = [
@@ -221,6 +264,7 @@ const PHRASE_JA: [RegExp, string][] = [
   [/\bPrelim UoM Inflation Expectations\b/gi, 'ミシガン大インフレ期待速報'],
   [/\bFinal UoM Inflation Expectations\b/gi, 'ミシガン大インフレ期待確報'],
   [/\bUoM Inflation Expectations\b/gi, 'ミシガン大インフレ期待'],
+  [/\bConsumer Inflation Expectations\b/gi, '消費者インフレ期待'],
   [/\bInflation Expectations\b/gi, 'インフレ期待'],
   [/\bFlash Manufacturing PMI\b/gi, '製造業PMI速報'],
   [/\bFlash Services PMI\b/gi, 'サービス業PMI速報'],
@@ -230,6 +274,8 @@ const PHRASE_JA: [RegExp, string][] = [
   [/\bISM Manufacturing PMI\b/gi, 'ISM製造業PMI'],
   [/\bISM Services PMI\b/gi, 'ISM非製造業PMI'],
   [/\bManufacturing Prices\b/gi, '製造業価格指数'],
+  [/\bManufacturing Production\b/gi, '製造業生産'],
+  [/\bConstruction Output\b/gi, '建設業生産'],
   [/\bConstruction PMI\b/gi, '建設業PMI'],
   [/\bConstruction Spending\b/gi, '建設支出'],
   [/\bFactory Orders\b/gi, '工場受注'],
@@ -241,9 +287,11 @@ const PHRASE_JA: [RegExp, string][] = [
   [/\bNet Lending to Individuals\b/gi, '個人向け純貸出'],
   [/\bParliamentary Election\b/gi, '議会選挙'],
   [/\bGov Budget Balance\b/gi, '政府予算収支'],
+  [/\bFederal Budget Balance\b/gi, '連邦財政収支'],
   [/\bBudget Balance\b/gi, '予算収支'],
   [/\bCapital Spending\b/gi, '設備投資'],
   [/\bMoney Supply\b/gi, 'マネーサプライ'],
+  [/\bMoney Stock\b/gi, 'マネーストック'],
   [/\bShop Price Index\b/gi, '店舗価格指数'],
   [/\bNationwide HPI\b/gi, 'ネイションワイド住宅価格指数'],
   [/\bEconomic Optimism\b/gi, '経済楽観指数'],
@@ -263,14 +311,41 @@ const PHRASE_JA: [RegExp, string][] = [
   [/\bMeeting Minutes\b/gi, '議事要旨'],
   [/\bMonetary Policy Statement\b/gi, '金融政策声明'],
   [/\bConsumer Confidence\b/gi, '消費者信頼感'],
+  [/\bConsumer Credit\b/gi, '消費者信用残高'],
   [/\bBusiness Climate\b/gi, '企業景況感'],
   [/\bUnemployment Change\b/gi, '失業者数変化'],
   [/\bUnemployment Rate\b/gi, '失業率'],
+  [/\bEmployment Change\b/gi, '雇用者数変化'],
+  [/\bNonfarm Productivity\b/gi, '非農業部門生産性'],
+  [/\bUnit Labor Costs\b/gi, '単位労働コスト'],
+  [/\bWholesale Inventories\b/gi, '卸売在庫'],
+  [/\bAverage Cash Earnings\b/gi, '現金給与総額'],
+  [/\bHousehold Spending\b/gi, '家計調査・消費支出'],
+  [/\bGDP Price Index\b/gi, 'GDP物価指数'],
+  [/\bBank Lending\b/gi, '銀行貸出'],
+  [/\bMachine Tool Orders\b/gi, '工作機械受注'],
+  [/\bLeading Indicators\b/gi, '景気先行指数'],
+  [/\bCurrent Account\b/gi, '経常収支'],
+  [/\bEconomy Watchers Sentiment\b/gi, '景気ウォッチャー調査'],
+  [/\bSentix Investor Confidence\b/gi, 'センティックス投資家信頼感'],
+  [/\bNFIB Small Business Index\b/gi, 'NFIB中小企業景況指数'],
+  [/\bFOMC Economic Projections\b/gi, 'FOMC経済見通し'],
+  [/\bBSI Manufacturing Index\b/gi, 'BSI製造業景況指数'],
+  [/\bRICS House Price Balance\b/gi, 'RICS住宅価格DI'],
+  [/\bIndex of Services\b/gi, 'サービス業指数'],
+  [/\bRetail Sales Monitor\b/gi, '小売売上高モニター'],
   [/\bRetail Sales\b/gi, '小売売上高'],
   [/\bTrade Balance\b/gi, '貿易収支'],
   [/\bCore CPI\b/gi, 'コアCPI'],
+  [/\bEurogroup Meetings\b/gi, 'ユーログループ会合'],
+  [/\bECOFIN Meetings\b/gi, 'ECOFIN理事会'],
+  [/\b3m\/3m\b/gi, '3カ月比'],
+  [/\bQuarterly\b/gi, '四半期'],
   [/\bMonthly\b/gi, '月次'],
   [/\bEstimate\b/gi, ''],
+  [/\bRevised\b/gi, '改定'],
+  [/\bFederal\b/gi, '連邦'],
+  [/\bMonitor\b/gi, 'モニター'],
   [/\bCPI\b/g, 'CPI'],
   [/\bGDP\b/g, 'GDP'],
   [/\bPrelim\b/gi, '速報'],
@@ -279,7 +354,9 @@ const PHRASE_JA: [RegExp, string][] = [
 ]
 
 function localizePersonName(name: string): string {
-  const parts = name.trim().split(/\s+/)
+  const n = name.trim()
+  if (/hernandez\s+de\s+cos/i.test(n)) return 'エルナンデス・デコス'
+  const parts = n.split(/\s+/).filter((p) => !/^de$/i.test(p))
   return parts.map((p) => NAME_JA[p] ?? p).join(' ')
 }
 
@@ -329,6 +406,12 @@ export function translateEventTitle(title: string): string {
 
   m = raw.match(/^BOJ\s+(?:Governor|Gov\.?)\s+(.+?)\s+Speaks$/i)
   if (m) return `日銀総裁 ${localizePersonName(m[1])} 発言`
+
+  m = raw.match(/^BOE\s+(?:Governor|Gov\.?)\s+(.+?)\s+Speaks$/i)
+  if (m) return `英中銀総裁 ${localizePersonName(m[1])} 発言`
+
+  m = raw.match(/^ECB\s+President-Designate\s+(.+?)\s+Speaks$/i)
+  if (m) return `ECB次期総裁 ${localizePersonName(m[1])} 発言`
 
   m = raw.match(/^ECB President\s+(.+?)\s+Speaks$/i)
   if (m) return `ECB総裁 ${localizePersonName(m[1])} 発言`
