@@ -84,7 +84,7 @@ import {
   eventsDueSoon,
   fetchCalendarEvents,
   fetchHeadlines,
-  isFxRelatedHeadline,
+  isMarketVoiceHeadline,
   type CalendarEvent,
   type Headline,
 } from './lib/newsFeed'
@@ -2578,9 +2578,9 @@ export default function App() {
       return ib - ia || b.time - a.time
     })
 
-    // Voice: FX-related only. X squawk chatter still needs release/major weight.
+    // Voice: FX / 株 / AI. X squawk chatter still needs release/major weight.
     const speakable = ranked.filter((h) => {
-      if (!isFxRelatedHeadline(h.title)) return false
+      if (!isMarketVoiceHeadline(h.title)) return false
       const imp = bandImportance(h.title)
       const squawk =
         h.source === 'X · FirstSquawk' ||

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import {
-  isFxRelatedHeadline,
+  isMarketVoiceHeadline,
   scoreHeadlineImportance,
   summarizeHeadline,
 } from './newsFeed'
@@ -34,21 +34,22 @@ describe('summarizeHeadline', () => {
   })
 })
 
-describe('isFxRelatedHeadline', () => {
-  it('keeps FX, rates, and macro prints', () => {
-    expect(isFxRelatedHeadline('ForexLive · USDJPY rises after CPI')).toBe(true)
-    expect(isFxRelatedHeadline('ドル円が急騰、介入警戒')).toBe(true)
-    expect(isFxRelatedHeadline('FJ · FOMC holds rates steady')).toBe(true)
-    expect(isFxRelatedHeadline('Investing · 米雇用統計の結果')).toBe(true)
+describe('isMarketVoiceHeadline', () => {
+  it('keeps FX, equity tape, and AI impact stories', () => {
+    expect(isMarketVoiceHeadline('ForexLive · USDJPY rises after CPI')).toBe(true)
+    expect(isMarketVoiceHeadline('ドル円が急騰、介入警戒')).toBe(true)
+    expect(isMarketVoiceHeadline('欧州株が小幅高')).toBe(true)
+    expect(isMarketVoiceHeadline('ナスダック急落、ハイテク株売り')).toBe(true)
+    expect(isMarketVoiceHeadline('NVIDIA · AI chip demand jumps')).toBe(true)
+    expect(isMarketVoiceHeadline('生成AI需要で半導体株が高い')).toBe(true)
   })
 
-  it('rejects equity and unrelated blurbs', () => {
-    expect(isFxRelatedHeadline('欧州株が小幅高')).toBe(false)
-    expect(isFxRelatedHeadline('Reuters · 豪産金ノーザン・スター、買収案拒否')).toBe(
-      false,
-    )
-    expect(isFxRelatedHeadline('FirstSquawk · HUANG COMMENT about a meeting')).toBe(
-      false,
-    )
+  it('rejects unrelated corporate blurbs', () => {
+    expect(
+      isMarketVoiceHeadline('Reuters · 豪産金ノーザン・スター、買収案拒否'),
+    ).toBe(false)
+    expect(
+      isMarketVoiceHeadline('FirstSquawk · private meeting postponed'),
+    ).toBe(false)
   })
 })

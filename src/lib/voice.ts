@@ -1,7 +1,7 @@
 /** Browser TTS + entry beep for KEHAI — 日本語ボイス優先・優先度キュー対応. */
 
 import { translateHeadline } from './jaHeadline'
-import { isFxRelatedHeadline, type CalendarEvent } from './newsFeed'
+import { isMarketVoiceHeadline, type CalendarEvent } from './newsFeed'
 
 let unlocked = false
 let rateVoiceOn = true
@@ -1180,13 +1180,13 @@ export function announceEventResult(e: CalendarEvent): void {
   )
 }
 
-/** 最新ヘッドライン（長文は短く）。為替関連のみ。重大はアラーム音→読み上げ。 */
+/** 最新ヘッドライン（長文は短く）。為替・株・AI。重大はアラーム音→読み上げ。 */
 export function announceHeadline(
   title: string,
   opts?: { importance?: number },
 ): void {
   if (!newsVoiceOn) return
-  if (!isFxRelatedHeadline(title)) return
+  if (!isMarketVoiceHeadline(title)) return
   const cleaned = cleanHeadlineForSpeech(title)
   if (!cleaned) return
   const short =

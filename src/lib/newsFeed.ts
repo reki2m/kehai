@@ -102,14 +102,31 @@ export function stripHeadlineLabel(title: string): string {
 }
 
 /**
- * TTS / voice gate: only FX-relevant headlines (rates, pairs, CB, macro prints).
- * Equity blurbs, corporate news, and unrelated politics stay silent.
+ * TTS / voice gate: FX + equity tape + AI/semiconductor impact stories.
+ * Random corporate M&A and non-market politics stay silent.
  */
 const FX_RELATED_RE =
   /ドル円|ユーロ円|ポンド円|豪ドル円|ドルスイス|対円|円相場|円安|円高|円買い|円売り|円介入|為替|ドル高|ドル安|ドル指数|通貨|外為|USD\/?JPY|EUR\/?USD|GBP\/?JPY|EUR\/?JPY|AUD\/?JPY|USD\/?CHF|GBP\/?USD|DXY|\bFX\b|forex|currency|\byen\b|\bdollar\b|euro\b|sterling|FRB|FOMC|\bFed\b|日銀|ECB|\bBOE\b|\bBoE\b|\bRBA\b|\bSNB\b|\bBOJ\b|\bBoJ\b|パウエル|植田|ラガルド|ベイリー|ベッセント|利上げ|利下げ|政策金利|金利決定|金利見通し|金利据え置き|イールド|米国債|国債利回り|\byields?\b|CPI|PPI|PCE|NFP|Non-?Farm|雇用統計|失業率|求人件数|GDP|ISM|PMI|小売売上|耐久財|消費者物価|生産者物価|関税|\btariffs?\b|制裁|地政学|リスクオフ|リスクオン|介入警戒|原油|WTI|金価格|ゴールド|\bgold\b/i
 
+const EQUITY_RELATED_RE =
+  /株価|株式|株が|株は|株式市場|株式相場|欧州株|米国株|日本株|中国株|ハイテク株|半導体株|銀行株|日経平均|日経225|TOPIX|ダウ|NYダウ|ナスダック|ナスダック総合|S&P\s*500|SPX|NDX|先物|IPO|上場廃止|時価総額|\bstocks?\b|\bequitys?\b|\bshares?\b|wall\s*street|sell[- ]?off|rally/i
+
+const AI_RELATED_RE =
+  /\bAI\b|ＡＩ|人工知能|生成AI|生成ＡＩ|ChatGPT|OpenAI|Anthropic|Gemini|DeepSeek|LLM|GPU|エヌビディア|NVIDIA|\bNVDA\b|Jensen\s+Huang|\bHuang\b|半導体|チップ|chipmaker|chip\b|TSMC|ブロードコム|Broadcom|AMD|Microsoft|マイクロソフト|Alphabet|Google|メタ\b|\bMeta\b|Apple|アップル|テスラ|\bTesla\b|OpenAI|機械学習|データセンター/i
+
+/** @deprecated Prefer isMarketVoiceHeadline — kept for call sites/tests. */
 export function isFxRelatedHeadline(title: string): boolean {
-  return FX_RELATED_RE.test(stripHeadlineLabel(title))
+  return isMarketVoiceHeadline(title)
+}
+
+/** Speak FX, equity index/tape, and AI/semiconductor impact headlines. */
+export function isMarketVoiceHeadline(title: string): boolean {
+  const t = stripHeadlineLabel(title)
+  return (
+    FX_RELATED_RE.test(t) ||
+    EQUITY_RELATED_RE.test(t) ||
+    AI_RELATED_RE.test(t)
+  )
 }
 
 /** Score a Reuters/Investing/X headline for desk color (1–5). Default = low. */
