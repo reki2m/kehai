@@ -6,7 +6,10 @@ import {
 } from '../lib/newsFeed'
 import { accountLabelJa, translateHeadline } from '../lib/jaHeadline'
 import { cachedJa, needsMachine, useJaHeadlines } from '../lib/jaMachine'
-import { translateEventTitle } from '../lib/jaNews'
+import {
+  displayCalendarCountry,
+  displayCalendarTitle,
+} from '../lib/jaNews'
 import { isBandWorthy } from '../lib/newsLearn'
 import { OFFICIAL_X_LABELS, SQUAWK_X_LABELS } from '../lib/xFeed'
 
@@ -210,7 +213,7 @@ export function SpeechMarquee({ events, headlines, nowMs }: Props) {
       for (const e of speeches.filter((x) => x.importance >= 4).slice(0, 3)) {
         push(
           e.id,
-          `要人予定 ${e.country} ${translateEventTitle(e.title)}`,
+          `要人予定 ${displayCalendarCountry(e.country)} ${displayCalendarTitle(e)}`,
           e.importance,
         )
       }
