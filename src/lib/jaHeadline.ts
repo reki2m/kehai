@@ -30,6 +30,7 @@ export function sourceLabelJa(source: string | undefined): string {
   if (/investing/i.test(source)) return 'インベスティング'
   if (/forex\s*factory/i.test(source)) return 'FXファクトリー'
   if (/^(FJ|financialjuice)$/i.test(source)) return 'フィナンシャルジュース'
+  if (/^forexlive$/i.test(source)) return 'フォレックスライブ'
   return accountLabelJa(source)
 }
 

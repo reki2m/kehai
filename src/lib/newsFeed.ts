@@ -2,6 +2,7 @@ import { parseFinancialJuiceRss } from './financialJuice'
 import { apiUrl, liveNewsUrl } from './http'
 import { sourceLabelJa, translateHeadline } from './jaHeadline'
 import { translateEventTitle } from './jaNews'
+import { parseForexLiveRss, parseInvestingRss } from './wireFeeds'
 
 export type NewsImpact = 'High' | 'Medium' | 'Low' | 'Holiday' | string
 
@@ -83,7 +84,7 @@ const HEADLINE_MID_RE =
 /** X rail prefixes. Wires stay quiet unless the post is a release or FX shock. */
 const X_VIP_RE = /^(トランプ|ベッセント)\s*·/
 const X_WIRE_RE =
-  /^(ロイター|ブルームバーグ|日経|FirstSquawk|DeItaone|LiveSquawk|FJ)\s*·/
+  /^(ロイター|ブルームバーグ|日経|FirstSquawk|DeItaone|LiveSquawk|FJ|ForexLive|Investing)\s*·/
 const X_MARKET_RE =
   /関税|ドル円|利下げ|利上げ|制裁|戦争|FRB|Fed\b|日銀|為替|tariff|yen\b|yield|sanction|ceasefire|recession/i
 const X_STAT_RE =
@@ -286,7 +287,7 @@ function mergeHeadlines(groups: Headline[][]): Headline[] {
   const out: Headline[] = []
   for (const group of groups) {
     for (const h of group) {
-      const key = h.title.replace(/^Reuters · /, '').toLowerCase()
+      const key = h.title.replace(/^(Reuters|FJ|ForexLive|Investing) · /i, '').toLowerCase()
       if (seen.has(key)) continue
       seen.add(key)
       out.push({
@@ -300,10 +301,10 @@ function mergeHeadlines(groups: Headline[][]): Headline[] {
       b.time - a.time ||
       (b.importance ?? 0) - (a.importance ?? 0),
   )
-  return out.slice(0, 28)
+  return out.slice(0, 40)
 }
 
-/** Reuters (via Google News) + Investing JP RSS / CI snapshot. */
+/** Fast wires first: FJ · ForexLive · Investing · Reuters / CI snapshot. */
 export async function fetchHeadlines(): Promise<Headline[]> {
   if (!import.meta.env.DEV) {
     const res = await fetch(liveNewsUrl('headlines'))
@@ -314,7 +315,16 @@ export async function fetchHeadlines(): Promise<Headline[]> {
       importance: h.importance ?? scoreHeadlineImportance(h.title),
     }))
   }
-  const [reuters, vip, investing, fj] = await Promise.all([
+  const [
+    reuters,
+    vip,
+    investingJp,
+    investingFx,
+    investingEco,
+    fj,
+    forexLive,
+    forexLiveCb,
+  ] = await Promise.all([
     fetch(apiUrl(`/api/gnews/rss/search?q=${REUTERS_GNEWS}`))
       .then(async (res) => {
         if (!res.ok) return [] as Headline[]
@@ -330,7 +340,19 @@ export async function fetchHeadlines(): Promise<Headline[]> {
     fetch(apiUrl('/api/investing-jp/rss/news_1.rss'))
       .then(async (res) => {
         if (!res.ok) return [] as Headline[]
-        return parseRssItems(await res.text(), 'Investing', 12)
+        return parseInvestingRss(await res.text(), 12)
+      })
+      .catch(() => [] as Headline[]),
+    fetch(apiUrl('/api/investing-rss/rss/news_1.rss'))
+      .then(async (res) => {
+        if (!res.ok) return [] as Headline[]
+        return parseInvestingRss(await res.text(), 10)
+      })
+      .catch(() => [] as Headline[]),
+    fetch(apiUrl('/api/investing-jp/rss/news_95.rss'))
+      .then(async (res) => {
+        if (!res.ok) return [] as Headline[]
+        return parseInvestingRss(await res.text(), 12)
       })
       .catch(() => [] as Headline[]),
     fetch(apiUrl('/api/financialjuice/feed.ashx'))
@@ -339,8 +361,29 @@ export async function fetchHeadlines(): Promise<Headline[]> {
         return parseFinancialJuiceRss(await res.text(), 16)
       })
       .catch(() => [] as Headline[]),
+    fetch(apiUrl('/api/forexlive/feed/news'))
+      .then(async (res) => {
+        if (!res.ok) return [] as Headline[]
+        return parseForexLiveRss(await res.text(), 14)
+      })
+      .catch(() => [] as Headline[]),
+    fetch(apiUrl('/api/forexlive/feed/centralbank'))
+      .then(async (res) => {
+        if (!res.ok) return [] as Headline[]
+        return parseForexLiveRss(await res.text(), 10)
+      })
+      .catch(() => [] as Headline[]),
   ])
-  const merged = mergeHeadlines([fj, vip, reuters, investing])
+  const merged = mergeHeadlines([
+    fj,
+    forexLive,
+    forexLiveCb,
+    investingEco,
+    investingFx,
+    investingJp,
+    vip,
+    reuters,
+  ])
   if (!merged.length) throw new Error('rss empty')
   return merged
 }

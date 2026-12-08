@@ -49,6 +49,12 @@ export default defineConfig({
         changeOrigin: true,
         rewrite: (path) => path.replace(/^\/api\/financialjuice/, ''),
       },
+      // ForexLive breaking + central-bank RSS
+      '/api/forexlive': {
+        target: 'https://www.forexlive.com',
+        changeOrigin: true,
+        rewrite: (path) => path.replace(/^\/api\/forexlive/, ''),
+      },
     },
   },
 })

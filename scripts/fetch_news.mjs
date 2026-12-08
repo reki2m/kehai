@@ -167,54 +167,99 @@ try {
   console.error('vip gnews fail', e.message || e)
 }
 
-let investing = []
-try {
-  const rssRes = await fetch('https://jp.investing.com/rss/news_1.rss', {
-    headers: { 'User-Agent': 'Mozilla/5.0 KEHAI-news' },
-  })
-  if (rssRes.ok) {
-    investing = parseRss(await rssRes.text(), 'Investing', 12)
+function parseLabeledRss(xml, source, label, idPrefix, limit, stripRe) {
+  const items = [...xml.matchAll(/<item>([\s\S]*?)<\/item>/g)].slice(0, limit)
+  const out = []
+  for (const m of items) {
+    const block = m[1]
+    let raw = decode(pick(block, 'title')).replace(/\s+/g, ' ').trim()
+    if (stripRe) raw = raw.replace(stripRe, '').trim()
+    if (!raw) continue
+    const link = pick(block, 'link')
+    const pub = pick(block, 'pubDate')
+    const guid = pick(block, 'guid')
+    const t = Date.parse(pub)
+    const time = Number.isFinite(t) ? Math.floor(t / 1000) : fetchedAt
+    out.push({
+      id: guid ? `${idPrefix}-${guid}` : `${idPrefix}-${time}-${raw.slice(0, 40)}`,
+      time,
+      title: `${label} · ${raw.slice(0, 180)}`,
+      link: link || undefined,
+      kind: 'headline',
+      source,
+      summary: raw,
+    })
   }
-} catch (e) {
-  console.error('investing fail', e.message || e)
+  return out
+}
+
+const UA = {
+  headers: {
+    'User-Agent':
+      'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36',
+  },
 }
 
 /** FinancialJuice public RSS — X/@financialjuice via FxEmbed is often 404/500. */
 let financialjuice = []
 try {
-  const rssRes = await fetch('https://www.financialjuice.com/feed.ashx', {
-    headers: { 'User-Agent': 'Mozilla/5.0 KEHAI-news' },
-  })
+  const rssRes = await fetch('https://www.financialjuice.com/feed.ashx', UA)
   if (rssRes.ok) {
-    const xml = await rssRes.text()
-    const items = [...xml.matchAll(/<item>([\s\S]*?)<\/item>/g)].slice(0, 16)
-    for (const m of items) {
-      const block = m[1]
-      const raw = decode(pick(block, 'title'))
-        .replace(/^FinancialJuice\s*:\s*/i, '')
-        .replace(/\s+/g, ' ')
-        .trim()
-      if (!raw) continue
-      const link = pick(block, 'link')
-      const pub = pick(block, 'pubDate')
-      const guid = pick(block, 'guid')
-      const t = Date.parse(pub)
-      const time = Number.isFinite(t) ? Math.floor(t / 1000) : fetchedAt
-      financialjuice.push({
-        id: guid ? `fj-${guid}` : `fj-${time}-${raw.slice(0, 40)}`,
-        time,
-        title: `FJ · ${raw.slice(0, 180)}`,
-        link: link || undefined,
-        kind: 'headline',
-        source: 'FJ',
-        summary: raw,
-      })
-    }
+    financialjuice = parseLabeledRss(
+      await rssRes.text(),
+      'FJ',
+      'FJ',
+      'fj',
+      16,
+      /^FinancialJuice\s*:\s*/i,
+    )
   } else {
     console.error('financialjuice status', rssRes.status)
   }
 } catch (e) {
   console.error('financialjuice fail', e.message || e)
+}
+
+let forexlive = []
+try {
+  const [newsRes, cbRes] = await Promise.all([
+    fetch('https://www.forexlive.com/feed/news', UA),
+    fetch('https://www.forexlive.com/feed/centralbank', UA),
+  ])
+  if (newsRes.ok) {
+    forexlive.push(
+      ...parseLabeledRss(await newsRes.text(), 'ForexLive', 'ForexLive', 'fl', 14),
+    )
+  } else {
+    console.error('forexlive news status', newsRes.status)
+  }
+  if (cbRes.ok) {
+    forexlive.push(
+      ...parseLabeledRss(await cbRes.text(), 'ForexLive', 'ForexLive', 'flcb', 10),
+    )
+  }
+} catch (e) {
+  console.error('forexlive fail', e.message || e)
+}
+
+let investingExtra = []
+try {
+  const [fxRes, ecoJpRes] = await Promise.all([
+    fetch('https://www.investing.com/rss/news_1.rss', UA),
+    fetch('https://jp.investing.com/rss/news_95.rss', UA),
+  ])
+  if (fxRes.ok) {
+    investingExtra.push(
+      ...parseLabeledRss(await fxRes.text(), 'Investing', 'Investing', 'inv', 10),
+    )
+  }
+  if (ecoJpRes.ok) {
+    investingExtra.push(
+      ...parseLabeledRss(await ecoJpRes.text(), 'Investing', 'Investing', 'inveco', 12),
+    )
+  }
+} catch (e) {
+  console.error('investing extra fail', e.message || e)
 }
 
 const X_ACCOUNTS = [
@@ -287,16 +332,37 @@ for (const account of X_ACCOUNTS) {
   }
 }
 
-const rssHeads = mergeHeadlines([financialjuice, vip, reuters, investing])
-const seenTitles = new Set(
-  picked.map((h) => h.title.replace(/^Reuters · /, '').trim().toLowerCase()),
-)
+let investing = []
+try {
+  const rssRes = await fetch('https://jp.investing.com/rss/news_1.rss', UA)
+  if (rssRes.ok) {
+    investing = parseLabeledRss(
+      await rssRes.text(),
+      'Investing',
+      'Investing',
+      'invjp',
+      12,
+    )
+  }
+} catch (e) {
+  console.error('investing fail', e.message || e)
+}
+
+const rssHeads = mergeHeadlines([
+  financialjuice,
+  forexlive,
+  investingExtra,
+  investing,
+  vip,
+  reuters,
+])
+const stripLabel = (t) =>
+  t.replace(/^(Reuters|FJ|ForexLive|Investing) · /i, '').trim().toLowerCase()
+const seenTitles = new Set(picked.map((h) => stripLabel(h.title)))
 const headlines = [
   ...picked,
-  ...rssHeads.filter(
-    (h) => !seenTitles.has(h.title.replace(/^Reuters · /, '').trim().toLowerCase()),
-  ),
-].slice(0, 32)
+  ...rssHeads.filter((h) => !seenTitles.has(stripLabel(h.title))),
+].slice(0, 40)
 
 writeFileSync(
   join(OUT, 'calendar.json'),
@@ -311,8 +377,9 @@ console.log('news ok', {
   headlines: headlines.length,
   reuters: reuters.length,
   vip: vip.length,
-  investing: investing.length,
+  investing: investing.length + investingExtra.length,
   financialjuice: financialjuice.length,
+  forexlive: forexlive.length,
   x: picked.length,
   fetchedAt,
 })
