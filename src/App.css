@@ -186,6 +186,23 @@
   line-height: 1.25;
 }
 
+.desk-strip-aux .day-report-net-hero {
+  font-size: clamp(1.35rem, 2vw, 1.85rem);
+}
+
+.desk-strip-aux .day-report-windows {
+  margin-top: 0.2rem;
+  gap: 0.2rem;
+}
+
+.desk-strip-aux .day-report-windows li {
+  padding: 0.12rem 0.2rem;
+}
+
+.desk-strip-aux .day-report-windows strong {
+  font-size: 0.72rem;
+}
+
 .day-report-grid {
   display: grid;
   grid-template-columns: 1fr 1fr;
@@ -789,7 +806,11 @@
   display: flex;
   flex-direction: column;
   gap: 0.2rem;
-  overflow: hidden; /* pin score; scroll only .desk-aux-scroll */
+  /* Whole 本日の成績 box scrolls — pinned hero was eating the scroll area. */
+  overflow-x: hidden;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  -webkit-overflow-scrolling: touch;
 }
 
 .desk-strip-aux .day-report {
@@ -800,12 +821,9 @@
 }
 
 .desk-aux-scroll {
-  flex: 1 1 auto;
+  flex: 0 0 auto;
   min-height: 0;
-  overflow-x: hidden;
-  overflow-y: auto;
-  overscroll-behavior: contain;
-  -webkit-overflow-scrolling: touch;
+  overflow: visible;
 }
 
 .desk-strip-aux .desk-ops {
