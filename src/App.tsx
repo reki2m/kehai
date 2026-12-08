@@ -84,6 +84,7 @@ import {
   eventsDueSoon,
   fetchCalendarEvents,
   fetchHeadlines,
+  isFxRelatedHeadline,
   type CalendarEvent,
   type Headline,
 } from './lib/newsFeed'
@@ -2577,9 +2578,9 @@ export default function App() {
       return ib - ia || b.time - a.time
     })
 
-    // X squawk chatter floods — speak releases / majors only.
-    // FJ / ForexLive / Investing RSS are treated as latest news wires.
+    // Voice: FX-related only. X squawk chatter still needs release/major weight.
     const speakable = ranked.filter((h) => {
+      if (!isFxRelatedHeadline(h.title)) return false
       const imp = bandImportance(h.title)
       const squawk =
         h.source === 'X · FirstSquawk' ||

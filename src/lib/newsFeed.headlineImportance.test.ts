@@ -1,5 +1,9 @@
 import { describe, expect, it } from 'vitest'
-import { scoreHeadlineImportance, summarizeHeadline } from './newsFeed'
+import {
+  isFxRelatedHeadline,
+  scoreHeadlineImportance,
+  summarizeHeadline,
+} from './newsFeed'
 
 describe('scoreHeadlineImportance', () => {
   it('keeps ordinary FX blurbs low', () => {
@@ -27,5 +31,24 @@ describe('summarizeHeadline', () => {
     })
     expect(s).toContain('本文寄りの要約')
     expect(s).not.toContain('未取得')
+  })
+})
+
+describe('isFxRelatedHeadline', () => {
+  it('keeps FX, rates, and macro prints', () => {
+    expect(isFxRelatedHeadline('ForexLive · USDJPY rises after CPI')).toBe(true)
+    expect(isFxRelatedHeadline('ドル円が急騰、介入警戒')).toBe(true)
+    expect(isFxRelatedHeadline('FJ · FOMC holds rates steady')).toBe(true)
+    expect(isFxRelatedHeadline('Investing · 米雇用統計の結果')).toBe(true)
+  })
+
+  it('rejects equity and unrelated blurbs', () => {
+    expect(isFxRelatedHeadline('欧州株が小幅高')).toBe(false)
+    expect(isFxRelatedHeadline('Reuters · 豪産金ノーザン・スター、買収案拒否')).toBe(
+      false,
+    )
+    expect(isFxRelatedHeadline('FirstSquawk · HUANG COMMENT about a meeting')).toBe(
+      false,
+    )
   })
 })

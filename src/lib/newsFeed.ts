@@ -90,10 +90,33 @@ const X_MARKET_RE =
 const X_STAT_RE =
   /ISM|CPI|PPI|PCE|GDP|失業|雇用統計|小売売上|天然ガス|Natural Gas|Jobless|Payroll|NFP|PMI|ACTUAL|実績|介入|原油|在庫|inventor/i
 
+/** Strip desk wire labels before topic matching. */
+export function stripHeadlineLabel(title: string): string {
+  return title
+    .normalize('NFKC')
+    .replace(
+      /^(Reuters|FJ|ForexLive|Investing|FirstSquawk|DeItaone|LiveSquawk|トランプ|ベッセント|ロイター|ブルームバーグ|日経|フィナンシャルジュース|フォレックスライブ|インベスティング)\s*·\s*/i,
+      '',
+    )
+    .trim()
+}
+
+/**
+ * TTS / voice gate: only FX-relevant headlines (rates, pairs, CB, macro prints).
+ * Equity blurbs, corporate news, and unrelated politics stay silent.
+ */
+const FX_RELATED_RE =
+  /ドル円|ユーロ円|ポンド円|豪ドル円|ドルスイス|対円|円相場|円安|円高|円買い|円売り|円介入|為替|ドル高|ドル安|ドル指数|通貨|外為|USD\/?JPY|EUR\/?USD|GBP\/?JPY|EUR\/?JPY|AUD\/?JPY|USD\/?CHF|GBP\/?USD|DXY|\bFX\b|forex|currency|\byen\b|\bdollar\b|euro\b|sterling|FRB|FOMC|\bFed\b|日銀|ECB|\bBOE\b|\bBoE\b|\bRBA\b|\bSNB\b|\bBOJ\b|\bBoJ\b|パウエル|植田|ラガルド|ベイリー|ベッセント|利上げ|利下げ|政策金利|金利決定|金利見通し|金利据え置き|イールド|米国債|国債利回り|\byields?\b|CPI|PPI|PCE|NFP|Non-?Farm|雇用統計|失業率|求人件数|GDP|ISM|PMI|小売売上|耐久財|消費者物価|生産者物価|関税|\btariffs?\b|制裁|地政学|リスクオフ|リスクオン|介入警戒|原油|WTI|金価格|ゴールド|\bgold\b/i
+
+export function isFxRelatedHeadline(title: string): boolean {
+  return FX_RELATED_RE.test(stripHeadlineLabel(title))
+}
+
 /** Score a Reuters/Investing/X headline for desk color (1–5). Default = low. */
 export function scoreHeadlineImportance(title: string): Importance {
-  const t = title.replace(/^Reuters ·\s*/i, '').normalize('NFKC')
-  if (X_VIP_RE.test(t)) {
+  const raw = title.normalize('NFKC')
+  const t = stripHeadlineLabel(title)
+  if (X_VIP_RE.test(raw)) {
     if (
       HEADLINE_CRIT_RE.test(t) ||
       TIER5_RE.test(t) ||
@@ -104,7 +127,7 @@ export function scoreHeadlineImportance(title: string): Importance {
     }
     return 3
   }
-  if (X_WIRE_RE.test(t)) {
+  if (X_WIRE_RE.test(raw)) {
     if (HEADLINE_CRIT_RE.test(t) || TIER5_RE.test(t) || X_STAT_RE.test(t)) return 5
     if (X_MARKET_RE.test(t) || HEADLINE_HI_RE.test(t)) return 4
     return 3
