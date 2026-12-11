@@ -57,6 +57,10 @@ let resumeKeepAliveId: number | null = null
  */
 let utterGen = 0
 let drainTimer: number | null = null
+/** Shared WebAudio graph so the volume slider controls every beep/alarm. */
+let audioCtx: AudioContext | null = null
+let masterGain: GainNode | null = null
+let volumePreviewTimer: number | null = null
 
 export function isVoiceUnlocked() {
   return unlocked
@@ -97,16 +101,94 @@ export function getVoiceVolume() {
   return voiceVolume
 }
 
+/** Perceptual master level — low slider values must feel quieter. */
+function masterVolumeValue(): number {
+  if (voiceVolume <= 0) return 0
+  return Math.pow(voiceVolume, 1.35)
+}
+
+function ensureAudio(): { ctx: AudioContext; master: GainNode } | null {
+  if (typeof window === 'undefined') return null
+  try {
+    if (!audioCtx || !masterGain) {
+      const Ctx =
+        window.AudioContext ||
+        (window as unknown as { webkitAudioContext: typeof AudioContext })
+          .webkitAudioContext
+      audioCtx = new Ctx()
+      masterGain = audioCtx.createGain()
+      masterGain.gain.value = masterVolumeValue()
+      masterGain.connect(audioCtx.destination)
+    }
+    if (audioCtx.state === 'suspended') void audioCtx.resume()
+    return { ctx: audioCtx, master: masterGain }
+  } catch {
+    return null
+  }
+}
+
+function applyMasterVolume(): void {
+  const graph = ensureAudio()
+  if (!graph) return
+  try {
+    graph.master.gain.cancelScheduledValues(graph.ctx.currentTime)
+    graph.master.gain.setTargetAtTime(
+      masterVolumeValue(),
+      graph.ctx.currentTime,
+      0.015,
+    )
+  } catch {
+    graph.master.gain.value = masterVolumeValue()
+  }
+}
+
+/** Short tick so the slider change is audible even when TTS ignores volume. */
+export function playVolumePreview(): void {
+  if (!unlocked) return
+  const graph = ensureAudio()
+  if (!graph || voiceVolume <= 0) return
+  try {
+    const { ctx, master } = graph
+    const now = ctx.currentTime
+    const osc = ctx.createOscillator()
+    const gain = ctx.createGain()
+    osc.type = 'sine'
+    osc.frequency.value = 880
+    gain.gain.setValueAtTime(0.0001, now)
+    gain.gain.exponentialRampToValueAtTime(0.2, now + 0.015)
+    gain.gain.exponentialRampToValueAtTime(0.0001, now + 0.12)
+    osc.connect(gain)
+    gain.connect(master)
+    osc.start(now)
+    osc.stop(now + 0.14)
+  } catch {
+    /* ignore */
+  }
+}
+
+/** Envelope peak for tones — loudness comes from masterGain / voiceVolume. */
+function tonePeak(peak: number): number {
+  return Math.max(0.0001, peak)
+}
+
 /** 0〜1。読み上げと警告音の両方に反映。 */
-export function setVoiceVolume(v: number) {
+export function setVoiceVolume(v: number, opts?: { preview?: boolean }) {
   voiceVolume = Math.min(1, Math.max(0, v))
   try {
     localStorage.setItem(VOLUME_KEY, String(voiceVolume))
   } catch {
     /* ignore */
   }
-  // Chromium often ignores mid-utterance volume; restart soft speech so the
-  // next line picks up the new level. Never yank critical (priority 0/1) mid-line.
+  applyMasterVolume()
+  // Chromium often ignores mid-utterance volume; poke the live utterance and
+  // restart soft speech so the next line picks up the new level.
+  if (activeUtterance) {
+    try {
+      activeUtterance.volume = utterVolume()
+    } catch {
+      /* ignore */
+    }
+  }
   if (
     typeof window !== 'undefined' &&
     'speechSynthesis' in window &&
@@ -116,6 +198,13 @@ export function setVoiceVolume(v: number) {
     hardCancelSpeech()
     scheduleDrain(40)
   }
+  if (opts?.preview === false || !unlocked) return
+  if (typeof window === 'undefined') return
+  if (volumePreviewTimer != null) window.clearTimeout(volumePreviewTimer)
+  volumePreviewTimer = window.setTimeout(() => {
+    volumePreviewTimer = null
+    playVolumePreview()
+  }, 40)
 }
 
 export function isSpeechBusy(): boolean {
@@ -206,14 +295,10 @@ export function stopSpeech(): void {
   hardCancelSpeech()
 }
 
-function beepGain(peak: number): number {
-  return Math.max(0.0001, peak * voiceVolume)
-}
-
-/** Chromium sometimes ignores volume=0 or extreme values. */
+/** Chromium often ignores SpeechSynthesis volume; still set the real level. */
 function utterVolume(): number {
   if (voiceVolume <= 0) return 0
-  return Math.min(1, Math.max(0.05, voiceVolume))
+  return Math.min(1, Math.max(0, voiceVolume))
 }
 
 function refreshVoices(): void {
@@ -427,6 +512,14 @@ function drainQueue(): void {
       speakingPriority = null
       scheduleDrain(delay)
     }
+    u.onstart = () => {
+      // Re-assert in case Chrome reset volume when the utterance started.
+      try {
+        u.volume = utterVolume()
+      } catch {
+        /* ignore */
+      }
+    }
     u.onend = () => finish(220)
     u.onerror = () => finish(100)
     // Watchdog: generous; extend while the engine is still speaking.
@@ -531,23 +624,9 @@ export function unlockAudio(): void {
       /* ignore */
     }
   }
-  try {
-    const Ctx =
-      window.AudioContext ||
-      (window as unknown as { webkitAudioContext: typeof AudioContext })
-        .webkitAudioContext
-    const ctx = new Ctx()
-    const osc = ctx.createOscillator()
-    const gain = ctx.createGain()
-    gain.gain.value = 0.0001
-    osc.connect(gain)
-    gain.connect(ctx.destination)
-    osc.start()
-    osc.stop(ctx.currentTime + 0.01)
-    void ctx.resume()
-  } catch {
-    /* ignore */
-  }
+  // Warm the shared graph under the user gesture (required on mobile).
+  ensureAudio()
+  applyMasterVolume()
   // Silent unlock — avoid the stiff「サインを読み上げます」line.
 }
 
@@ -743,13 +822,10 @@ export function nudgeSpeechEngine(): void {
 
 export function playReadyBeep(side: 'BUY' | 'SELL'): void {
   if (!unlocked || !entrySoundOn) return
+  const graph = ensureAudio()
+  if (!graph) return
   try {
-    const Ctx =
-      window.AudioContext ||
-      (window as unknown as { webkitAudioContext: typeof AudioContext })
-        .webkitAudioContext
-    const ctx = new Ctx()
-    void ctx.resume()
+    const { ctx, master } = graph
     const now = ctx.currentTime
     const f = side === 'BUY' ? 740 : 520
     const osc = ctx.createOscillator()
@@ -757,10 +833,10 @@ export function playReadyBeep(side: 'BUY' | 'SELL'): void {
     osc.type = 'triangle'
     osc.frequency.value = f
     gain.gain.setValueAtTime(0.0001, now)
-    gain.gain.exponentialRampToValueAtTime(beepGain(0.1), now + 0.02)
+    gain.gain.exponentialRampToValueAtTime(tonePeak(0.1), now + 0.02)
     gain.gain.exponentialRampToValueAtTime(0.0001, now + 0.18)
     osc.connect(gain)
-    gain.connect(ctx.destination)
+    gain.connect(master)
     osc.start(now)
     osc.stop(now + 0.22)
   } catch {
@@ -770,13 +846,10 @@ export function playReadyBeep(side: 'BUY' | 'SELL'): void {
 
 export function playEntryBeep(action: 'LONG' | 'SHORT'): void {
   if (!unlocked || !entrySoundOn) return
+  const graph = ensureAudio()
+  if (!graph) return
   try {
-    const Ctx =
-      window.AudioContext ||
-      (window as unknown as { webkitAudioContext: typeof AudioContext })
-        .webkitAudioContext
-    const ctx = new Ctx()
-    void ctx.resume()
+    const { ctx, master } = graph
     const now = ctx.currentTime
     const freqs = action === 'LONG' ? [880, 1174] : [660, 440]
     freqs.forEach((f, i) => {
@@ -785,10 +858,13 @@ export function playEntryBeep(action: 'LONG' | 'SHORT'): void {
       osc.type = 'sine'
       osc.frequency.value = f
       gain.gain.setValueAtTime(0.0001, now)
-      gain.gain.exponentialRampToValueAtTime(beepGain(0.18), now + 0.02 + i * 0.08)
+      gain.gain.exponentialRampToValueAtTime(
+        tonePeak(0.18),
+        now + 0.02 + i * 0.08,
+      )
       gain.gain.exponentialRampToValueAtTime(0.0001, now + 0.28 + i * 0.1)
       osc.connect(gain)
-      gain.connect(ctx.destination)
+      gain.connect(master)
       osc.start(now + i * 0.08)
       osc.stop(now + 0.35 + i * 0.1)
     })
@@ -799,13 +875,10 @@ export function playEntryBeep(action: 'LONG' | 'SHORT'): void {
 
 function playAlertBeep(importance: number): void {
   if (!unlocked) return
+  const graph = ensureAudio()
+  if (!graph) return
   try {
-    const Ctx =
-      window.AudioContext ||
-      (window as unknown as { webkitAudioContext: typeof AudioContext })
-        .webkitAudioContext
-    const ctx = new Ctx()
-    void ctx.resume()
+    const { ctx, master } = graph
     const now = ctx.currentTime
     const base = importance >= 5 ? 988 : importance >= 4 ? 784 : 660
     ;[0, 0.18, 0.36].forEach((delay, i) => {
@@ -815,10 +888,13 @@ function playAlertBeep(importance: number): void {
       osc.type = 'triangle'
       osc.frequency.value = base
       gain.gain.setValueAtTime(0.0001, now + delay)
-      gain.gain.exponentialRampToValueAtTime(beepGain(0.16), now + delay + 0.02)
+      gain.gain.exponentialRampToValueAtTime(
+        tonePeak(0.16),
+        now + delay + 0.02,
+      )
       gain.gain.exponentialRampToValueAtTime(0.0001, now + delay + 0.14)
       osc.connect(gain)
-      gain.connect(ctx.destination)
+      gain.connect(master)
       osc.start(now + delay)
       osc.stop(now + delay + 0.16)
     })
@@ -830,13 +906,10 @@ function playAlertBeep(importance: number): void {
 /** 重大ニュース用：はっきり分かる短いアラーム（警告ビープより強め）。 */
 export function playMajorNewsAlarm(importance = 5): void {
   if (!unlocked) return
+  const graph = ensureAudio()
+  if (!graph) return
   try {
-    const Ctx =
-      window.AudioContext ||
-      (window as unknown as { webkitAudioContext: typeof AudioContext })
-        .webkitAudioContext
-    const ctx = new Ctx()
-    void ctx.resume()
+    const { ctx, master } = graph
     const now = ctx.currentTime
     const bursts = importance >= 5 ? 5 : 4
     const hi = importance >= 5 ? 1480 : 1240
@@ -848,10 +921,10 @@ export function playMajorNewsAlarm(importance = 5): void {
       osc.frequency.value = i % 2 === 0 ? hi : lo
       const t0 = now + i * 0.14
       gain.gain.setValueAtTime(0.0001, t0)
-      gain.gain.exponentialRampToValueAtTime(beepGain(0.26), t0 + 0.02)
+      gain.gain.exponentialRampToValueAtTime(tonePeak(0.26), t0 + 0.02)
       gain.gain.exponentialRampToValueAtTime(0.0001, t0 + 0.12)
       osc.connect(gain)
-      gain.connect(ctx.destination)
+      gain.connect(master)
       osc.start(t0)
       osc.stop(t0 + 0.14)
     }
@@ -882,13 +955,10 @@ export function isMajorNewsImportance(importance: number): boolean {
 /** 介入警戒：長めのサイレン（下落専用） */
 export function playInterventionSiren(): void {
   if (!unlocked || !shockAlertOn) return
+  const graph = ensureAudio()
+  if (!graph) return
   try {
-    const Ctx =
-      window.AudioContext ||
-      (window as unknown as { webkitAudioContext: typeof AudioContext })
-        .webkitAudioContext
-    const ctx = new Ctx()
-    void ctx.resume()
+    const { ctx, master } = graph
     const now = ctx.currentTime
     // Alternating high/low wail ~1.6s
     const steps = [
@@ -908,10 +978,10 @@ export function playInterventionSiren(): void {
       osc.type = 'sawtooth'
       osc.frequency.setValueAtTime(s.f, t)
       gain.gain.setValueAtTime(0.0001, t)
-      gain.gain.exponentialRampToValueAtTime(beepGain(0.28), t + 0.03)
+      gain.gain.exponentialRampToValueAtTime(tonePeak(0.28), t + 0.03)
       gain.gain.exponentialRampToValueAtTime(0.0001, t + s.d)
       osc.connect(gain)
-      gain.connect(ctx.destination)
+      gain.connect(master)
       osc.start(t)
       osc.stop(t + s.d + 0.02)
       t += s.d * 0.92
@@ -948,13 +1018,10 @@ export function announceInterventionWatch(opts: {
 /** 急変専用：短く強いサイレン風ビープ（上下で音色を変える） */
 export function playShockBeep(direction: 'UP' | 'DOWN'): void {
   if (!unlocked || !shockAlertOn) return
+  const graph = ensureAudio()
+  if (!graph) return
   try {
-    const Ctx =
-      window.AudioContext ||
-      (window as unknown as { webkitAudioContext: typeof AudioContext })
-        .webkitAudioContext
-    const ctx = new Ctx()
-    void ctx.resume()
+    const { ctx, master } = graph
     const now = ctx.currentTime
     const freqs =
       direction === 'UP'
@@ -967,10 +1034,10 @@ export function playShockBeep(direction: 'UP' | 'DOWN'): void {
       osc.frequency.value = f
       const t0 = now + i * 0.09
       gain.gain.setValueAtTime(0.0001, t0)
-      gain.gain.exponentialRampToValueAtTime(beepGain(0.22), t0 + 0.015)
+      gain.gain.exponentialRampToValueAtTime(tonePeak(0.22), t0 + 0.015)
       gain.gain.exponentialRampToValueAtTime(0.0001, t0 + 0.1)
       osc.connect(gain)
-      gain.connect(ctx.destination)
+      gain.connect(master)
       osc.start(t0)
       osc.stop(t0 + 0.12)
     })

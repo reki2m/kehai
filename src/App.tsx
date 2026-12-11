@@ -2941,7 +2941,10 @@ export default function App() {
                 >
                   {briefSpeaking ? '停止' : 'まとめ'}
                 </button>
-                <label className="voice-volume" title="読み上げ・警告音の音量">
+                <label
+                  className="voice-volume"
+                  title="読み上げ・警告音の音量（動かすとテスト音が鳴る）"
+                >
                   <span>音量</span>
                   <input
                     type="range"

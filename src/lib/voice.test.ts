@@ -18,11 +18,11 @@ describe('voice helpers', () => {
   })
 
   it('clamps and stores volume', () => {
-    setVoiceVolume(1.5)
+    setVoiceVolume(1.5, { preview: false })
     expect(getVoiceVolume()).toBe(1)
-    setVoiceVolume(-1)
+    setVoiceVolume(-1, { preview: false })
     expect(getVoiceVolume()).toBe(0)
-    setVoiceVolume(0.4)
+    setVoiceVolume(0.4, { preview: false })
     expect(getVoiceVolume()).toBe(0.4)
   })
 
