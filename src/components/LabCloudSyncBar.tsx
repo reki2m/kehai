@@ -46,6 +46,10 @@ export function LabCloudSyncBar({
           ? ` · 送信 ${new Date(meta.lastPushAt).toLocaleString('ja-JP', { timeZone: 'Asia/Tokyo' })}`
           : ''}
       </p>
+      <p className="lab-note">
+        必須設定なし（2020-26学習はアプリ同梱）· 端末またぎだけ同期キー ·
+        クラウド本線はサーバの Upstash · GMO発注はサーバのプロキシURL
+      </p>
       <div className="lab-ack lab-cloud-row">
         <input
           type={showKey ? 'text' : 'password'}

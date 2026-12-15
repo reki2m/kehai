@@ -10,6 +10,7 @@ describe('labProduct', () => {
   it('names the personal ops product', () => {
     expect(LAB_PRODUCT_NAME).toContain('ラボ')
     expect(labProductBanner()).toContain('個人運用')
+    expect(labProductBanner()).toContain('2020-26')
     expect(labProductRulesLead()).toContain('holdout合格')
   })
 

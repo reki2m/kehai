@@ -6201,6 +6201,69 @@
   }
 }
 
+.lab-fullspan {
+  margin: 0.45rem 0 0.55rem;
+  padding: 0.45rem 0.5rem;
+  border: 1px solid rgba(94, 234, 212, 0.28);
+  background: rgba(15, 23, 42, 0.32);
+}
+
+.lab-fullspan-years {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: 0.25rem;
+  align-items: end;
+  min-height: 3.2rem;
+  margin: 0.35rem 0 0.25rem;
+}
+
+.lab-fullspan-years > div {
+  display: grid;
+  grid-template-rows: auto 1fr auto;
+  justify-items: center;
+  gap: 0.12rem;
+  font-size: 0.68rem;
+  min-height: 3rem;
+}
+
+.lab-fullspan-years i {
+  display: block;
+  width: 70%;
+  min-height: 0.2rem;
+  height: var(--h, 20%);
+  align-self: end;
+  background: rgba(148, 163, 184, 0.55);
+}
+
+.lab-fullspan-years .up i {
+  background: rgba(94, 234, 212, 0.75);
+}
+
+.lab-fullspan-years .down i {
+  background: rgba(252, 165, 165, 0.75);
+}
+
+.lab-fullspan-years em {
+  font-style: normal;
+  font-size: 0.62rem;
+  color: var(--muted);
+}
+
+.lab-fullspan-lessons {
+  list-style: none;
+  margin: 0.25rem 0 0;
+  padding: 0;
+  display: grid;
+  gap: 0.2rem;
+  font-size: 0.72rem;
+  color: var(--muted);
+}
+
+.lab-fullspan-lessons li {
+  padding: 0.15rem 0;
+  border-top: 1px solid rgba(148, 163, 184, 0.15);
+}
+
 .lab-fleet {
   margin: 0 0 0.55rem;
   padding: 0.45rem 0.5rem;

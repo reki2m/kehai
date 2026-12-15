@@ -26,7 +26,7 @@ export function labProductPillars(): string[] {
 }
 
 export function labProductBanner(): string {
-  return `${LAB_PRODUCT_NAME} · 個人運用完成形 · 平日チェック / 週末レビュー / 同期 / 確認発注`
+  return `${LAB_PRODUCT_NAME} · 個人運用完成形 · 2020-26学習反映 · 平日チェック / 週末レビュー / 同期 / 確認発注`
 }
 
 export function labProductRulesLead(): string {
