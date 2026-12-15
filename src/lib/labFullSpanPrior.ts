@@ -91,3 +91,36 @@ export function fullSpanSummaryLine(): string {
     `EV${s.ev}p · 総${s.totalNet}p/${s.totalTrades}本`
   )
 }
+
+/** Runtime sanity for frozen prior (blocks silent bad JSON). */
+export function assertFullSpanPriorIntegrity(): {
+  ok: boolean
+  reason: string
+} {
+  const p = USDJPY_FULL_SPAN_PRIOR
+  if (p.kind !== 'lab-full-span-prior-v1') {
+    return { ok: false, reason: `prior kind不正: ${String(p.kind)}` }
+  }
+  if (p.from !== '2020-01') {
+    return { ok: false, reason: `from不正: ${p.from}` }
+  }
+  if (!String(p.to).startsWith('2026')) {
+    return { ok: false, reason: `to不正: ${p.to}` }
+  }
+  if (!Array.isArray(p.yearly) || p.yearly.length < 7) {
+    return { ok: false, reason: `年次不足: ${p.yearly?.length ?? 0}` }
+  }
+  const years = new Set(p.yearly.map((y) => y.year))
+  for (const y of [2020, 2021, 2022, 2023, 2024, 2025, 2026]) {
+    if (!years.has(y)) {
+      return { ok: false, reason: `${y}年が欠落` }
+    }
+  }
+  if (!(p.summary.months >= 80)) {
+    return { ok: false, reason: `月数不足: ${p.summary.months}` }
+  }
+  if (!(p.defendHints.seasonalTightenMonths.length >= 1)) {
+    return { ok: false, reason: '季節弱月ヒントなし' }
+  }
+  return { ok: true, reason: 'ok' }
+}

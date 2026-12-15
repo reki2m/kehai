@@ -12,7 +12,9 @@
     "test:watch": "vitest",
     "fetch:live": "node scripts/fetch_live.mjs",
     "fetch:news": "node scripts/fetch_news.mjs",
-    "report:daily": "npx --yes tsx scripts/daily_cost_report.ts"
+    "report:daily": "npx --yes tsx scripts/daily_cost_report.ts",
+    "audit:fullspan": "python3 backtest/hf_full_span_audit.py",
+    "audit:core-bands": "python3 backtest/hf_core_band_audit.py"
   },
   "dependencies": {
     "@microsoft/signalr": "^8.0.29",
