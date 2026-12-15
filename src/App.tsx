@@ -14,6 +14,7 @@ import { LabShadowPanel } from './components/LabShadowPanel'
 import { getDeskPairProfile } from './lib/deskPairProfiles'
 import { SystemReportPanel } from './components/SystemReportPanel'
 import { useLabShadow } from './hooks/useLabShadow'
+import { PEAK_LIVE_ALERTS } from './lib/strategyLive'
 import {
   LAB_DONCHIAN_SPEC,
   labOrderCard,
@@ -2172,8 +2173,9 @@ export default function App() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [openPips, stats.open?.id, voiceOn, slipInput, lastCandleTime])
 
-  // Entry / READY alerts only when the signal *changes* (never announce 待機).
+  // Peak Entry / READY — retired as live alerts (lab Donchian is the shipped path).
   useEffect(() => {
+    if (!PEAK_LIVE_ALERTS) return
     if (!last || inPosition) return
     const action = raw.action
     if (action === 'WAIT') {
@@ -2278,8 +2280,9 @@ export default function App() {
     inPosition,
   ])
 
-  // Other desk pairs' READY/GO while the chart stays on one symbol.
+  // Other desk pairs' Peak READY/GO — off in the shipped Donchian build.
   useEffect(() => {
+    if (!PEAK_LIVE_ALERTS) return
     if (!deskPicks.length) return
     for (const row of deskPicks) {
       const action = row.action

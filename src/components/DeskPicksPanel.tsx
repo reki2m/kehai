@@ -22,8 +22,8 @@ function fmt(pairId: PairId, n: number | null | undefined): string {
 }
 
 /**
- * Advisory rank for the five desk FX pairs.
- * Each pair uses the same Peak SL12/TP24 as USDJPY; GO rows show prices.
+ * Retired Peak research board for the five desk FX pairs.
+ * Live alerts are off — lab Donchian USDJPY is the shipped strategy.
  */
 export function DeskPicksPanel({
   rows,
@@ -33,13 +33,13 @@ export function DeskPicksPanel({
   loading,
 }: Props) {
   return (
-    <section className="desk-picks" aria-label="デスク銘柄 Peak 推奨">
+    <section className="desk-picks" aria-label="旧Peak研究板（通知オフ）">
       <div className="desk-picks-head">
-        <h2>5銘柄 · ピーク推奨</h2>
+        <h2>5銘柄 · 旧Peak（通知オフ）</h2>
         <p className="desk-picks-lead">
           {loading && rows.length === 0
             ? 'スキャン中…'
-            : `SL/TPはATR連動（基準12/24）· ATR≥${SIMPLE.minAtrPips}`}
+            : `研究残置 · ライブ通知なし · 基準SL/TP ${SIMPLE.slPips}/${SIMPLE.tpPips}`}
         </p>
       </div>
       <ol className="desk-picks-list">

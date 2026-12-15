@@ -1,5 +1,7 @@
 import { SESSION_PROFILES } from '../lib/apex'
 import { brokerSpreadPips } from '../lib/filters'
+import { LAB_DONCHIAN_SPEC } from '../lib/labDonchian'
+import { LIVE_STRATEGY_LABEL, liveStrategySummary } from '../lib/strategyLive'
 import { SIMPLE } from '../lib/simpleSignal'
 
 interface Props {
@@ -13,6 +15,7 @@ export function RulesPanel({ compact = false }: Props) {
     SESSION_PROFILES.london,
     SESSION_PROFILES.ny,
   ]
+  const dayCap = LAB_DONCHIAN_SPEC.dayLossCap
   return (
     <section
       className={`rules-panel${compact ? ' rules-panel-compact' : ''}`}
@@ -20,35 +23,28 @@ export function RulesPanel({ compact = false }: Props) {
     >
       <h2>ルール</h2>
       <p className="rules-lead">
-        Peak Drive 手動デスク · スプレッドは銘柄別GMO想定（0.2はドル円のみ）·
-        学習はリスク制御のみ · 常勝保証なし
+        完成形: {LIVE_STRATEGY_LABEL}がライブ通知 · Peakは研究板のみ（通知オフ）·
+        スプレッドGMO想定 · 常勝保証なし
       </p>
       <ol className="rules-list">
         <li>
           <strong>目標</strong>
           <span>
-            Heavy {SIMPLE.lots}枚 · Peak品質のみ · EV +
-            {SIMPLE.verified.evPips}p · 日次約+{SIMPLE.verified.dailyPips}p（約
-            {Math.round(SIMPLE.verified.yenDailyApprox / 10000)}万円）·
-            対象はドル円（Peak固定）＋他4銘柄は銘柄別ロック ·
-            推奨板から手動でチャート切替
+            月70–100p · 約5.6本/日帯 · holdout検証済みの{LIVE_STRATEGY_LABEL}
+            のみ採用 · 他銘柄（ユロ円・ユロドル・ポンド円など）は同帯に届かず非採用
           </span>
         </li>
         <li>
-          <strong>サイン</strong>
-          <span>
-            UTフリップ + SSL + WT + DI + RSI · ADX≥{SIMPLE.adxMin}/
-            {SIMPLE.adxPrime} · cool{SIMPLE.entryCooldownBars} · ATR≥
-            {SIMPLE.minAtrPips}p · 進捗100%のみエントリー
-          </span>
+          <strong>サイン（ライブ）</strong>
+          <span>{liveStrategySummary()} · 影追跡＋音声/Discord</span>
         </li>
         <li>
-          <strong>決済（ATR連動）</strong>
+          <strong>決済</strong>
           <span>
-            基準はドル円 Peak SL{SIMPLE.slPips}/TP{SIMPLE.tpPips}（ATR≈2.0）·
-            他銘柄はボラで {SIMPLE.slMin}–{SIMPLE.slMax} / RR{SIMPLE.tpRr} に伸縮 ·
-            GO時は建値・利確・損切を価格表示 · 最大{SIMPLE.maxHoldBars}本 ·
-            +BEで建値+{SIMPLE.beLockPips}pロック
+            SL{LAB_DONCHIAN_SPEC.sl}/TP{LAB_DONCHIAN_SPEC.tp} · 保有
+            {LAB_DONCHIAN_SPEC.hold}分 · +{LAB_DONCHIAN_SPEC.beTrig}pで建値+
+            {LAB_DONCHIAN_SPEC.beLock}p
+            {dayCap != null ? ` · 日次−${dayCap}pで停止` : ''}
           </span>
         </li>
         <li>
@@ -60,23 +56,21 @@ export function RulesPanel({ compact = false }: Props) {
         <li>
           <strong>日次ロス上限</strong>
           <span>
-            本日ネット−{SIMPLE.dailyLossCapPips}pで新規停止（1R · 約
-            {(SIMPLE.dailyLossCapPips * SIMPLE.yenPerPip) / 10000}
-            万円）
+            本日ネット−{dayCap ?? SIMPLE.dailyLossCapPips}pで新規停止（ラボ仕様）
           </span>
         </li>
         <li>
           <strong>操作</strong>
           <span>
-            自立トレーダー欄に 待機→準備→エントリー→参加中 を点灯表示 ·
-            GOは自動記録（OFFなら手動エントリー）· 決済は途中可 · 取り消しは成績に載せない ·
-            連動GOは1本 · SL/TP/時間切れも自動記録 </span>
+            ラボ影のドンチャンサインに従う · Peak机上GOは通知オフ ·
+            決済は途中可 · 取り消しは成績に載せない
+          </span>
         </li>
         <li>
           <strong>成績</strong>
           <span>
-            本日・本月・通算はエントリー不問（全GOを仮想トレードで追跡・GMOスプレッド控除後）·
-            実エントリー分は併記 · ラボはドル円ドンチャン逆張りを影で検証
+            ラボ影が本番ロジック · Peak机上GOの仮想追跡は参考残置 ·
+            実エントリー分は併記
           </span>
         </li>
         <li>
@@ -86,7 +80,7 @@ export function RulesPanel({ compact = false }: Props) {
             （ドル円{brokerSpreadPips('USDJPY')} / ユロ円
             {brokerSpreadPips('EURJPY')} / 豪ドル円
             {brokerSpreadPips('AUDJPY')} / ユロドル
-            {brokerSpreadPips('EURUSD')}）· 急変凍結 · 日次ロス上限 · 学習休場
+            {brokerSpreadPips('EURUSD')}）· 急変凍結 · 日次ロス上限
           </span>
         </li>
         <li>
@@ -99,28 +93,27 @@ export function RulesPanel({ compact = false }: Props) {
         <li>
           <strong>複合監視</strong>
           <span>
-            UT×スーパートレンド×スクイーズ×スマートマネー×ローレンツの票読み · 5つ全部の一致は検証でピークに負けたためエントリーには使わない
+            UT×スーパートレンド×スクイーズ等の票読みは参考 · ライブエントリーには使わない
           </span>
         </li>
         <li>
-          <strong>準備</strong>
+          <strong>旧Peak研究板</strong>
           <span>
-            UTまで{SIMPLE.readyPips}p以内 → 監視のみ（まだ入らない）
+            5銘柄Peakスキャンは残置だが音声/Discordは出さない（
+            {SIMPLE.slPips}/{SIMPLE.tpPips}基準）
           </span>
         </li>
         {sessions.map((s) => (
           <li key={s.id}>
             <strong>{s.labelJa}</strong>
             <span>
-              {s.jst} · UT {s.utKey}/{s.utAtr}
-              {s.requireVwap ? ' · 出来高' : ''}
-              {s.requireEma ? ' · 移動平均' : ''}
+              {s.jst} · セッション帯の参考（ライブはプリンシパル時間ゲート）
             </span>
           </li>
         ))}
         <li>
           <strong>出典</strong>
-          <span>{SIMPLE.sources.join(' / ')}</span>
+          <span>holdoutロック Donchian · {SIMPLE.sources.join(' / ')}</span>
         </li>
       </ol>
     </section>

@@ -52,7 +52,7 @@ function html(live: DonchianRun | null, nowSec: number, extra: Partial<typeof ba
 
 describe('LabShadowPanel manual execution', () => {
   const pending = run({
-    pending: { time: T, side: 'SELL', refPrice: 160.5, stop: 160.66, target: 159.9 },
+    pending: { time: T, side: 'SELL', refPrice: 160.5, stop: 160.62, target: 160.1 },
   })
 
   it('signal state shows an order-ready card and the 入った form', () => {
@@ -60,11 +60,11 @@ describe('LabShadowPanel manual execution', () => {
     expect(h).toContain('売り 成行で今すぐ')
     expect(h).toContain('· 12秒')
     expect(h).toContain('160.500') // reference
-    expect(h).toContain('160.660') // stop
+    expect(h).toContain('160.620') // stop (SL12)
     expect(h).toContain('160.400') // BE trigger (10p)
     expect(h).toContain('160.490') // BE lock (entry-1p)
     expect(h).toContain('入った')
-    expect(h).toContain('12:46') // entry bar 12:01 JST + 45 min
+    expect(h).toContain('12:31') // entry bar 12:01 JST + 30 min hold
   })
 
   it('flags >60s as late', () => {
