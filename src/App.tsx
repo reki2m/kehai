@@ -17,6 +17,7 @@ import { useLabShadow } from './hooks/useLabShadow'
 import { PEAK_LIVE_ALERTS } from './lib/strategyLive'
 import {
   LAB_DONCHIAN_SPEC,
+  labStandby,
   labOrderCard,
 } from './lib/labDonchian'
 import {
@@ -195,6 +196,7 @@ import {
   announceBriefNow,
   announceEntry,
   announceLabSignal,
+  announceLabStandby,
   announceEventResult,
   announceEventWarning,
   announceHeadline,
@@ -324,6 +326,7 @@ export default function App() {
     loadLabManual(),
   )
   const labAlertedRef = useRef<number | null>(null)
+  const labStandbyKeyRef = useRef<string | null>(null)
   const [autoRecord, setAutoRecord] = useState<boolean>(() => {
     try {
       return localStorage.getItem('kehai-auto-record') !== '0'
@@ -1610,6 +1613,23 @@ export default function App() {
       lagSec: labShadow.liveLagSec,
     })
   }, [labShadow.live?.pending, labShadow.liveLagSec, voiceOn])
+
+  // ラボ待機: チャネル接近時のみ変化で1回（サイン中・保有中は出さない）。
+  useEffect(() => {
+    const live = labShadow.live
+    if (!live || !voiceOn) return
+    const sb = labStandby(live, LAB_DONCHIAN_SPEC)
+    if (!sb) {
+      labStandbyKeyRef.current = null
+      return
+    }
+    const key = `${sb.side}:${sb.remainPips.toFixed(1)}`
+    // Re-announce only when side flips or we newly enter the band (not every 0.1p tick).
+    const sideKey = sb.side
+    if (labStandbyKeyRef.current?.startsWith(`${sideKey}:`)) return
+    labStandbyKeyRef.current = key
+    announceLabStandby({ side: sb.side, remainPips: sb.remainPips })
+  }, [labShadow.live, voiceOn])
 
   // Drop dismissals once the underlying action is gone / changed.
   useEffect(() => {

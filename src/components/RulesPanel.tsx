@@ -36,7 +36,10 @@ export function RulesPanel({ compact = false }: Props) {
         </li>
         <li>
           <strong>サイン（ライブ）</strong>
-          <span>{liveStrategySummary()} · 影追跡＋音声/Discord</span>
+          <span>
+            {liveStrategySummary()} · チャネル接近≤{LAB_DONCHIAN_SPEC.standbyPips}
+            pで待機アナウンス · 確定後に成行案内
+          </span>
         </li>
         <li>
           <strong>決済</strong>

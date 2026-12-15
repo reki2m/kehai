@@ -2,6 +2,7 @@ import { useState } from 'react'
 import {
   LAB_DONCHIAN_SPEC,
   labOrderCard,
+  labStandby,
   type DonchianRun,
 } from '../lib/labDonchian'
 import {
@@ -90,14 +91,23 @@ export function LabShadowPanel({
   const open = live?.open ?? null
   const pending = live?.pending ?? null
   const st = live?.status ?? null
-  const phase = pending ? 'signal' : open ? 'hold' : 'wait'
-  const side = (pending?.side ?? open?.side) as 'BUY' | 'SELL' | undefined
-  const lamp = phase === 'wait' ? '' : side === 'BUY' ? 'side-buy' : 'side-sell'
+  const standby =
+    live && !pending && !open ? labStandby(live, spec) : null
+  const phase = pending ? 'signal' : open ? 'hold' : standby ? 'standby' : 'wait'
+  const side = (pending?.side ?? open?.side ?? standby?.side) as
+    | 'BUY'
+    | 'SELL'
+    | undefined
+  const lamp =
+    phase === 'wait' ? '' : side === 'BUY' ? 'side-buy' : 'side-sell'
 
   const gates = st
     ? [
         { ok: st.atrOk, text: `ボラ ATR ${st.atrPips ?? '—'}p (≥${spec.atrMin})` },
-        { ok: st.hourOk, text: '時間帯（UTC0/12時台を除く）' },
+        {
+          ok: st.hourOk,
+          text: `時間帯（UTC ${spec.excludeUtcHours.join('/')}時台を除く）`,
+        },
         { ok: st.sessionOk, text: 'GMO通常帯（平日9:00–翌3:00）' },
       ]
     : []
@@ -234,9 +244,18 @@ export function LabShadowPanel({
         </div>
       )}
 
-      {phase === 'wait' && (
+      {(phase === 'wait' || phase === 'standby') && (
         <div className="lab-state">
-          <p className="lab-big">待機</p>
+          <p className={`lab-big${standby ? ' lab-standby' : ''}`}>
+            {standby
+              ? `待機 · ${standby.side === 'BUY' ? '買い' : '売り'}寄り あと${standby.remainPips.toFixed(1)}p`
+              : '待機'}
+          </p>
+          {standby && (
+            <p className="lab-note">
+              チャネル接近中 · まだ入らない（帯 ≤{spec.standbyPips}p）· ブレイク確定で成行案内
+            </p>
+          )}
           {st && (
             <>
               <dl className="lab-wait">
