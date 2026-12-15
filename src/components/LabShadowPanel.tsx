@@ -19,6 +19,7 @@ import type { LabLearnOverlay } from '../lib/labLearn'
 import type { LabCoreState } from '../lib/labCoreStore'
 import type { LabCloudBundle, LabSyncMeta } from '../lib/labCloudSync'
 import { buildLabWeeklyReport } from '../lib/labWeeklyReport'
+import { labRitualMode } from '../lib/labRitual'
 import { LabCloudSyncBar } from './LabCloudSyncBar'
 import { LabWeeklyReportPanel } from './LabWeeklyReportPanel'
 import { LabBrokerBox } from './LabBrokerBox'
@@ -235,7 +236,7 @@ export function LabShadowPanel({
       <header className="lab-shadow-head">
         <span className="eb-lamp" aria-hidden />
         <h3>ドンチャン逆張り · ドル円</h3>
-        <em>ライブ · 標準フロー付き</em>
+        <em>個人運用 · ライブ + 標準フロー</em>
         {onTestAlert && (
           <button
             type="button"
@@ -258,6 +259,16 @@ export function LabShadowPanel({
         liveLagSec={liveLagSec}
         nowMs={nowMs}
         onSyncNow={onSyncNow}
+      />
+
+      <LabCloudSyncBar
+        busy={syncBusy}
+        status={syncStatus}
+        meta={syncMeta}
+        onSyncNow={onSyncNow}
+        onImportBundle={onImportBundle}
+        onExportBundle={onExportBundle}
+        onKeyChange={onSyncKeyChange}
       />
 
       {liveLagSec != null && liveLagSec > 15 && (
@@ -580,17 +591,10 @@ export function LabShadowPanel({
         </ul>
       )}
 
-      <LabCloudSyncBar
-        busy={syncBusy}
-        status={syncStatus}
-        meta={syncMeta}
-        onSyncNow={onSyncNow}
-        onImportBundle={onImportBundle}
-        onExportBundle={onExportBundle}
-        onKeyChange={onSyncKeyChange}
-      />
-
-      <LabWeeklyReportPanel report={weekReport} />
+      {/* Weekend ritual already shows gap; keep detailed panel on weekdays only. */}
+      {labRitualMode(nowMs) !== 'weekend' && (
+        <LabWeeklyReportPanel report={weekReport} />
+      )}
 
       <div className="lab-journal">
         <p className="lab-note">

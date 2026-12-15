@@ -32,8 +32,8 @@ export function LabFleetPanel() {
   return (
     <div className="lab-fleet" aria-label="ラボ銘柄フリート">
       <p className="lab-note">
-        ラボ掲載ゲート（2025-01〜）: 月次平均≥40p · 勝月≥60% · 最悪月&gt;−200p ·
-        不合格は研究扱い
+        holdout合格のみ本番掲載（2025-01〜）: 月次平均≥40p · 勝月≥60% · 最悪月&gt;−200p ·
+        不合格は研究隔離
       </p>
       <p className="lab-note">本番 {prod.length} · 研究 {research.length}</p>
       <ul className="lab-fleet-list" aria-label="本番">

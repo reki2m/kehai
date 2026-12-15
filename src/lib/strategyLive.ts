@@ -3,7 +3,9 @@
  * primary signal path after holdout research (2025–26).
  *
  * Peak Drive remains in the UI as a retired research board (no live alerts).
- * Lab Donchian fade on USDJPY is the shipped live strategy.
+ * Lab Donchian fade on USDJPY is the shipped live strategy; ops layers
+ * (cloud sync, weekly gap, confirm broker, fleet gate, band evolve, ritual)
+ * sit around it — see labProduct.ts.
  */
 import { LAB_DONCHIAN_SPEC } from './labDonchian'
 

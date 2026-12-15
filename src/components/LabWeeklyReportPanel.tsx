@@ -37,7 +37,7 @@ export function LabWeeklyReportPanel({ report }: { report: LabWeeklyReport }) {
   return (
     <div className="lab-week" aria-label="週次 影と約定の差分">
       <p className="lab-note">
-        週次レポート {report.weekKey}（{report.fromDay.slice(5)}〜
+        影vs約定の差分 {report.weekKey}（{report.fromDay.slice(5)}〜
         {report.toDay.slice(5)} JST）
         {report.fill.openN > 0 ? ` · 未決済 ${report.fill.openN}` : ''}
       </p>

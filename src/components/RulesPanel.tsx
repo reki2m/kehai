@@ -1,6 +1,9 @@
 import { SESSION_PROFILES } from '../lib/apex'
 import { brokerSpreadPips } from '../lib/filters'
 import { LAB_DONCHIAN_SPEC } from '../lib/labDonchian'
+import { LAB_AUTO_ORDER } from '../lib/labBroker'
+import { labProductPillars, labProductRulesLead } from '../lib/labProduct'
+import { labProductionFleet } from '../lib/labPairFleet'
 import { LIVE_STRATEGY_LABEL, liveStrategySummary } from '../lib/strategyLive'
 import { SIMPLE } from '../lib/simpleSignal'
 
@@ -16,24 +19,31 @@ export function RulesPanel({ compact = false }: Props) {
     SESSION_PROFILES.ny,
   ]
   const dayCap = LAB_DONCHIAN_SPEC.dayLossCap
+  const prodLabels = labProductionFleet()
+    .map((s) => s.label)
+    .join(' · ')
+  const pillars = labProductPillars()
   return (
     <section
       className={`rules-panel${compact ? ' rules-panel-compact' : ''}`}
       aria-label="ルール"
     >
       <h2>ルール</h2>
-      <p className="rules-lead">
-        完成形: {LIVE_STRATEGY_LABEL}がライブ通知 · Peakは研究板のみ（通知オフ）·
-        スプレッドGMO想定 · 常勝保証なし
-      </p>
+      <p className="rules-lead">{labProductRulesLead()}</p>
       <ol className="rules-list">
         <li>
           <strong>目標</strong>
           <span>
-            月70–100p · 約5.6本/日帯 · holdout検証済みの{LIVE_STRATEGY_LABEL}
-            のみ採用 · 他銘柄（ユロ円・ユロドル・ポンド円など）は同帯に届かず非採用
+            月70–100p帯 · ライブは{LIVE_STRATEGY_LABEL} · ラボ本番掲載:{' '}
+            {prodLabels} · 不合格は研究のまま
           </span>
         </li>
+        {!compact && (
+          <li>
+            <strong>運用プロダクト</strong>
+            <span>{pillars.join(' · ')}</span>
+          </li>
+        )}
         <li>
           <strong>サイン（ライブ）</strong>
           <span>
@@ -44,8 +54,8 @@ export function RulesPanel({ compact = false }: Props) {
         <li>
           <strong>決済</strong>
           <span>
-            SL{LAB_DONCHIAN_SPEC.sl}/TP{LAB_DONCHIAN_SPEC.tp} · 保有
-            {LAB_DONCHIAN_SPEC.hold}分 · +{LAB_DONCHIAN_SPEC.beTrig}pで建値+
+            SL{LAB_DONCHIAN_SPEC.sl}/TP{LAB_DONCHIAN_SPEC.tp}（帯内進化可・再監査必須）·
+            保有{LAB_DONCHIAN_SPEC.hold}分 · +{LAB_DONCHIAN_SPEC.beTrig}pで建値+
             {LAB_DONCHIAN_SPEC.beLock}p
             {dayCap != null ? ` · 日次−${dayCap}pで停止` : ''}
           </span>
@@ -53,27 +63,28 @@ export function RulesPanel({ compact = false }: Props) {
         <li>
           <strong>約定ズレ</strong>
           <span>
-            実績5本以上 · 平均≥0.35p注意 / ≥0.55p新規停止 · 弱い帯は一括停止可
+            週次で影との差を点検 · 遅延/スベリ/時間切れ後を分解 ·
+            平均スベリが重い日は守勢
           </span>
         </li>
         <li>
           <strong>日次ロス上限</strong>
           <span>
-            本日ネット−{dayCap ?? SIMPLE.dailyLossCapPips}pで新規停止（ラボ仕様）
+            本日ネット−{dayCap ?? SIMPLE.dailyLossCapPips}pで新規停止（学習で締まることあり）
           </span>
         </li>
         <li>
           <strong>操作</strong>
           <span>
-            ラボ影のドンチャンサインに従う · Peak机上GOは通知オフ ·
-            決済は途中可 · 取り消しは成績に載せない
+            平日は毎朝チェック → 同期 → サイン · GMO発注は確認必須（自動
+            {LAB_AUTO_ORDER ? 'ON' : 'オフ'}）· Peak通知オフ
           </span>
         </li>
         <li>
           <strong>成績</strong>
           <span>
-            ラボ影が本番ロジック · Peak机上GOの仮想追跡は参考残置 ·
-            実エントリー分は併記
+            影が研究真理 · ジャーナルが実約定 · 週末1画面で差分レビュー ·
+            クラウドで端末またぎ
           </span>
         </li>
         <li>

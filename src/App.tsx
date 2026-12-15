@@ -12,6 +12,7 @@ import { LearnPanel } from './components/LearnPanel'
 import { DayReportPanel } from './components/DayReportPanel'
 import { LabShadowPanel } from './components/LabShadowPanel'
 import { LabFleetPanel } from './components/LabFleetPanel'
+import { labProductBanner } from './lib/labProduct'
 import { getDeskPairProfile } from './lib/deskPairProfiles'
 import { SystemReportPanel } from './components/SystemReportPanel'
 import { useLabShadow } from './hooks/useLabShadow'
@@ -3521,9 +3522,7 @@ export default function App() {
             />
             {deskMode === 'lab' && (
               <>
-                <p className="lab-banner">
-                  標準フロー · 平日は毎朝チェック · 土日は週末レビュー · ドル円ドンチャン
-                </p>
+                <p className="lab-banner">{labProductBanner()}</p>
                 <LabFleetPanel />
                 <LabShadowPanel
                   trades={labShadow.trades}
