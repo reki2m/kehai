@@ -23,12 +23,21 @@ const SOURCE_SPEED: Record<string, number> = {
   'X · FirstSquawk': 2,
   'X · DeItaone': 2,
   'X · LiveSquawk': 2,
+  'X · FXStreet': 2,
+  'X · InvestingLive': 2,
   ForexLive: 3,
   Investing: 4,
+  'X · Timiraos': 4,
   'X · ロイター': 5,
   'X · ブルームバーグ': 5,
+  'X · FRB': 5,
+  'X · ECB': 5,
+  'X · 日銀': 5,
+  'X · BOJ': 5,
   'X · 日経': 6,
   Reuters: 6,
+  'X · トランプ': 7,
+  'X · ベッセント': 7,
 }
 
 type Store = {
@@ -68,7 +77,10 @@ load()
 export function newsTokens(title: string): string[] {
   const t = title
     .normalize('NFKC')
-    .replace(/^(FJ|ForexLive|Investing|Reuters|FirstSquawk|DeItaone|LiveSquawk|トランプ|ベッセント|ロイター|ブルームバーグ|日経)\s*·\s*/i, '')
+    .replace(
+      /^(FJ|ForexLive|Investing|Reuters|FirstSquawk|DeItaone|LiveSquawk|FXStreet|InvestingLive|Timiraos|KathyLien|Chandler|PipCzar|JamesChen|FRB|ECB|日銀|BOJ|JFX小林|石川久美子|井口喜雄|YEN蔵|トランプ|ベッセント|ロイター|ブルームバーグ|日経)\s*·\s*/i,
+      '',
+    )
   const ja = t.match(/[\u3040-\u30ff\u4e00-\u9fff]{2,}/g) ?? []
   const en = (t.match(/[A-Za-z]{4,}/g) ?? [])
     .map((w) => w.toLowerCase())

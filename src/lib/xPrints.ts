@@ -191,7 +191,17 @@ export function applyStatPrints(
 ): CalendarEvent[] {
   let next = events
   for (const h of headlines) {
-    if (!h.source?.startsWith('X')) continue
+    // X wires + fast RSS — same ACTUAL language feeds empty calendar cells.
+    const src = h.source ?? ''
+    if (
+      !src.startsWith('X') &&
+      src !== 'FJ' &&
+      src !== 'ForexLive' &&
+      src !== 'Investing' &&
+      src !== 'Reuters'
+    ) {
+      continue
+    }
     const text = h.summary || h.title
     const print = parseStatPrint(text)
     if (!print) continue

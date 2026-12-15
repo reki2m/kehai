@@ -87,4 +87,17 @@ describe('applyStatPrints', () => {
     expect(next.find((e) => e.id === 'cpi-y')?.actual).toBe('3.1%')
     expect(next.find((e) => e.id === 'cpi-m')?.actual).toBeUndefined()
   })
+
+  it('also fills from fast RSS wires, not only X', () => {
+    const events = [ev({ id: 'nfp', title: '雇用統計', time: 3_000 })]
+    const next = applyStatPrints(events, [
+      {
+        source: 'FJ',
+        title: 'FJ · US NFP ACTUAL 180K',
+        summary: 'US non-farm payrolls ACTUAL 180',
+        time: 3_010,
+      },
+    ])
+    expect(next.find((e) => e.id === 'nfp')?.actual).toBe('180')
+  })
 })

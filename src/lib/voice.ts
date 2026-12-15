@@ -955,7 +955,7 @@ export function cleanHeadlineForSpeech(title: string): string {
   return translateHeadline(
     title
       .replace(
-        /^(Reuters|FJ|ForexLive|Investing|FirstSquawk|DeItaone|LiveSquawk|トランプ|ベッセント|ロイター|ブルームバーグ|日経|フィナンシャルジュース|フォレックスライブ|インベスティング)\s*·\s*/i,
+        /^(Reuters|FJ|ForexLive|Investing|FirstSquawk|DeItaone|LiveSquawk|FXStreet|InvestingLive|Timiraos|KathyLien|Chandler|PipCzar|JamesChen|FRB|ECB|日銀|BOJ|JFX小林|石川久美子|井口喜雄|YEN蔵|トランプ|ベッセント|ロイター|ブルームバーグ|日経|フィナンシャルジュース|フォレックスライブ|インベスティング)\s*·\s*/i,
         '',
       )
       .replace(/\s*[-–—]\s*Reuters\s*$/i, '')

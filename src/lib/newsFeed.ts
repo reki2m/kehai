@@ -84,7 +84,7 @@ const HEADLINE_MID_RE =
 /** X rail prefixes. Wires stay quiet unless the post is a release or FX shock. */
 const X_VIP_RE = /^(トランプ|ベッセント)\s*·/
 const X_WIRE_RE =
-  /^(ロイター|ブルームバーグ|日経|FirstSquawk|DeItaone|LiveSquawk|FJ|ForexLive|Investing)\s*·/
+  /^(ロイター|ブルームバーグ|日経|FirstSquawk|DeItaone|LiveSquawk|FJ|FXStreet|InvestingLive|Timiraos|KathyLien|Chandler|PipCzar|JamesChen|FRB|ECB|日銀|BOJ|JFX小林|石川久美子|井口喜雄|YEN蔵|ForexLive|Investing)\s*·/
 const X_MARKET_RE =
   /関税|ドル円|利下げ|利上げ|制裁|戦争|FRB|Fed\b|日銀|為替|tariff|yen\b|yield|sanction|ceasefire|recession/i
 const X_STAT_RE =
@@ -95,7 +95,7 @@ export function stripHeadlineLabel(title: string): string {
   return title
     .normalize('NFKC')
     .replace(
-      /^(Reuters|FJ|ForexLive|Investing|FirstSquawk|DeItaone|LiveSquawk|トランプ|ベッセント|ロイター|ブルームバーグ|日経|フィナンシャルジュース|フォレックスライブ|インベスティング)\s*·\s*/i,
+      /^(Reuters|FJ|ForexLive|Investing|FirstSquawk|DeItaone|LiveSquawk|FXStreet|InvestingLive|Timiraos|KathyLien|Chandler|PipCzar|JamesChen|FRB|ECB|日銀|BOJ|JFX小林|石川久美子|井口喜雄|YEN蔵|トランプ|ベッセント|ロイター|ブルームバーグ|日経|フィナンシャルジュース|フォレックスライブ|インベスティング)\s*·\s*/i,
       '',
     )
     .trim()

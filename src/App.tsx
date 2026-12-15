@@ -130,6 +130,7 @@ import {
   fetchOfficialXHeadlines,
   fetchSquawkXHeadlines,
   fetchXHeadlines,
+  isSquawkPost,
   mergeDeskHeadlines,
 } from './lib/xFeed'
 import { applyStatPrints } from './lib/xPrints'
@@ -2796,12 +2797,7 @@ export default function App() {
     const speakable = ranked.filter((h) => {
       if (!isMarketVoiceHeadline(h.title)) return false
       const imp = bandImportance(h.title)
-      const squawk =
-        h.source === 'X · FirstSquawk' ||
-        h.source === 'X · DeItaone' ||
-        h.source === 'X · LiveSquawk' ||
-        h.source === 'X · FJ'
-      if (squawk) return imp >= 4
+      if (isSquawkPost(h)) return imp >= 4
       return imp >= 2
     })
 

@@ -253,12 +253,20 @@ describe('fetchXHeadlines', () => {
     )
   })
 
-  it('reads the four squawk wires fresh, twelve posts at a time', async () => {
+  it('reads squawk wires fresh, twelve posts at a time', async () => {
     resetXFeedCache()
-    const ids = ['3295423333', '2704294333', '59393368', '381696140']
+    // Numeric id paths + handle paths for FXStreet / InvestingLive.
+    const keys = [
+      '3295423333',
+      '2704294333',
+      '59393368',
+      '381696140',
+      'FXStreetNews',
+      'investingLive_',
+    ]
     const fetchMock = vi.fn(async (input: RequestInfo | URL) => {
       const url = String(input)
-      const hit = ids.find((id) => url.includes(id))
+      const hit = keys.find((id) => url.includes(id))
       if (!hit) return new Response(JSON.stringify({ results: [] }), { status: 200 })
       return new Response(
         JSON.stringify({
@@ -275,11 +283,23 @@ describe('fetchXHeadlines', () => {
     })
     vi.stubGlobal('fetch', fetchMock)
     const rows = await fetchSquawkXHeadlines()
-    expect(new Set(rows.map((h) => h.id))).toEqual(new Set(ids.map((id) => `x-${id}`)))
+    expect(new Set(rows.map((h) => h.id))).toEqual(
+      new Set(keys.map((id) => `x-${id}`)),
+    )
     for (const call of fetchMock.mock.calls) {
       const url = String(call[0])
       expect(url.includes('since=')).toBe(false)
-      if (ids.some((id) => url.includes(id))) expect(url.includes('count=12')).toBe(true)
+      if (keys.some((id) => url.includes(id))) expect(url.includes('count=12')).toBe(true)
     }
+  })
+
+  it('lists Trump as a VIP account ahead of wires', async () => {
+    const { X_ACCOUNTS, OFFICIAL_X_LABELS } = await import('./xFeed')
+    expect(X_ACCOUNTS[0]?.handle).toBe('realDonaldTrump')
+    expect(X_ACCOUNTS[0]?.kind).toBe('vip')
+    expect(OFFICIAL_X_LABELS).toContain('トランプ')
+    expect(X_ACCOUNTS.some((a) => a.handle === 'federalreserve')).toBe(true)
+    expect(X_ACCOUNTS.some((a) => a.handle === 'NickTimiraos')).toBe(true)
+    expect(X_ACCOUNTS.some((a) => a.handle === 'JFXkobayashi')).toBe(true)
   })
 })
