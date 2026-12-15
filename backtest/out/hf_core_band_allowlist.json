@@ -1,0 +1,6994 @@
+{
+  "at": "2026-12-15T14:46:59Z",
+  "pair": "USDJPY",
+  "holdoutFrom": "2025-01",
+  "gate": {
+    "minMeanMonth": 40,
+    "minPosMonth": 0.6,
+    "worstFloor": -200
+  },
+  "lock": {
+    "n": 70,
+    "atrMin": 3.0,
+    "cool": 40,
+    "sl": 12.0,
+    "tp": 40.0,
+    "hold": 30,
+    "passed": true,
+    "holdout": {
+      "meanMonthNet": 89.6,
+      "posMonthPct": 0.792,
+      "worstMonthNet": -106.5,
+      "months": 24,
+      "n": 2479,
+      "totalNet": 2150.0
+    }
+  },
+  "tried": 439,
+  "passedN": 435,
+  "failedN": 4,
+  "passed": [
+    {
+      "n": 60,
+      "atrMin": 3.0,
+      "cool": 40,
+      "sl": 10.0,
+      "tp": 35.0,
+      "hold": 30,
+      "holdout": {
+        "meanMonthNet": 85.4,
+        "posMonthPct": 0.708,
+        "worstMonthNet": -101.5,
+        "months": 24,
+        "n": 2620,
+        "totalNet": 2048.9
+      }
+    },
+    {
+      "n": 60,
+      "atrMin": 3.0,
+      "cool": 40,
+      "sl": 10.0,
+      "tp": 36.0,
+      "hold": 30,
+      "holdout": {
+        "meanMonthNet": 83.2,
+        "posMonthPct": 0.708,
+        "worstMonthNet": -101.5,
+        "months": 24,
+        "n": 2620,
+        "totalNet": 1997.2
+      }
+    },
+    {
+      "n": 60,
+      "atrMin": 3.0,
+      "cool": 40,
+      "sl": 10.0,
+      "tp": 37.0,
+      "hold": 30,
+      "holdout": {
+        "meanMonthNet": 84.8,
+        "posMonthPct": 0.708,
+        "worstMonthNet": -101.5,
+        "months": 24,
+        "n": 2620,
+        "totalNet": 2034.8
+      }
+    },
+    {
+      "n": 60,
+      "atrMin": 3.0,
+      "cool": 40,
+      "sl": 10.0,
+      "tp": 38.0,
+      "hold": 30,
+      "holdout": {
+        "meanMonthNet": 87.5,
+        "posMonthPct": 0.75,
+        "worstMonthNet": -101.5,
+        "months": 24,
+        "n": 2620,
+        "totalNet": 2099.5
+      }
+    },
+    {
+      "n": 60,
+      "atrMin": 3.0,
+      "cool": 40,
+      "sl": 10.0,
+      "tp": 39.0,
+      "hold": 30,
+      "holdout": {
+        "meanMonthNet": 88.9,
+        "posMonthPct": 0.75,
+        "worstMonthNet": -101.5,
+        "months": 24,
+        "n": 2620,
+        "totalNet": 2132.7
+      }
+    },
+    {
+      "n": 60,
+      "atrMin": 3.0,
+      "cool": 40,
+      "sl": 10.0,
+      "tp": 40.0,
+      "hold": 30,
+      "holdout": {
+        "meanMonthNet": 89.5,
+        "posMonthPct": 0.75,
+        "worstMonthNet": -101.5,
+        "months": 24,
+        "n": 2620,
+        "totalNet": 2149.1
+      }
+    },
+    {
+      "n": 60,
+      "atrMin": 3.0,
+      "cool": 40,
+      "sl": 10.0,
+      "tp": 41.0,
+      "hold": 30,
+      "holdout": {
+        "meanMonthNet": 91.4,
+        "posMonthPct": 0.75,
+        "worstMonthNet": -101.5,
+        "months": 24,
+        "n": 2620,
+        "totalNet": 2193.8
+      }
+    },
+    {
+      "n": 60,
+      "atrMin": 3.0,
+      "cool": 40,
+      "sl": 10.0,
+      "tp": 42.0,
+      "hold": 30,
+      "holdout": {
+        "meanMonthNet": 91.5,
+        "posMonthPct": 0.75,
+        "worstMonthNet": -101.5,
+        "months": 24,
+        "n": 2620,
+        "totalNet": 2195.3
+      }
+    },
+    {
+      "n": 60,
+      "atrMin": 3.0,
+      "cool": 40,
+      "sl": 10.0,
+      "tp": 43.0,
+      "hold": 30,
+      "holdout": {
+        "meanMonthNet": 92.0,
+        "posMonthPct": 0.75,
+        "worstMonthNet": -101.5,
+        "months": 24,
+        "n": 2620,
+        "totalNet": 2208.0
+      }
+    },
+    {
+      "n": 60,
+      "atrMin": 3.0,
+      "cool": 40,
+      "sl": 10.0,
+      "tp": 44.0,
+      "hold": 30,
+      "holdout": {
+        "meanMonthNet": 93.0,
+        "posMonthPct": 0.708,
+        "worstMonthNet": -101.5,
+        "months": 24,
+        "n": 2620,
+        "totalNet": 2232.4
+      }
+    },
+    {
+      "n": 60,
+      "atrMin": 3.0,
+      "cool": 40,
+      "sl": 10.0,
+      "tp": 45.0,
+      "hold": 30,
+      "holdout": {
+        "meanMonthNet": 92.2,
+        "posMonthPct": 0.708,
+        "worstMonthNet": -101.5,
+        "months": 24,
+        "n": 2620,
+        "totalNet": 2212.7
+      }
+    },
+    {
+      "n": 60,
+      "atrMin": 3.0,
+      "cool": 40,
+      "sl": 11.0,
+      "tp": 35.0,
+      "hold": 30,
+      "holdout": {
+        "meanMonthNet": 86.9,
+        "posMonthPct": 0.792,
+        "worstMonthNet": -94.3,
+        "months": 24,
+        "n": 2620,
+        "totalNet": 2084.9
+      }
+    },
+    {
+      "n": 60,
+      "atrMin": 3.0,
+      "cool": 40,
+      "sl": 11.0,
+      "tp": 36.0,
+      "hold": 30,
+      "holdout": {
+        "meanMonthNet": 84.8,
+        "posMonthPct": 0.833,
+        "worstMonthNet": -94.3,
+        "months": 24,
+        "n": 2620,
+        "totalNet": 2034.2
+      }
+    },
+    {
+      "n": 60,
+      "atrMin": 3.0,
+      "cool": 40,
+      "sl": 11.0,
+      "tp": 37.0,
+      "hold": 30,
+      "holdout": {
+        "meanMonthNet": 86.4,
+        "posMonthPct": 0.833,
+        "worstMonthNet": -94.3,
+        "months": 24,
+        "n": 2620,
+        "totalNet": 2072.8
+      }
+    },
+    {
+      "n": 60,
+      "atrMin": 3.0,
+      "cool": 40,
+      "sl": 11.0,
+      "tp": 38.0,
+      "hold": 30,
+      "holdout": {
+        "meanMonthNet": 89.1,
+        "posMonthPct": 0.833,
+        "worstMonthNet": -94.3,
+        "months": 24,
+        "n": 2620,
+        "totalNet": 2138.5
+      }
+    },
+    {
+      "n": 60,
+      "atrMin": 3.0,
+      "cool": 40,
+      "sl": 11.0,
+      "tp": 39.0,
+      "hold": 30,
+      "holdout": {
+        "meanMonthNet": 90.5,
+        "posMonthPct": 0.833,
+        "worstMonthNet": -94.3,
+        "months": 24,
+        "n": 2620,
+        "totalNet": 2172.7
+      }
+    },
+    {
+      "n": 60,
+      "atrMin": 3.0,
+      "cool": 40,
+      "sl": 11.0,
+      "tp": 40.0,
+      "hold": 30,
+      "holdout": {
+        "meanMonthNet": 91.3,
+        "posMonthPct": 0.833,
+        "worstMonthNet": -94.3,
+        "months": 24,
+        "n": 2620,
+        "totalNet": 2190.1
+      }
+    },
+    {
+      "n": 60,
+      "atrMin": 3.0,
+      "cool": 40,
+      "sl": 11.0,
+      "tp": 41.0,
+      "hold": 30,
+      "holdout": {
+        "meanMonthNet": 93.2,
+        "posMonthPct": 0.833,
+        "worstMonthNet": -94.3,
+        "months": 24,
+        "n": 2620,
+        "totalNet": 2235.8
+      }
+    },
+    {
+      "n": 60,
+      "atrMin": 3.0,
+      "cool": 40,
+      "sl": 11.0,
+      "tp": 42.0,
+      "hold": 30,
+      "holdout": {
+        "meanMonthNet": 93.3,
+        "posMonthPct": 0.833,
+        "worstMonthNet": -94.3,
+        "months": 24,
+        "n": 2620,
+        "totalNet": 2238.3
+      }
+    },
+    {
+      "n": 60,
+      "atrMin": 3.0,
+      "cool": 40,
+      "sl": 11.0,
+      "tp": 43.0,
+      "hold": 30,
+      "holdout": {
+        "meanMonthNet": 93.8,
+        "posMonthPct": 0.833,
+        "worstMonthNet": -94.3,
+        "months": 24,
+        "n": 2620,
+        "totalNet": 2252.0
+      }
+    },
+    {
+      "n": 60,
+      "atrMin": 3.0,
+      "cool": 40,
+      "sl": 11.0,
+      "tp": 44.0,
+      "hold": 30,
+      "holdout": {
+        "meanMonthNet": 94.9,
+        "posMonthPct": 0.833,
+        "worstMonthNet": -94.3,
+        "months": 24,
+        "n": 2620,
+        "totalNet": 2277.4
+      }
+    },
+    {
+      "n": 60,
+      "atrMin": 3.0,
+      "cool": 40,
+      "sl": 11.0,
+      "tp": 45.0,
+      "hold": 30,
+      "holdout": {
+        "meanMonthNet": 94.1,
+        "posMonthPct": 0.833,
+        "worstMonthNet": -94.3,
+        "months": 24,
+        "n": 2620,
+        "totalNet": 2258.7
+      }
+    },
+    {
+      "n": 60,
+      "atrMin": 3.0,
+      "cool": 40,
+      "sl": 12.0,
+      "tp": 35.0,
+      "hold": 30,
+      "holdout": {
+        "meanMonthNet": 91.3,
+        "posMonthPct": 0.75,
+        "worstMonthNet": -100.2,
+        "months": 24,
+        "n": 2620,
+        "totalNet": 2190.0
+      }
+    },
+    {
+      "n": 60,
+      "atrMin": 3.0,
+      "cool": 40,
+      "sl": 12.0,
+      "tp": 36.0,
+      "hold": 30,
+      "holdout": {
+        "meanMonthNet": 89.2,
+        "posMonthPct": 0.75,
+        "worstMonthNet": -100.2,
+        "months": 24,
+        "n": 2620,
+        "totalNet": 2141.3
+      }
+    },
+    {
+      "n": 60,
+      "atrMin": 3.0,
+      "cool": 40,
+      "sl": 12.0,
+      "tp": 37.0,
+      "hold": 30,
+      "holdout": {
+        "meanMonthNet": 90.0,
+        "posMonthPct": 0.75,
+        "worstMonthNet": -100.2,
+        "months": 24,
+        "n": 2620,
+        "totalNet": 2161.0
+      }
+    },
+    {
+      "n": 60,
+      "atrMin": 3.0,
+      "cool": 40,
+      "sl": 12.0,
+      "tp": 38.0,
+      "hold": 30,
+      "holdout": {
+        "meanMonthNet": 92.8,
+        "posMonthPct": 0.792,
+        "worstMonthNet": -100.2,
+        "months": 24,
+        "n": 2620,
+        "totalNet": 2227.7
+      }
+    },
+    {
+      "n": 60,
+      "atrMin": 3.0,
+      "cool": 40,
+      "sl": 12.0,
+      "tp": 39.0,
+      "hold": 30,
+      "holdout": {
+        "meanMonthNet": 94.3,
+        "posMonthPct": 0.792,
+        "worstMonthNet": -100.2,
+        "months": 24,
+        "n": 2620,
+        "totalNet": 2262.9
+      }
+    },
+    {
+      "n": 60,
+      "atrMin": 3.0,
+      "cool": 40,
+      "sl": 12.0,
+      "tp": 40.0,
+      "hold": 30,
+      "holdout": {
+        "meanMonthNet": 95.1,
+        "posMonthPct": 0.792,
+        "worstMonthNet": -100.2,
+        "months": 24,
+        "n": 2620,
+        "totalNet": 2281.3
+      }
+    },
+    {
+      "n": 60,
+      "atrMin": 3.0,
+      "cool": 40,
+      "sl": 12.0,
+      "tp": 41.0,
+      "hold": 30,
+      "holdout": {
+        "meanMonthNet": 97.0,
+        "posMonthPct": 0.792,
+        "worstMonthNet": -100.2,
+        "months": 24,
+        "n": 2620,
+        "totalNet": 2328.0
+      }
+    },
+    {
+      "n": 60,
+      "atrMin": 3.0,
+      "cool": 40,
+      "sl": 12.0,
+      "tp": 42.0,
+      "hold": 30,
+      "holdout": {
+        "meanMonthNet": 97.1,
+        "posMonthPct": 0.792,
+        "worstMonthNet": -100.2,
+        "months": 24,
+        "n": 2620,
+        "totalNet": 2331.5
+      }
+    },
+    {
+      "n": 60,
+      "atrMin": 3.0,
+      "cool": 40,
+      "sl": 12.0,
+      "tp": 43.0,
+      "hold": 30,
+      "holdout": {
+        "meanMonthNet": 97.8,
+        "posMonthPct": 0.833,
+        "worstMonthNet": -100.2,
+        "months": 24,
+        "n": 2620,
+        "totalNet": 2346.2
+      }
+    },
+    {
+      "n": 60,
+      "atrMin": 3.0,
+      "cool": 40,
+      "sl": 12.0,
+      "tp": 44.0,
+      "hold": 30,
+      "holdout": {
+        "meanMonthNet": 98.9,
+        "posMonthPct": 0.792,
+        "worstMonthNet": -100.2,
+        "months": 24,
+        "n": 2620,
+        "totalNet": 2372.6
+      }
+    },
+    {
+      "n": 60,
+      "atrMin": 3.0,
+      "cool": 40,
+      "sl": 12.0,
+      "tp": 45.0,
+      "hold": 30,
+      "holdout": {
+        "meanMonthNet": 98.1,
+        "posMonthPct": 0.792,
+        "worstMonthNet": -100.2,
+        "months": 24,
+        "n": 2620,
+        "totalNet": 2354.9
+      }
+    },
+    {
+      "n": 60,
+      "atrMin": 3.0,
+      "cool": 40,
+      "sl": 13.0,
+      "tp": 35.0,
+      "hold": 30,
+      "holdout": {
+        "meanMonthNet": 89.1,
+        "posMonthPct": 0.833,
+        "worstMonthNet": -105.6,
+        "months": 24,
+        "n": 2620,
+        "totalNet": 2137.2
+      }
+    },
+    {
+      "n": 60,
+      "atrMin": 3.0,
+      "cool": 40,
+      "sl": 13.0,
+      "tp": 36.0,
+      "hold": 30,
+      "holdout": {
+        "meanMonthNet": 85.8,
+        "posMonthPct": 0.833,
+        "worstMonthNet": -105.6,
+        "months": 24,
+        "n": 2620,
+        "totalNet": 2060.3
+      }
+    },
+    {
+      "n": 60,
+      "atrMin": 3.0,
+      "cool": 40,
+      "sl": 13.0,
+      "tp": 37.0,
+      "hold": 30,
+      "holdout": {
+        "meanMonthNet": 86.7,
+        "posMonthPct": 0.833,
+        "worstMonthNet": -105.6,
+        "months": 24,
+        "n": 2620,
+        "totalNet": 2080.0
+      }
+    },
+    {
+      "n": 60,
+      "atrMin": 3.0,
+      "cool": 40,
+      "sl": 13.0,
+      "tp": 38.0,
+      "hold": 30,
+      "holdout": {
+        "meanMonthNet": 89.4,
+        "posMonthPct": 0.833,
+        "worstMonthNet": -105.6,
+        "months": 24,
+        "n": 2620,
+        "totalNet": 2146.7
+      }
+    },
+    {
+      "n": 60,
+      "atrMin": 3.0,
+      "cool": 40,
+      "sl": 13.0,
+      "tp": 39.0,
+      "hold": 30,
+      "holdout": {
+        "meanMonthNet": 90.9,
+        "posMonthPct": 0.833,
+        "worstMonthNet": -105.6,
+        "months": 24,
+        "n": 2620,
+        "totalNet": 2181.9
+      }
+    },
+    {
+      "n": 60,
+      "atrMin": 3.0,
+      "cool": 40,
+      "sl": 13.0,
+      "tp": 40.0,
+      "hold": 30,
+      "holdout": {
+        "meanMonthNet": 91.7,
+        "posMonthPct": 0.833,
+        "worstMonthNet": -105.6,
+        "months": 24,
+        "n": 2620,
+        "totalNet": 2200.3
+      }
+    },
+    {
+      "n": 60,
+      "atrMin": 3.0,
+      "cool": 40,
+      "sl": 13.0,
+      "tp": 41.0,
+      "hold": 30,
+      "holdout": {
+        "meanMonthNet": 93.6,
+        "posMonthPct": 0.833,
+        "worstMonthNet": -105.6,
+        "months": 24,
+        "n": 2620,
+        "totalNet": 2247.0
+      }
+    },
+    {
+      "n": 60,
+      "atrMin": 3.0,
+      "cool": 40,
+      "sl": 13.0,
+      "tp": 42.0,
+      "hold": 30,
+      "holdout": {
+        "meanMonthNet": 93.8,
+        "posMonthPct": 0.833,
+        "worstMonthNet": -105.6,
+        "months": 24,
+        "n": 2620,
+        "totalNet": 2250.5
+      }
+    },
+    {
+      "n": 60,
+      "atrMin": 3.0,
+      "cool": 40,
+      "sl": 13.0,
+      "tp": 43.0,
+      "hold": 30,
+      "holdout": {
+        "meanMonthNet": 94.4,
+        "posMonthPct": 0.833,
+        "worstMonthNet": -105.6,
+        "months": 24,
+        "n": 2620,
+        "totalNet": 2265.2
+      }
+    },
+    {
+      "n": 60,
+      "atrMin": 3.0,
+      "cool": 40,
+      "sl": 13.0,
+      "tp": 44.0,
+      "hold": 30,
+      "holdout": {
+        "meanMonthNet": 95.5,
+        "posMonthPct": 0.833,
+        "worstMonthNet": -105.6,
+        "months": 24,
+        "n": 2620,
+        "totalNet": 2291.6
+      }
+    },
+    {
+      "n": 60,
+      "atrMin": 3.0,
+      "cool": 40,
+      "sl": 13.0,
+      "tp": 45.0,
+      "hold": 30,
+      "holdout": {
+        "meanMonthNet": 94.7,
+        "posMonthPct": 0.833,
+        "worstMonthNet": -105.6,
+        "months": 24,
+        "n": 2620,
+        "totalNet": 2273.9
+      }
+    },
+    {
+      "n": 60,
+      "atrMin": 3.0,
+      "cool": 40,
+      "sl": 14.0,
+      "tp": 35.0,
+      "hold": 30,
+      "holdout": {
+        "meanMonthNet": 85.8,
+        "posMonthPct": 0.792,
+        "worstMonthNet": -113.6,
+        "months": 24,
+        "n": 2620,
+        "totalNet": 2058.0
+      }
+    },
+    {
+      "n": 60,
+      "atrMin": 3.0,
+      "cool": 40,
+      "sl": 14.0,
+      "tp": 36.0,
+      "hold": 30,
+      "holdout": {
+        "meanMonthNet": 82.6,
+        "posMonthPct": 0.792,
+        "worstMonthNet": -113.6,
+        "months": 24,
+        "n": 2620,
+        "totalNet": 1982.1
+      }
+    },
+    {
+      "n": 60,
+      "atrMin": 3.0,
+      "cool": 40,
+      "sl": 14.0,
+      "tp": 37.0,
+      "hold": 30,
+      "holdout": {
+        "meanMonthNet": 83.5,
+        "posMonthPct": 0.792,
+        "worstMonthNet": -113.6,
+        "months": 24,
+        "n": 2620,
+        "totalNet": 2002.8
+      }
+    },
+    {
+      "n": 60,
+      "atrMin": 3.0,
+      "cool": 40,
+      "sl": 14.0,
+      "tp": 38.0,
+      "hold": 30,
+      "holdout": {
+        "meanMonthNet": 84.7,
+        "posMonthPct": 0.792,
+        "worstMonthNet": -113.6,
+        "months": 24,
+        "n": 2620,
+        "totalNet": 2033.5
+      }
+    },
+    {
+      "n": 60,
+      "atrMin": 3.0,
+      "cool": 40,
+      "sl": 14.0,
+      "tp": 39.0,
+      "hold": 30,
+      "holdout": {
+        "meanMonthNet": 86.2,
+        "posMonthPct": 0.792,
+        "worstMonthNet": -113.6,
+        "months": 24,
+        "n": 2620,
+        "totalNet": 2068.7
+      }
+    },
+    {
+      "n": 60,
+      "atrMin": 3.0,
+      "cool": 40,
+      "sl": 14.0,
+      "tp": 40.0,
+      "hold": 30,
+      "holdout": {
+        "meanMonthNet": 87.0,
+        "posMonthPct": 0.792,
+        "worstMonthNet": -113.6,
+        "months": 24,
+        "n": 2620,
+        "totalNet": 2087.1
+      }
+    },
+    {
+      "n": 60,
+      "atrMin": 3.0,
+      "cool": 40,
+      "sl": 14.0,
+      "tp": 41.0,
+      "hold": 30,
+      "holdout": {
+        "meanMonthNet": 88.9,
+        "posMonthPct": 0.792,
+        "worstMonthNet": -113.6,
+        "months": 24,
+        "n": 2620,
+        "totalNet": 2133.8
+      }
+    },
+    {
+      "n": 60,
+      "atrMin": 3.0,
+      "cool": 40,
+      "sl": 14.0,
+      "tp": 42.0,
+      "hold": 30,
+      "holdout": {
+        "meanMonthNet": 89.1,
+        "posMonthPct": 0.792,
+        "worstMonthNet": -113.6,
+        "months": 24,
+        "n": 2620,
+        "totalNet": 2137.3
+      }
+    },
+    {
+      "n": 60,
+      "atrMin": 3.0,
+      "cool": 40,
+      "sl": 14.0,
+      "tp": 43.0,
+      "hold": 30,
+      "holdout": {
+        "meanMonthNet": 89.7,
+        "posMonthPct": 0.792,
+        "worstMonthNet": -113.6,
+        "months": 24,
+        "n": 2620,
+        "totalNet": 2152.0
+      }
+    },
+    {
+      "n": 60,
+      "atrMin": 3.0,
+      "cool": 40,
+      "sl": 14.0,
+      "tp": 44.0,
+      "hold": 30,
+      "holdout": {
+        "meanMonthNet": 90.8,
+        "posMonthPct": 0.792,
+        "worstMonthNet": -113.6,
+        "months": 24,
+        "n": 2620,
+        "totalNet": 2178.4
+      }
+    },
+    {
+      "n": 60,
+      "atrMin": 3.0,
+      "cool": 40,
+      "sl": 14.0,
+      "tp": 45.0,
+      "hold": 30,
+      "holdout": {
+        "meanMonthNet": 90.0,
+        "posMonthPct": 0.792,
+        "worstMonthNet": -113.6,
+        "months": 24,
+        "n": 2620,
+        "totalNet": 2160.7
+      }
+    },
+    {
+      "n": 65,
+      "atrMin": 3.0,
+      "cool": 40,
+      "sl": 10.0,
+      "tp": 35.0,
+      "hold": 30,
+      "holdout": {
+        "meanMonthNet": 85.2,
+        "posMonthPct": 0.833,
+        "worstMonthNet": -101.5,
+        "months": 24,
+        "n": 2540,
+        "totalNet": 2044.3
+      }
+    },
+    {
+      "n": 65,
+      "atrMin": 3.0,
+      "cool": 40,
+      "sl": 10.0,
+      "tp": 36.0,
+      "hold": 30,
+      "holdout": {
+        "meanMonthNet": 83.7,
+        "posMonthPct": 0.833,
+        "worstMonthNet": -101.5,
+        "months": 24,
+        "n": 2540,
+        "totalNet": 2008.9
+      }
+    },
+    {
+      "n": 65,
+      "atrMin": 3.0,
+      "cool": 40,
+      "sl": 10.0,
+      "tp": 37.0,
+      "hold": 30,
+      "holdout": {
+        "meanMonthNet": 85.3,
+        "posMonthPct": 0.833,
+        "worstMonthNet": -101.5,
+        "months": 24,
+        "n": 2540,
+        "totalNet": 2047.5
+      }
+    },
+    {
+      "n": 65,
+      "atrMin": 3.0,
+      "cool": 40,
+      "sl": 10.0,
+      "tp": 38.0,
+      "hold": 30,
+      "holdout": {
+        "meanMonthNet": 88.1,
+        "posMonthPct": 0.875,
+        "worstMonthNet": -101.5,
+        "months": 24,
+        "n": 2540,
+        "totalNet": 2113.2
+      }
+    },
+    {
+      "n": 65,
+      "atrMin": 3.0,
+      "cool": 40,
+      "sl": 10.0,
+      "tp": 39.0,
+      "hold": 30,
+      "holdout": {
+        "meanMonthNet": 90.1,
+        "posMonthPct": 0.875,
+        "worstMonthNet": -101.5,
+        "months": 24,
+        "n": 2540,
+        "totalNet": 2162.7
+      }
+    },
+    {
+      "n": 65,
+      "atrMin": 3.0,
+      "cool": 40,
+      "sl": 10.0,
+      "tp": 40.0,
+      "hold": 30,
+      "holdout": {
+        "meanMonthNet": 90.9,
+        "posMonthPct": 0.875,
+        "worstMonthNet": -101.5,
+        "months": 24,
+        "n": 2540,
+        "totalNet": 2181.1
+      }
+    },
+    {
+      "n": 65,
+      "atrMin": 3.0,
+      "cool": 40,
+      "sl": 10.0,
+      "tp": 41.0,
+      "hold": 30,
+      "holdout": {
+        "meanMonthNet": 92.8,
+        "posMonthPct": 0.875,
+        "worstMonthNet": -101.5,
+        "months": 24,
+        "n": 2540,
+        "totalNet": 2227.8
+      }
+    },
+    {
+      "n": 65,
+      "atrMin": 3.0,
+      "cool": 40,
+      "sl": 10.0,
+      "tp": 42.0,
+      "hold": 30,
+      "holdout": {
+        "meanMonthNet": 92.6,
+        "posMonthPct": 0.875,
+        "worstMonthNet": -101.5,
+        "months": 24,
+        "n": 2540,
+        "totalNet": 2223.1
+      }
+    },
+    {
+      "n": 65,
+      "atrMin": 3.0,
+      "cool": 40,
+      "sl": 10.0,
+      "tp": 43.0,
+      "hold": 30,
+      "holdout": {
+        "meanMonthNet": 93.2,
+        "posMonthPct": 0.875,
+        "worstMonthNet": -101.5,
+        "months": 24,
+        "n": 2540,
+        "totalNet": 2236.8
+      }
+    },
+    {
+      "n": 65,
+      "atrMin": 3.0,
+      "cool": 40,
+      "sl": 10.0,
+      "tp": 44.0,
+      "hold": 30,
+      "holdout": {
+        "meanMonthNet": 94.2,
+        "posMonthPct": 0.833,
+        "worstMonthNet": -101.5,
+        "months": 24,
+        "n": 2540,
+        "totalNet": 2261.1
+      }
+    },
+    {
+      "n": 65,
+      "atrMin": 3.0,
+      "cool": 40,
+      "sl": 10.0,
+      "tp": 45.0,
+      "hold": 30,
+      "holdout": {
+        "meanMonthNet": 93.4,
+        "posMonthPct": 0.833,
+        "worstMonthNet": -101.5,
+        "months": 24,
+        "n": 2540,
+        "totalNet": 2241.4
+      }
+    },
+    {
+      "n": 65,
+      "atrMin": 3.0,
+      "cool": 40,
+      "sl": 11.0,
+      "tp": 35.0,
+      "hold": 30,
+      "holdout": {
+        "meanMonthNet": 86.1,
+        "posMonthPct": 0.833,
+        "worstMonthNet": -94.3,
+        "months": 24,
+        "n": 2540,
+        "totalNet": 2066.3
+      }
+    },
+    {
+      "n": 65,
+      "atrMin": 3.0,
+      "cool": 40,
+      "sl": 11.0,
+      "tp": 36.0,
+      "hold": 30,
+      "holdout": {
+        "meanMonthNet": 84.7,
+        "posMonthPct": 0.833,
+        "worstMonthNet": -94.3,
+        "months": 24,
+        "n": 2540,
+        "totalNet": 2031.9
+      }
+    },
+    {
+      "n": 65,
+      "atrMin": 3.0,
+      "cool": 40,
+      "sl": 11.0,
+      "tp": 37.0,
+      "hold": 30,
+      "holdout": {
+        "meanMonthNet": 86.3,
+        "posMonthPct": 0.833,
+        "worstMonthNet": -94.3,
+        "months": 24,
+        "n": 2540,
+        "totalNet": 2071.5
+      }
+    },
+    {
+      "n": 65,
+      "atrMin": 3.0,
+      "cool": 40,
+      "sl": 11.0,
+      "tp": 38.0,
+      "hold": 30,
+      "holdout": {
+        "meanMonthNet": 89.1,
+        "posMonthPct": 0.833,
+        "worstMonthNet": -94.3,
+        "months": 24,
+        "n": 2540,
+        "totalNet": 2138.2
+      }
+    },
+    {
+      "n": 65,
+      "atrMin": 3.0,
+      "cool": 40,
+      "sl": 11.0,
+      "tp": 39.0,
+      "hold": 30,
+      "holdout": {
+        "meanMonthNet": 91.2,
+        "posMonthPct": 0.833,
+        "worstMonthNet": -94.3,
+        "months": 24,
+        "n": 2540,
+        "totalNet": 2188.7
+      }
+    },
+    {
+      "n": 65,
+      "atrMin": 3.0,
+      "cool": 40,
+      "sl": 11.0,
+      "tp": 40.0,
+      "hold": 30,
+      "holdout": {
+        "meanMonthNet": 92.0,
+        "posMonthPct": 0.833,
+        "worstMonthNet": -94.3,
+        "months": 24,
+        "n": 2540,
+        "totalNet": 2208.1
+      }
+    },
+    {
+      "n": 65,
+      "atrMin": 3.0,
+      "cool": 40,
+      "sl": 11.0,
+      "tp": 41.0,
+      "hold": 30,
+      "holdout": {
+        "meanMonthNet": 94.0,
+        "posMonthPct": 0.833,
+        "worstMonthNet": -94.3,
+        "months": 24,
+        "n": 2540,
+        "totalNet": 2255.8
+      }
+    },
+    {
+      "n": 65,
+      "atrMin": 3.0,
+      "cool": 40,
+      "sl": 11.0,
+      "tp": 42.0,
+      "hold": 30,
+      "holdout": {
+        "meanMonthNet": 93.8,
+        "posMonthPct": 0.833,
+        "worstMonthNet": -94.3,
+        "months": 24,
+        "n": 2540,
+        "totalNet": 2252.1
+      }
+    },
+    {
+      "n": 65,
+      "atrMin": 3.0,
+      "cool": 40,
+      "sl": 11.0,
+      "tp": 43.0,
+      "hold": 30,
+      "holdout": {
+        "meanMonthNet": 94.5,
+        "posMonthPct": 0.833,
+        "worstMonthNet": -94.3,
+        "months": 24,
+        "n": 2540,
+        "totalNet": 2266.8
+      }
+    },
+    {
+      "n": 65,
+      "atrMin": 3.0,
+      "cool": 40,
+      "sl": 11.0,
+      "tp": 44.0,
+      "hold": 30,
+      "holdout": {
+        "meanMonthNet": 95.5,
+        "posMonthPct": 0.875,
+        "worstMonthNet": -94.3,
+        "months": 24,
+        "n": 2540,
+        "totalNet": 2292.1
+      }
+    },
+    {
+      "n": 65,
+      "atrMin": 3.0,
+      "cool": 40,
+      "sl": 11.0,
+      "tp": 45.0,
+      "hold": 30,
+      "holdout": {
+        "meanMonthNet": 94.7,
+        "posMonthPct": 0.875,
+        "worstMonthNet": -94.3,
+        "months": 24,
+        "n": 2540,
+        "totalNet": 2273.4
+      }
+    },
+    {
+      "n": 65,
+      "atrMin": 3.0,
+      "cool": 40,
+      "sl": 12.0,
+      "tp": 35.0,
+      "hold": 30,
+      "holdout": {
+        "meanMonthNet": 92.0,
+        "posMonthPct": 0.917,
+        "worstMonthNet": -100.2,
+        "months": 24,
+        "n": 2540,
+        "totalNet": 2207.3
+      }
+    },
+    {
+      "n": 65,
+      "atrMin": 3.0,
+      "cool": 40,
+      "sl": 12.0,
+      "tp": 36.0,
+      "hold": 30,
+      "holdout": {
+        "meanMonthNet": 90.7,
+        "posMonthPct": 0.917,
+        "worstMonthNet": -100.2,
+        "months": 24,
+        "n": 2540,
+        "totalNet": 2175.9
+      }
+    },
+    {
+      "n": 65,
+      "atrMin": 3.0,
+      "cool": 40,
+      "sl": 12.0,
+      "tp": 37.0,
+      "hold": 30,
+      "holdout": {
+        "meanMonthNet": 91.6,
+        "posMonthPct": 0.917,
+        "worstMonthNet": -100.2,
+        "months": 24,
+        "n": 2540,
+        "totalNet": 2197.6
+      }
+    },
+    {
+      "n": 65,
+      "atrMin": 3.0,
+      "cool": 40,
+      "sl": 12.0,
+      "tp": 38.0,
+      "hold": 30,
+      "holdout": {
+        "meanMonthNet": 94.4,
+        "posMonthPct": 0.917,
+        "worstMonthNet": -100.2,
+        "months": 24,
+        "n": 2540,
+        "totalNet": 2266.3
+      }
+    },
+    {
+      "n": 65,
+      "atrMin": 3.0,
+      "cool": 40,
+      "sl": 12.0,
+      "tp": 39.0,
+      "hold": 30,
+      "holdout": {
+        "meanMonthNet": 96.6,
+        "posMonthPct": 0.917,
+        "worstMonthNet": -100.2,
+        "months": 24,
+        "n": 2540,
+        "totalNet": 2318.8
+      }
+    },
+    {
+      "n": 65,
+      "atrMin": 3.0,
+      "cool": 40,
+      "sl": 12.0,
+      "tp": 40.0,
+      "hold": 30,
+      "holdout": {
+        "meanMonthNet": 97.5,
+        "posMonthPct": 0.917,
+        "worstMonthNet": -100.2,
+        "months": 24,
+        "n": 2540,
+        "totalNet": 2340.2
+      }
+    },
+    {
+      "n": 65,
+      "atrMin": 3.0,
+      "cool": 40,
+      "sl": 12.0,
+      "tp": 41.0,
+      "hold": 30,
+      "holdout": {
+        "meanMonthNet": 99.6,
+        "posMonthPct": 0.917,
+        "worstMonthNet": -100.2,
+        "months": 24,
+        "n": 2540,
+        "totalNet": 2389.9
+      }
+    },
+    {
+      "n": 65,
+      "atrMin": 3.0,
+      "cool": 40,
+      "sl": 12.0,
+      "tp": 42.0,
+      "hold": 30,
+      "holdout": {
+        "meanMonthNet": 99.5,
+        "posMonthPct": 0.917,
+        "worstMonthNet": -100.2,
+        "months": 24,
+        "n": 2540,
+        "totalNet": 2388.2
+      }
+    },
+    {
+      "n": 65,
+      "atrMin": 3.0,
+      "cool": 40,
+      "sl": 12.0,
+      "tp": 43.0,
+      "hold": 30,
+      "holdout": {
+        "meanMonthNet": 100.2,
+        "posMonthPct": 0.917,
+        "worstMonthNet": -100.2,
+        "months": 24,
+        "n": 2540,
+        "totalNet": 2404.9
+      }
+    },
+    {
+      "n": 65,
+      "atrMin": 3.0,
+      "cool": 40,
+      "sl": 12.0,
+      "tp": 44.0,
+      "hold": 30,
+      "holdout": {
+        "meanMonthNet": 101.3,
+        "posMonthPct": 0.917,
+        "worstMonthNet": -100.2,
+        "months": 24,
+        "n": 2540,
+        "totalNet": 2432.2
+      }
+    },
+    {
+      "n": 65,
+      "atrMin": 3.0,
+      "cool": 40,
+      "sl": 12.0,
+      "tp": 45.0,
+      "hold": 30,
+      "holdout": {
+        "meanMonthNet": 100.6,
+        "posMonthPct": 0.917,
+        "worstMonthNet": -100.2,
+        "months": 24,
+        "n": 2540,
+        "totalNet": 2415.5
+      }
+    },
+    {
+      "n": 65,
+      "atrMin": 3.0,
+      "cool": 40,
+      "sl": 13.0,
+      "tp": 35.0,
+      "hold": 30,
+      "holdout": {
+        "meanMonthNet": 91.5,
+        "posMonthPct": 0.875,
+        "worstMonthNet": -105.6,
+        "months": 24,
+        "n": 2540,
+        "totalNet": 2195.1
+      }
+    },
+    {
+      "n": 65,
+      "atrMin": 3.0,
+      "cool": 40,
+      "sl": 13.0,
+      "tp": 36.0,
+      "hold": 30,
+      "holdout": {
+        "meanMonthNet": 89.0,
+        "posMonthPct": 0.875,
+        "worstMonthNet": -105.6,
+        "months": 24,
+        "n": 2540,
+        "totalNet": 2135.5
+      }
+    },
+    {
+      "n": 65,
+      "atrMin": 3.0,
+      "cool": 40,
+      "sl": 13.0,
+      "tp": 37.0,
+      "hold": 30,
+      "holdout": {
+        "meanMonthNet": 89.9,
+        "posMonthPct": 0.875,
+        "worstMonthNet": -105.6,
+        "months": 24,
+        "n": 2540,
+        "totalNet": 2157.2
+      }
+    },
+    {
+      "n": 65,
+      "atrMin": 3.0,
+      "cool": 40,
+      "sl": 13.0,
+      "tp": 38.0,
+      "hold": 30,
+      "holdout": {
+        "meanMonthNet": 92.7,
+        "posMonthPct": 0.875,
+        "worstMonthNet": -105.6,
+        "months": 24,
+        "n": 2540,
+        "totalNet": 2225.9
+      }
+    },
+    {
+      "n": 65,
+      "atrMin": 3.0,
+      "cool": 40,
+      "sl": 13.0,
+      "tp": 39.0,
+      "hold": 30,
+      "holdout": {
+        "meanMonthNet": 94.9,
+        "posMonthPct": 0.875,
+        "worstMonthNet": -105.6,
+        "months": 24,
+        "n": 2540,
+        "totalNet": 2278.4
+      }
+    },
+    {
+      "n": 65,
+      "atrMin": 3.0,
+      "cool": 40,
+      "sl": 13.0,
+      "tp": 40.0,
+      "hold": 30,
+      "holdout": {
+        "meanMonthNet": 95.8,
+        "posMonthPct": 0.875,
+        "worstMonthNet": -105.6,
+        "months": 24,
+        "n": 2540,
+        "totalNet": 2299.8
+      }
+    },
+    {
+      "n": 65,
+      "atrMin": 3.0,
+      "cool": 40,
+      "sl": 13.0,
+      "tp": 41.0,
+      "hold": 30,
+      "holdout": {
+        "meanMonthNet": 97.9,
+        "posMonthPct": 0.875,
+        "worstMonthNet": -105.6,
+        "months": 24,
+        "n": 2540,
+        "totalNet": 2349.5
+      }
+    },
+    {
+      "n": 65,
+      "atrMin": 3.0,
+      "cool": 40,
+      "sl": 13.0,
+      "tp": 42.0,
+      "hold": 30,
+      "holdout": {
+        "meanMonthNet": 97.8,
+        "posMonthPct": 0.875,
+        "worstMonthNet": -105.6,
+        "months": 24,
+        "n": 2540,
+        "totalNet": 2347.8
+      }
+    },
+    {
+      "n": 65,
+      "atrMin": 3.0,
+      "cool": 40,
+      "sl": 13.0,
+      "tp": 43.0,
+      "hold": 30,
+      "holdout": {
+        "meanMonthNet": 98.5,
+        "posMonthPct": 0.875,
+        "worstMonthNet": -105.6,
+        "months": 24,
+        "n": 2540,
+        "totalNet": 2364.5
+      }
+    },
+    {
+      "n": 65,
+      "atrMin": 3.0,
+      "cool": 40,
+      "sl": 13.0,
+      "tp": 44.0,
+      "hold": 30,
+      "holdout": {
+        "meanMonthNet": 99.7,
+        "posMonthPct": 0.875,
+        "worstMonthNet": -105.6,
+        "months": 24,
+        "n": 2540,
+        "totalNet": 2391.8
+      }
+    },
+    {
+      "n": 65,
+      "atrMin": 3.0,
+      "cool": 40,
+      "sl": 13.0,
+      "tp": 45.0,
+      "hold": 30,
+      "holdout": {
+        "meanMonthNet": 99.0,
+        "posMonthPct": 0.875,
+        "worstMonthNet": -105.6,
+        "months": 24,
+        "n": 2540,
+        "totalNet": 2375.1
+      }
+    },
+    {
+      "n": 65,
+      "atrMin": 3.0,
+      "cool": 40,
+      "sl": 14.0,
+      "tp": 35.0,
+      "hold": 30,
+      "holdout": {
+        "meanMonthNet": 84.0,
+        "posMonthPct": 0.875,
+        "worstMonthNet": -113.6,
+        "months": 24,
+        "n": 2540,
+        "totalNet": 2015.1
+      }
+    },
+    {
+      "n": 65,
+      "atrMin": 3.0,
+      "cool": 40,
+      "sl": 14.0,
+      "tp": 36.0,
+      "hold": 30,
+      "holdout": {
+        "meanMonthNet": 81.5,
+        "posMonthPct": 0.875,
+        "worstMonthNet": -113.6,
+        "months": 24,
+        "n": 2540,
+        "totalNet": 1955.5
+      }
+    },
+    {
+      "n": 65,
+      "atrMin": 3.0,
+      "cool": 40,
+      "sl": 14.0,
+      "tp": 37.0,
+      "hold": 30,
+      "holdout": {
+        "meanMonthNet": 82.4,
+        "posMonthPct": 0.875,
+        "worstMonthNet": -113.6,
+        "months": 24,
+        "n": 2540,
+        "totalNet": 1977.2
+      }
+    },
+    {
+      "n": 65,
+      "atrMin": 3.0,
+      "cool": 40,
+      "sl": 14.0,
+      "tp": 38.0,
+      "hold": 30,
+      "holdout": {
+        "meanMonthNet": 85.2,
+        "posMonthPct": 0.875,
+        "worstMonthNet": -113.6,
+        "months": 24,
+        "n": 2540,
+        "totalNet": 2045.9
+      }
+    },
+    {
+      "n": 65,
+      "atrMin": 3.0,
+      "cool": 40,
+      "sl": 14.0,
+      "tp": 39.0,
+      "hold": 30,
+      "holdout": {
+        "meanMonthNet": 87.4,
+        "posMonthPct": 0.875,
+        "worstMonthNet": -113.6,
+        "months": 24,
+        "n": 2540,
+        "totalNet": 2098.4
+      }
+    },
+    {
+      "n": 65,
+      "atrMin": 3.0,
+      "cool": 40,
+      "sl": 14.0,
+      "tp": 40.0,
+      "hold": 30,
+      "holdout": {
+        "meanMonthNet": 88.3,
+        "posMonthPct": 0.875,
+        "worstMonthNet": -113.6,
+        "months": 24,
+        "n": 2540,
+        "totalNet": 2119.8
+      }
+    },
+    {
+      "n": 65,
+      "atrMin": 3.0,
+      "cool": 40,
+      "sl": 14.0,
+      "tp": 41.0,
+      "hold": 30,
+      "holdout": {
+        "meanMonthNet": 90.4,
+        "posMonthPct": 0.875,
+        "worstMonthNet": -113.6,
+        "months": 24,
+        "n": 2540,
+        "totalNet": 2169.5
+      }
+    },
+    {
+      "n": 65,
+      "atrMin": 3.0,
+      "cool": 40,
+      "sl": 14.0,
+      "tp": 42.0,
+      "hold": 30,
+      "holdout": {
+        "meanMonthNet": 90.3,
+        "posMonthPct": 0.875,
+        "worstMonthNet": -113.6,
+        "months": 24,
+        "n": 2540,
+        "totalNet": 2167.8
+      }
+    },
+    {
+      "n": 65,
+      "atrMin": 3.0,
+      "cool": 40,
+      "sl": 14.0,
+      "tp": 43.0,
+      "hold": 30,
+      "holdout": {
+        "meanMonthNet": 91.0,
+        "posMonthPct": 0.875,
+        "worstMonthNet": -113.6,
+        "months": 24,
+        "n": 2540,
+        "totalNet": 2184.5
+      }
+    },
+    {
+      "n": 65,
+      "atrMin": 3.0,
+      "cool": 40,
+      "sl": 14.0,
+      "tp": 44.0,
+      "hold": 30,
+      "holdout": {
+        "meanMonthNet": 92.2,
+        "posMonthPct": 0.875,
+        "worstMonthNet": -113.6,
+        "months": 24,
+        "n": 2540,
+        "totalNet": 2211.8
+      }
+    },
+    {
+      "n": 65,
+      "atrMin": 3.0,
+      "cool": 40,
+      "sl": 14.0,
+      "tp": 45.0,
+      "hold": 30,
+      "holdout": {
+        "meanMonthNet": 91.5,
+        "posMonthPct": 0.875,
+        "worstMonthNet": -113.6,
+        "months": 24,
+        "n": 2540,
+        "totalNet": 2195.1
+      }
+    },
+    {
+      "n": 70,
+      "atrMin": 2.5,
+      "cool": 30,
+      "sl": 12.0,
+      "tp": 40.0,
+      "hold": 25,
+      "holdout": {
+        "meanMonthNet": 104.1,
+        "posMonthPct": 0.75,
+        "worstMonthNet": -86.4,
+        "months": 24,
+        "n": 3859,
+        "totalNet": 2497.8
+      }
+    },
+    {
+      "n": 70,
+      "atrMin": 2.5,
+      "cool": 30,
+      "sl": 12.0,
+      "tp": 40.0,
+      "hold": 30,
+      "holdout": {
+        "meanMonthNet": 116.4,
+        "posMonthPct": 0.792,
+        "worstMonthNet": -110.6,
+        "months": 24,
+        "n": 3750,
+        "totalNet": 2794.2
+      }
+    },
+    {
+      "n": 70,
+      "atrMin": 2.5,
+      "cool": 30,
+      "sl": 12.0,
+      "tp": 40.0,
+      "hold": 35,
+      "holdout": {
+        "meanMonthNet": 113.3,
+        "posMonthPct": 0.792,
+        "worstMonthNet": -139.2,
+        "months": 24,
+        "n": 3607,
+        "totalNet": 2719.4
+      }
+    },
+    {
+      "n": 70,
+      "atrMin": 2.5,
+      "cool": 35,
+      "sl": 12.0,
+      "tp": 40.0,
+      "hold": 25,
+      "holdout": {
+        "meanMonthNet": 76.4,
+        "posMonthPct": 0.625,
+        "worstMonthNet": -119.9,
+        "months": 24,
+        "n": 3621,
+        "totalNet": 1834.8
+      }
+    },
+    {
+      "n": 70,
+      "atrMin": 2.5,
+      "cool": 35,
+      "sl": 12.0,
+      "tp": 40.0,
+      "hold": 30,
+      "holdout": {
+        "meanMonthNet": 93.2,
+        "posMonthPct": 0.792,
+        "worstMonthNet": -90.5,
+        "months": 24,
+        "n": 3621,
+        "totalNet": 2236.9
+      }
+    },
+    {
+      "n": 70,
+      "atrMin": 2.5,
+      "cool": 35,
+      "sl": 12.0,
+      "tp": 40.0,
+      "hold": 35,
+      "holdout": {
+        "meanMonthNet": 90.9,
+        "posMonthPct": 0.667,
+        "worstMonthNet": -119.1,
+        "months": 24,
+        "n": 3541,
+        "totalNet": 2181.0
+      }
+    },
+    {
+      "n": 70,
+      "atrMin": 2.5,
+      "cool": 40,
+      "sl": 12.0,
+      "tp": 40.0,
+      "hold": 25,
+      "holdout": {
+        "meanMonthNet": 77.6,
+        "posMonthPct": 0.708,
+        "worstMonthNet": -78.0,
+        "months": 24,
+        "n": 3417,
+        "totalNet": 1862.7
+      }
+    },
+    {
+      "n": 70,
+      "atrMin": 2.5,
+      "cool": 40,
+      "sl": 12.0,
+      "tp": 40.0,
+      "hold": 30,
+      "holdout": {
+        "meanMonthNet": 95.3,
+        "posMonthPct": 0.708,
+        "worstMonthNet": -97.8,
+        "months": 24,
+        "n": 3417,
+        "totalNet": 2286.2
+      }
+    },
+    {
+      "n": 70,
+      "atrMin": 2.5,
+      "cool": 40,
+      "sl": 12.0,
+      "tp": 40.0,
+      "hold": 35,
+      "holdout": {
+        "meanMonthNet": 94.4,
+        "posMonthPct": 0.708,
+        "worstMonthNet": -132.7,
+        "months": 24,
+        "n": 3417,
+        "totalNet": 2264.9
+      }
+    },
+    {
+      "n": 70,
+      "atrMin": 2.5,
+      "cool": 45,
+      "sl": 12.0,
+      "tp": 40.0,
+      "hold": 25,
+      "holdout": {
+        "meanMonthNet": 83.7,
+        "posMonthPct": 0.667,
+        "worstMonthNet": -86.0,
+        "months": 24,
+        "n": 3239,
+        "totalNet": 2009.4
+      }
+    },
+    {
+      "n": 70,
+      "atrMin": 2.5,
+      "cool": 45,
+      "sl": 12.0,
+      "tp": 40.0,
+      "hold": 30,
+      "holdout": {
+        "meanMonthNet": 104.0,
+        "posMonthPct": 0.667,
+        "worstMonthNet": -76.8,
+        "months": 24,
+        "n": 3239,
+        "totalNet": 2495.5
+      }
+    },
+    {
+      "n": 70,
+      "atrMin": 2.5,
+      "cool": 45,
+      "sl": 12.0,
+      "tp": 40.0,
+      "hold": 35,
+      "holdout": {
+        "meanMonthNet": 94.8,
+        "posMonthPct": 0.667,
+        "worstMonthNet": -117.6,
+        "months": 24,
+        "n": 3239,
+        "totalNet": 2275.8
+      }
+    },
+    {
+      "n": 70,
+      "atrMin": 2.5,
+      "cool": 50,
+      "sl": 12.0,
+      "tp": 40.0,
+      "hold": 25,
+      "holdout": {
+        "meanMonthNet": 58.7,
+        "posMonthPct": 0.625,
+        "worstMonthNet": -78.8,
+        "months": 24,
+        "n": 3084,
+        "totalNet": 1408.4
+      }
+    },
+    {
+      "n": 70,
+      "atrMin": 2.5,
+      "cool": 50,
+      "sl": 12.0,
+      "tp": 40.0,
+      "hold": 30,
+      "holdout": {
+        "meanMonthNet": 72.6,
+        "posMonthPct": 0.667,
+        "worstMonthNet": -91.8,
+        "months": 24,
+        "n": 3084,
+        "totalNet": 1742.9
+      }
+    },
+    {
+      "n": 70,
+      "atrMin": 2.5,
+      "cool": 50,
+      "sl": 12.0,
+      "tp": 40.0,
+      "hold": 35,
+      "holdout": {
+        "meanMonthNet": 61.5,
+        "posMonthPct": 0.708,
+        "worstMonthNet": -128.8,
+        "months": 24,
+        "n": 3084,
+        "totalNet": 1476.8
+      }
+    },
+    {
+      "n": 70,
+      "atrMin": 2.6,
+      "cool": 30,
+      "sl": 12.0,
+      "tp": 40.0,
+      "hold": 25,
+      "holdout": {
+        "meanMonthNet": 103.1,
+        "posMonthPct": 0.625,
+        "worstMonthNet": -120.5,
+        "months": 24,
+        "n": 3606,
+        "totalNet": 2473.4
+      }
+    },
+    {
+      "n": 70,
+      "atrMin": 2.6,
+      "cool": 30,
+      "sl": 12.0,
+      "tp": 40.0,
+      "hold": 30,
+      "holdout": {
+        "meanMonthNet": 120.7,
+        "posMonthPct": 0.792,
+        "worstMonthNet": -135.8,
+        "months": 24,
+        "n": 3513,
+        "totalNet": 2896.8
+      }
+    },
+    {
+      "n": 70,
+      "atrMin": 2.6,
+      "cool": 30,
+      "sl": 12.0,
+      "tp": 40.0,
+      "hold": 35,
+      "holdout": {
+        "meanMonthNet": 121.6,
+        "posMonthPct": 0.75,
+        "worstMonthNet": -155.1,
+        "months": 24,
+        "n": 3397,
+        "totalNet": 2917.7
+      }
+    },
+    {
+      "n": 70,
+      "atrMin": 2.6,
+      "cool": 35,
+      "sl": 12.0,
+      "tp": 40.0,
+      "hold": 25,
+      "holdout": {
+        "meanMonthNet": 74.4,
+        "posMonthPct": 0.667,
+        "worstMonthNet": -98.5,
+        "months": 24,
+        "n": 3392,
+        "totalNet": 1785.1
+      }
+    },
+    {
+      "n": 70,
+      "atrMin": 2.6,
+      "cool": 35,
+      "sl": 12.0,
+      "tp": 40.0,
+      "hold": 30,
+      "holdout": {
+        "meanMonthNet": 89.8,
+        "posMonthPct": 0.792,
+        "worstMonthNet": -115.7,
+        "months": 24,
+        "n": 3392,
+        "totalNet": 2155.7
+      }
+    },
+    {
+      "n": 70,
+      "atrMin": 2.6,
+      "cool": 35,
+      "sl": 12.0,
+      "tp": 40.0,
+      "hold": 35,
+      "holdout": {
+        "meanMonthNet": 89.5,
+        "posMonthPct": 0.708,
+        "worstMonthNet": -135.0,
+        "months": 24,
+        "n": 3325,
+        "totalNet": 2148.8
+      }
+    },
+    {
+      "n": 70,
+      "atrMin": 2.6,
+      "cool": 40,
+      "sl": 12.0,
+      "tp": 40.0,
+      "hold": 25,
+      "holdout": {
+        "meanMonthNet": 72.0,
+        "posMonthPct": 0.75,
+        "worstMonthNet": -119.8,
+        "months": 24,
+        "n": 3215,
+        "totalNet": 1728.9
+      }
+    },
+    {
+      "n": 70,
+      "atrMin": 2.6,
+      "cool": 40,
+      "sl": 12.0,
+      "tp": 40.0,
+      "hold": 30,
+      "holdout": {
+        "meanMonthNet": 89.0,
+        "posMonthPct": 0.75,
+        "worstMonthNet": -134.8,
+        "months": 24,
+        "n": 3215,
+        "totalNet": 2134.9
+      }
+    },
+    {
+      "n": 70,
+      "atrMin": 2.6,
+      "cool": 40,
+      "sl": 12.0,
+      "tp": 40.0,
+      "hold": 35,
+      "holdout": {
+        "meanMonthNet": 90.3,
+        "posMonthPct": 0.708,
+        "worstMonthNet": -160.4,
+        "months": 24,
+        "n": 3215,
+        "totalNet": 2166.3
+      }
+    },
+    {
+      "n": 70,
+      "atrMin": 2.6,
+      "cool": 45,
+      "sl": 12.0,
+      "tp": 40.0,
+      "hold": 25,
+      "holdout": {
+        "meanMonthNet": 76.5,
+        "posMonthPct": 0.708,
+        "worstMonthNet": -110.8,
+        "months": 24,
+        "n": 3049,
+        "totalNet": 1836.3
+      }
+    },
+    {
+      "n": 70,
+      "atrMin": 2.6,
+      "cool": 45,
+      "sl": 12.0,
+      "tp": 40.0,
+      "hold": 30,
+      "holdout": {
+        "meanMonthNet": 97.8,
+        "posMonthPct": 0.75,
+        "worstMonthNet": -113.8,
+        "months": 24,
+        "n": 3049,
+        "totalNet": 2347.3
+      }
+    },
+    {
+      "n": 70,
+      "atrMin": 2.6,
+      "cool": 45,
+      "sl": 12.0,
+      "tp": 40.0,
+      "hold": 35,
+      "holdout": {
+        "meanMonthNet": 92.6,
+        "posMonthPct": 0.75,
+        "worstMonthNet": -145.3,
+        "months": 24,
+        "n": 3049,
+        "totalNet": 2222.0
+      }
+    },
+    {
+      "n": 70,
+      "atrMin": 2.6,
+      "cool": 50,
+      "sl": 12.0,
+      "tp": 40.0,
+      "hold": 25,
+      "holdout": {
+        "meanMonthNet": 64.1,
+        "posMonthPct": 0.708,
+        "worstMonthNet": -110.8,
+        "months": 24,
+        "n": 2908,
+        "totalNet": 1538.4
+      }
+    },
+    {
+      "n": 70,
+      "atrMin": 2.6,
+      "cool": 50,
+      "sl": 12.0,
+      "tp": 40.0,
+      "hold": 30,
+      "holdout": {
+        "meanMonthNet": 79.0,
+        "posMonthPct": 0.75,
+        "worstMonthNet": -113.8,
+        "months": 24,
+        "n": 2908,
+        "totalNet": 1895.3
+      }
+    },
+    {
+      "n": 70,
+      "atrMin": 2.6,
+      "cool": 50,
+      "sl": 12.0,
+      "tp": 40.0,
+      "hold": 35,
+      "holdout": {
+        "meanMonthNet": 73.8,
+        "posMonthPct": 0.75,
+        "worstMonthNet": -145.3,
+        "months": 24,
+        "n": 2908,
+        "totalNet": 1771.4
+      }
+    },
+    {
+      "n": 70,
+      "atrMin": 2.7,
+      "cool": 30,
+      "sl": 12.0,
+      "tp": 40.0,
+      "hold": 25,
+      "holdout": {
+        "meanMonthNet": 107.1,
+        "posMonthPct": 0.708,
+        "worstMonthNet": -117.2,
+        "months": 24,
+        "n": 3386,
+        "totalNet": 2571.3
+      }
+    },
+    {
+      "n": 70,
+      "atrMin": 2.7,
+      "cool": 30,
+      "sl": 12.0,
+      "tp": 40.0,
+      "hold": 30,
+      "holdout": {
+        "meanMonthNet": 123.1,
+        "posMonthPct": 0.708,
+        "worstMonthNet": -143.6,
+        "months": 24,
+        "n": 3305,
+        "totalNet": 2955.4
+      }
+    },
+    {
+      "n": 70,
+      "atrMin": 2.7,
+      "cool": 30,
+      "sl": 12.0,
+      "tp": 40.0,
+      "hold": 35,
+      "holdout": {
+        "meanMonthNet": 117.0,
+        "posMonthPct": 0.708,
+        "worstMonthNet": -158.6,
+        "months": 24,
+        "n": 3204,
+        "totalNet": 2807.9
+      }
+    },
+    {
+      "n": 70,
+      "atrMin": 2.7,
+      "cool": 35,
+      "sl": 12.0,
+      "tp": 40.0,
+      "hold": 30,
+      "holdout": {
+        "meanMonthNet": 89.0,
+        "posMonthPct": 0.75,
+        "worstMonthNet": -123.5,
+        "months": 24,
+        "n": 3189,
+        "totalNet": 2135.9
+      }
+    },
+    {
+      "n": 70,
+      "atrMin": 2.7,
+      "cool": 40,
+      "sl": 12.0,
+      "tp": 40.0,
+      "hold": 25,
+      "holdout": {
+        "meanMonthNet": 73.0,
+        "posMonthPct": 0.75,
+        "worstMonthNet": -116.5,
+        "months": 24,
+        "n": 3022,
+        "totalNet": 1751.3
+      }
+    },
+    {
+      "n": 70,
+      "atrMin": 2.7,
+      "cool": 40,
+      "sl": 12.0,
+      "tp": 40.0,
+      "hold": 30,
+      "holdout": {
+        "meanMonthNet": 89.5,
+        "posMonthPct": 0.792,
+        "worstMonthNet": -142.6,
+        "months": 24,
+        "n": 3022,
+        "totalNet": 2148.8
+      }
+    },
+    {
+      "n": 70,
+      "atrMin": 2.7,
+      "cool": 40,
+      "sl": 12.0,
+      "tp": 40.0,
+      "hold": 35,
+      "holdout": {
+        "meanMonthNet": 85.2,
+        "posMonthPct": 0.708,
+        "worstMonthNet": -163.9,
+        "months": 24,
+        "n": 3022,
+        "totalNet": 2044.4
+      }
+    },
+    {
+      "n": 70,
+      "atrMin": 2.7,
+      "cool": 45,
+      "sl": 12.0,
+      "tp": 40.0,
+      "hold": 25,
+      "holdout": {
+        "meanMonthNet": 72.1,
+        "posMonthPct": 0.75,
+        "worstMonthNet": -110.8,
+        "months": 24,
+        "n": 2863,
+        "totalNet": 1729.5
+      }
+    },
+    {
+      "n": 70,
+      "atrMin": 2.7,
+      "cool": 45,
+      "sl": 12.0,
+      "tp": 40.0,
+      "hold": 30,
+      "holdout": {
+        "meanMonthNet": 91.3,
+        "posMonthPct": 0.667,
+        "worstMonthNet": -125.2,
+        "months": 24,
+        "n": 2863,
+        "totalNet": 2192.2
+      }
+    },
+    {
+      "n": 70,
+      "atrMin": 2.7,
+      "cool": 45,
+      "sl": 12.0,
+      "tp": 40.0,
+      "hold": 35,
+      "holdout": {
+        "meanMonthNet": 80.5,
+        "posMonthPct": 0.708,
+        "worstMonthNet": -154.3,
+        "months": 24,
+        "n": 2863,
+        "totalNet": 1932.1
+      }
+    },
+    {
+      "n": 70,
+      "atrMin": 2.7,
+      "cool": 50,
+      "sl": 12.0,
+      "tp": 40.0,
+      "hold": 25,
+      "holdout": {
+        "meanMonthNet": 59.9,
+        "posMonthPct": 0.708,
+        "worstMonthNet": -119.5,
+        "months": 24,
+        "n": 2738,
+        "totalNet": 1438.1
+      }
+    },
+    {
+      "n": 70,
+      "atrMin": 2.7,
+      "cool": 50,
+      "sl": 12.0,
+      "tp": 40.0,
+      "hold": 30,
+      "holdout": {
+        "meanMonthNet": 72.6,
+        "posMonthPct": 0.75,
+        "worstMonthNet": -142.0,
+        "months": 24,
+        "n": 2738,
+        "totalNet": 1741.3
+      }
+    },
+    {
+      "n": 70,
+      "atrMin": 2.7,
+      "cool": 50,
+      "sl": 12.0,
+      "tp": 40.0,
+      "hold": 35,
+      "holdout": {
+        "meanMonthNet": 61.4,
+        "posMonthPct": 0.667,
+        "worstMonthNet": -188.2,
+        "months": 24,
+        "n": 2738,
+        "totalNet": 1474.7
+      }
+    },
+    {
+      "n": 70,
+      "atrMin": 2.8,
+      "cool": 30,
+      "sl": 12.0,
+      "tp": 40.0,
+      "hold": 25,
+      "holdout": {
+        "meanMonthNet": 97.8,
+        "posMonthPct": 0.708,
+        "worstMonthNet": -108.8,
+        "months": 24,
+        "n": 3153,
+        "totalNet": 2347.2
+      }
+    },
+    {
+      "n": 70,
+      "atrMin": 2.8,
+      "cool": 30,
+      "sl": 12.0,
+      "tp": 40.0,
+      "hold": 30,
+      "holdout": {
+        "meanMonthNet": 120.2,
+        "posMonthPct": 0.792,
+        "worstMonthNet": -113.2,
+        "months": 24,
+        "n": 3083,
+        "totalNet": 2885.5
+      }
+    },
+    {
+      "n": 70,
+      "atrMin": 2.8,
+      "cool": 30,
+      "sl": 12.0,
+      "tp": 40.0,
+      "hold": 35,
+      "holdout": {
+        "meanMonthNet": 116.1,
+        "posMonthPct": 0.75,
+        "worstMonthNet": -118.7,
+        "months": 24,
+        "n": 2993,
+        "totalNet": 2785.5
+      }
+    },
+    {
+      "n": 70,
+      "atrMin": 2.8,
+      "cool": 35,
+      "sl": 12.0,
+      "tp": 40.0,
+      "hold": 25,
+      "holdout": {
+        "meanMonthNet": 70.2,
+        "posMonthPct": 0.625,
+        "worstMonthNet": -87.7,
+        "months": 24,
+        "n": 2970,
+        "totalNet": 1685.3
+      }
+    },
+    {
+      "n": 70,
+      "atrMin": 2.8,
+      "cool": 35,
+      "sl": 12.0,
+      "tp": 40.0,
+      "hold": 30,
+      "holdout": {
+        "meanMonthNet": 90.5,
+        "posMonthPct": 0.833,
+        "worstMonthNet": -94.0,
+        "months": 24,
+        "n": 2970,
+        "totalNet": 2171.2
+      }
+    },
+    {
+      "n": 70,
+      "atrMin": 2.8,
+      "cool": 35,
+      "sl": 12.0,
+      "tp": 40.0,
+      "hold": 35,
+      "holdout": {
+        "meanMonthNet": 88.7,
+        "posMonthPct": 0.75,
+        "worstMonthNet": -99.5,
+        "months": 24,
+        "n": 2920,
+        "totalNet": 2128.6
+      }
+    },
+    {
+      "n": 70,
+      "atrMin": 2.8,
+      "cool": 40,
+      "sl": 12.0,
+      "tp": 40.0,
+      "hold": 25,
+      "holdout": {
+        "meanMonthNet": 72.1,
+        "posMonthPct": 0.667,
+        "worstMonthNet": -110.2,
+        "months": 24,
+        "n": 2813,
+        "totalNet": 1731.5
+      }
+    },
+    {
+      "n": 70,
+      "atrMin": 2.8,
+      "cool": 40,
+      "sl": 12.0,
+      "tp": 40.0,
+      "hold": 30,
+      "holdout": {
+        "meanMonthNet": 93.2,
+        "posMonthPct": 0.792,
+        "worstMonthNet": -116.5,
+        "months": 24,
+        "n": 2813,
+        "totalNet": 2237.3
+      }
+    },
+    {
+      "n": 70,
+      "atrMin": 2.8,
+      "cool": 40,
+      "sl": 12.0,
+      "tp": 40.0,
+      "hold": 35,
+      "holdout": {
+        "meanMonthNet": 91.2,
+        "posMonthPct": 0.75,
+        "worstMonthNet": -122.0,
+        "months": 24,
+        "n": 2813,
+        "totalNet": 2188.7
+      }
+    },
+    {
+      "n": 70,
+      "atrMin": 2.8,
+      "cool": 45,
+      "sl": 12.0,
+      "tp": 40.0,
+      "hold": 25,
+      "holdout": {
+        "meanMonthNet": 70.2,
+        "posMonthPct": 0.75,
+        "worstMonthNet": -112.1,
+        "months": 24,
+        "n": 2671,
+        "totalNet": 1685.8
+      }
+    },
+    {
+      "n": 70,
+      "atrMin": 2.8,
+      "cool": 45,
+      "sl": 12.0,
+      "tp": 40.0,
+      "hold": 30,
+      "holdout": {
+        "meanMonthNet": 93.6,
+        "posMonthPct": 0.792,
+        "worstMonthNet": -126.0,
+        "months": 24,
+        "n": 2671,
+        "totalNet": 2246.1
+      }
+    },
+    {
+      "n": 70,
+      "atrMin": 2.8,
+      "cool": 45,
+      "sl": 12.0,
+      "tp": 40.0,
+      "hold": 35,
+      "holdout": {
+        "meanMonthNet": 84.8,
+        "posMonthPct": 0.792,
+        "worstMonthNet": -145.1,
+        "months": 24,
+        "n": 2671,
+        "totalNet": 2035.1
+      }
+    },
+    {
+      "n": 70,
+      "atrMin": 2.8,
+      "cool": 50,
+      "sl": 12.0,
+      "tp": 40.0,
+      "hold": 25,
+      "holdout": {
+        "meanMonthNet": 60.5,
+        "posMonthPct": 0.75,
+        "worstMonthNet": -104.5,
+        "months": 24,
+        "n": 2559,
+        "totalNet": 1452.9
+      }
+    },
+    {
+      "n": 70,
+      "atrMin": 2.8,
+      "cool": 50,
+      "sl": 12.0,
+      "tp": 40.0,
+      "hold": 30,
+      "holdout": {
+        "meanMonthNet": 80.3,
+        "posMonthPct": 0.75,
+        "worstMonthNet": -110.5,
+        "months": 24,
+        "n": 2559,
+        "totalNet": 1927.6
+      }
+    },
+    {
+      "n": 70,
+      "atrMin": 2.8,
+      "cool": 50,
+      "sl": 12.0,
+      "tp": 40.0,
+      "hold": 35,
+      "holdout": {
+        "meanMonthNet": 69.2,
+        "posMonthPct": 0.667,
+        "worstMonthNet": -169.2,
+        "months": 24,
+        "n": 2559,
+        "totalNet": 1661.0
+      }
+    },
+    {
+      "n": 70,
+      "atrMin": 2.9,
+      "cool": 30,
+      "sl": 12.0,
+      "tp": 40.0,
+      "hold": 25,
+      "holdout": {
+        "meanMonthNet": 92.5,
+        "posMonthPct": 0.708,
+        "worstMonthNet": -109.2,
+        "months": 24,
+        "n": 2964,
+        "totalNet": 2219.5
+      }
+    },
+    {
+      "n": 70,
+      "atrMin": 2.9,
+      "cool": 30,
+      "sl": 12.0,
+      "tp": 40.0,
+      "hold": 30,
+      "holdout": {
+        "meanMonthNet": 114.0,
+        "posMonthPct": 0.875,
+        "worstMonthNet": -116.4,
+        "months": 24,
+        "n": 2902,
+        "totalNet": 2735.1
+      }
+    },
+    {
+      "n": 70,
+      "atrMin": 2.9,
+      "cool": 30,
+      "sl": 12.0,
+      "tp": 40.0,
+      "hold": 35,
+      "holdout": {
+        "meanMonthNet": 113.5,
+        "posMonthPct": 0.792,
+        "worstMonthNet": -124.4,
+        "months": 24,
+        "n": 2823,
+        "totalNet": 2724.9
+      }
+    },
+    {
+      "n": 70,
+      "atrMin": 2.9,
+      "cool": 35,
+      "sl": 12.0,
+      "tp": 40.0,
+      "hold": 25,
+      "holdout": {
+        "meanMonthNet": 69.8,
+        "posMonthPct": 0.667,
+        "worstMonthNet": -88.1,
+        "months": 24,
+        "n": 2798,
+        "totalNet": 1675.9
+      }
+    },
+    {
+      "n": 70,
+      "atrMin": 2.9,
+      "cool": 35,
+      "sl": 12.0,
+      "tp": 40.0,
+      "hold": 30,
+      "holdout": {
+        "meanMonthNet": 89.7,
+        "posMonthPct": 0.833,
+        "worstMonthNet": -97.2,
+        "months": 24,
+        "n": 2798,
+        "totalNet": 2153.8
+      }
+    },
+    {
+      "n": 70,
+      "atrMin": 2.9,
+      "cool": 35,
+      "sl": 12.0,
+      "tp": 40.0,
+      "hold": 35,
+      "holdout": {
+        "meanMonthNet": 91.1,
+        "posMonthPct": 0.792,
+        "worstMonthNet": -105.2,
+        "months": 24,
+        "n": 2756,
+        "totalNet": 2186.8
+      }
+    },
+    {
+      "n": 70,
+      "atrMin": 2.9,
+      "cool": 40,
+      "sl": 12.0,
+      "tp": 40.0,
+      "hold": 25,
+      "holdout": {
+        "meanMonthNet": 65.8,
+        "posMonthPct": 0.75,
+        "worstMonthNet": -110.6,
+        "months": 24,
+        "n": 2650,
+        "totalNet": 1579.1
+      }
+    },
+    {
+      "n": 70,
+      "atrMin": 2.9,
+      "cool": 40,
+      "sl": 12.0,
+      "tp": 40.0,
+      "hold": 30,
+      "holdout": {
+        "meanMonthNet": 84.2,
+        "posMonthPct": 0.875,
+        "worstMonthNet": -119.7,
+        "months": 24,
+        "n": 2650,
+        "totalNet": 2021.2
+      }
+    },
+    {
+      "n": 70,
+      "atrMin": 2.9,
+      "cool": 40,
+      "sl": 12.0,
+      "tp": 40.0,
+      "hold": 35,
+      "holdout": {
+        "meanMonthNet": 87.2,
+        "posMonthPct": 0.75,
+        "worstMonthNet": -127.7,
+        "months": 24,
+        "n": 2650,
+        "totalNet": 2092.7
+      }
+    },
+    {
+      "n": 70,
+      "atrMin": 2.9,
+      "cool": 45,
+      "sl": 12.0,
+      "tp": 40.0,
+      "hold": 25,
+      "holdout": {
+        "meanMonthNet": 64.3,
+        "posMonthPct": 0.792,
+        "worstMonthNet": -145.3,
+        "months": 24,
+        "n": 2525,
+        "totalNet": 1543.6
+      }
+    },
+    {
+      "n": 70,
+      "atrMin": 2.9,
+      "cool": 45,
+      "sl": 12.0,
+      "tp": 40.0,
+      "hold": 30,
+      "holdout": {
+        "meanMonthNet": 86.7,
+        "posMonthPct": 0.75,
+        "worstMonthNet": -163.9,
+        "months": 24,
+        "n": 2525,
+        "totalNet": 2080.2
+      }
+    },
+    {
+      "n": 70,
+      "atrMin": 2.9,
+      "cool": 45,
+      "sl": 12.0,
+      "tp": 40.0,
+      "hold": 35,
+      "holdout": {
+        "meanMonthNet": 82.6,
+        "posMonthPct": 0.833,
+        "worstMonthNet": -168.7,
+        "months": 24,
+        "n": 2525,
+        "totalNet": 1982.1
+      }
+    },
+    {
+      "n": 70,
+      "atrMin": 2.9,
+      "cool": 50,
+      "sl": 12.0,
+      "tp": 40.0,
+      "hold": 25,
+      "holdout": {
+        "meanMonthNet": 58.7,
+        "posMonthPct": 0.708,
+        "worstMonthNet": -126.4,
+        "months": 24,
+        "n": 2414,
+        "totalNet": 1409.8
+      }
+    },
+    {
+      "n": 70,
+      "atrMin": 2.9,
+      "cool": 50,
+      "sl": 12.0,
+      "tp": 40.0,
+      "hold": 30,
+      "holdout": {
+        "meanMonthNet": 76.9,
+        "posMonthPct": 0.75,
+        "worstMonthNet": -141.0,
+        "months": 24,
+        "n": 2414,
+        "totalNet": 1844.4
+      }
+    },
+    {
+      "n": 70,
+      "atrMin": 2.9,
+      "cool": 50,
+      "sl": 12.0,
+      "tp": 40.0,
+      "hold": 35,
+      "holdout": {
+        "meanMonthNet": 68.9,
+        "posMonthPct": 0.75,
+        "worstMonthNet": -181.3,
+        "months": 24,
+        "n": 2414,
+        "totalNet": 1652.6
+      }
+    },
+    {
+      "n": 70,
+      "atrMin": 3.0,
+      "cool": 30,
+      "sl": 12.0,
+      "tp": 40.0,
+      "hold": 25,
+      "holdout": {
+        "meanMonthNet": 90.9,
+        "posMonthPct": 0.667,
+        "worstMonthNet": -95.7,
+        "months": 24,
+        "n": 2765,
+        "totalNet": 2180.6
+      }
+    },
+    {
+      "n": 70,
+      "atrMin": 3.0,
+      "cool": 30,
+      "sl": 12.0,
+      "tp": 40.0,
+      "hold": 30,
+      "holdout": {
+        "meanMonthNet": 107.2,
+        "posMonthPct": 0.75,
+        "worstMonthNet": -97.0,
+        "months": 24,
+        "n": 2709,
+        "totalNet": 2573.2
+      }
+    },
+    {
+      "n": 70,
+      "atrMin": 3.0,
+      "cool": 30,
+      "sl": 12.0,
+      "tp": 40.0,
+      "hold": 35,
+      "holdout": {
+        "meanMonthNet": 108.4,
+        "posMonthPct": 0.792,
+        "worstMonthNet": -109.8,
+        "months": 24,
+        "n": 2640,
+        "totalNet": 2600.9
+      }
+    },
+    {
+      "n": 70,
+      "atrMin": 3.0,
+      "cool": 35,
+      "sl": 12.0,
+      "tp": 40.0,
+      "hold": 25,
+      "holdout": {
+        "meanMonthNet": 67.8,
+        "posMonthPct": 0.667,
+        "worstMonthNet": -94.1,
+        "months": 24,
+        "n": 2611,
+        "totalNet": 1626.8
+      }
+    },
+    {
+      "n": 70,
+      "atrMin": 3.0,
+      "cool": 35,
+      "sl": 12.0,
+      "tp": 40.0,
+      "hold": 30,
+      "holdout": {
+        "meanMonthNet": 87.1,
+        "posMonthPct": 0.833,
+        "worstMonthNet": -88.5,
+        "months": 24,
+        "n": 2611,
+        "totalNet": 2090.6
+      }
+    },
+    {
+      "n": 70,
+      "atrMin": 3.0,
+      "cool": 35,
+      "sl": 12.0,
+      "tp": 40.0,
+      "hold": 35,
+      "holdout": {
+        "meanMonthNet": 85.3,
+        "posMonthPct": 0.75,
+        "worstMonthNet": -96.8,
+        "months": 24,
+        "n": 2580,
+        "totalNet": 2048.3
+      }
+    },
+    {
+      "n": 70,
+      "atrMin": 3.0,
+      "cool": 40,
+      "sl": 10.0,
+      "tp": 35.0,
+      "hold": 30,
+      "holdout": {
+        "meanMonthNet": 83.7,
+        "posMonthPct": 0.792,
+        "worstMonthNet": -107.8,
+        "months": 24,
+        "n": 2479,
+        "totalNet": 2008.3
+      }
+    },
+    {
+      "n": 70,
+      "atrMin": 3.0,
+      "cool": 40,
+      "sl": 10.0,
+      "tp": 36.0,
+      "hold": 30,
+      "holdout": {
+        "meanMonthNet": 80.5,
+        "posMonthPct": 0.792,
+        "worstMonthNet": -107.8,
+        "months": 24,
+        "n": 2479,
+        "totalNet": 1930.8
+      }
+    },
+    {
+      "n": 70,
+      "atrMin": 3.0,
+      "cool": 40,
+      "sl": 10.0,
+      "tp": 37.0,
+      "hold": 30,
+      "holdout": {
+        "meanMonthNet": 81.7,
+        "posMonthPct": 0.792,
+        "worstMonthNet": -107.8,
+        "months": 24,
+        "n": 2479,
+        "totalNet": 1961.7
+      }
+    },
+    {
+      "n": 70,
+      "atrMin": 3.0,
+      "cool": 40,
+      "sl": 10.0,
+      "tp": 38.0,
+      "hold": 30,
+      "holdout": {
+        "meanMonthNet": 84.3,
+        "posMonthPct": 0.792,
+        "worstMonthNet": -107.8,
+        "months": 24,
+        "n": 2479,
+        "totalNet": 2022.4
+      }
+    },
+    {
+      "n": 70,
+      "atrMin": 3.0,
+      "cool": 40,
+      "sl": 10.0,
+      "tp": 39.0,
+      "hold": 30,
+      "holdout": {
+        "meanMonthNet": 86.1,
+        "posMonthPct": 0.833,
+        "worstMonthNet": -107.8,
+        "months": 24,
+        "n": 2479,
+        "totalNet": 2066.9
+      }
+    },
+    {
+      "n": 70,
+      "atrMin": 3.0,
+      "cool": 40,
+      "sl": 10.0,
+      "tp": 40.0,
+      "hold": 30,
+      "holdout": {
+        "meanMonthNet": 86.7,
+        "posMonthPct": 0.833,
+        "worstMonthNet": -107.8,
+        "months": 24,
+        "n": 2479,
+        "totalNet": 2080.3
+      }
+    },
+    {
+      "n": 70,
+      "atrMin": 3.0,
+      "cool": 40,
+      "sl": 10.0,
+      "tp": 41.0,
+      "hold": 30,
+      "holdout": {
+        "meanMonthNet": 88.4,
+        "posMonthPct": 0.833,
+        "worstMonthNet": -107.8,
+        "months": 24,
+        "n": 2479,
+        "totalNet": 2122.0
+      }
+    },
+    {
+      "n": 70,
+      "atrMin": 3.0,
+      "cool": 40,
+      "sl": 10.0,
+      "tp": 42.0,
+      "hold": 30,
+      "holdout": {
+        "meanMonthNet": 87.9,
+        "posMonthPct": 0.833,
+        "worstMonthNet": -107.8,
+        "months": 24,
+        "n": 2479,
+        "totalNet": 2108.8
+      }
+    },
+    {
+      "n": 70,
+      "atrMin": 3.0,
+      "cool": 40,
+      "sl": 10.0,
+      "tp": 43.0,
+      "hold": 30,
+      "holdout": {
+        "meanMonthNet": 88.2,
+        "posMonthPct": 0.833,
+        "worstMonthNet": -107.8,
+        "months": 24,
+        "n": 2479,
+        "totalNet": 2117.5
+      }
+    },
+    {
+      "n": 70,
+      "atrMin": 3.0,
+      "cool": 40,
+      "sl": 10.0,
+      "tp": 44.0,
+      "hold": 30,
+      "holdout": {
+        "meanMonthNet": 89.7,
+        "posMonthPct": 0.792,
+        "worstMonthNet": -107.8,
+        "months": 24,
+        "n": 2479,
+        "totalNet": 2153.6
+      }
+    },
+    {
+      "n": 70,
+      "atrMin": 3.0,
+      "cool": 40,
+      "sl": 10.0,
+      "tp": 45.0,
+      "hold": 30,
+      "holdout": {
+        "meanMonthNet": 88.7,
+        "posMonthPct": 0.792,
+        "worstMonthNet": -107.8,
+        "months": 24,
+        "n": 2479,
+        "totalNet": 2129.9
+      }
+    },
+    {
+      "n": 70,
+      "atrMin": 3.0,
+      "cool": 40,
+      "sl": 11.0,
+      "tp": 35.0,
+      "hold": 30,
+      "holdout": {
+        "meanMonthNet": 82.9,
+        "posMonthPct": 0.792,
+        "worstMonthNet": -100.6,
+        "months": 24,
+        "n": 2479,
+        "totalNet": 1988.4
+      }
+    },
+    {
+      "n": 70,
+      "atrMin": 3.0,
+      "cool": 40,
+      "sl": 11.0,
+      "tp": 36.0,
+      "hold": 30,
+      "holdout": {
+        "meanMonthNet": 79.7,
+        "posMonthPct": 0.792,
+        "worstMonthNet": -100.6,
+        "months": 24,
+        "n": 2479,
+        "totalNet": 1911.9
+      }
+    },
+    {
+      "n": 70,
+      "atrMin": 3.0,
+      "cool": 40,
+      "sl": 11.0,
+      "tp": 37.0,
+      "hold": 30,
+      "holdout": {
+        "meanMonthNet": 81.0,
+        "posMonthPct": 0.792,
+        "worstMonthNet": -100.6,
+        "months": 24,
+        "n": 2479,
+        "totalNet": 1943.8
+      }
+    },
+    {
+      "n": 70,
+      "atrMin": 3.0,
+      "cool": 40,
+      "sl": 11.0,
+      "tp": 38.0,
+      "hold": 30,
+      "holdout": {
+        "meanMonthNet": 83.6,
+        "posMonthPct": 0.792,
+        "worstMonthNet": -100.6,
+        "months": 24,
+        "n": 2479,
+        "totalNet": 2005.5
+      }
+    },
+    {
+      "n": 70,
+      "atrMin": 3.0,
+      "cool": 40,
+      "sl": 11.0,
+      "tp": 39.0,
+      "hold": 30,
+      "holdout": {
+        "meanMonthNet": 85.5,
+        "posMonthPct": 0.792,
+        "worstMonthNet": -100.6,
+        "months": 24,
+        "n": 2479,
+        "totalNet": 2051.0
+      }
+    },
+    {
+      "n": 70,
+      "atrMin": 3.0,
+      "cool": 40,
+      "sl": 11.0,
+      "tp": 40.0,
+      "hold": 30,
+      "holdout": {
+        "meanMonthNet": 86.1,
+        "posMonthPct": 0.792,
+        "worstMonthNet": -100.6,
+        "months": 24,
+        "n": 2479,
+        "totalNet": 2065.4
+      }
+    },
+    {
+      "n": 70,
+      "atrMin": 3.0,
+      "cool": 40,
+      "sl": 11.0,
+      "tp": 41.0,
+      "hold": 30,
+      "holdout": {
+        "meanMonthNet": 87.8,
+        "posMonthPct": 0.792,
+        "worstMonthNet": -100.6,
+        "months": 24,
+        "n": 2479,
+        "totalNet": 2108.1
+      }
+    },
+    {
+      "n": 70,
+      "atrMin": 3.0,
+      "cool": 40,
+      "sl": 11.0,
+      "tp": 42.0,
+      "hold": 30,
+      "holdout": {
+        "meanMonthNet": 87.3,
+        "posMonthPct": 0.792,
+        "worstMonthNet": -100.6,
+        "months": 24,
+        "n": 2479,
+        "totalNet": 2095.9
+      }
+    },
+    {
+      "n": 70,
+      "atrMin": 3.0,
+      "cool": 40,
+      "sl": 11.0,
+      "tp": 43.0,
+      "hold": 30,
+      "holdout": {
+        "meanMonthNet": 87.7,
+        "posMonthPct": 0.833,
+        "worstMonthNet": -100.6,
+        "months": 24,
+        "n": 2479,
+        "totalNet": 2105.6
+      }
+    },
+    {
+      "n": 70,
+      "atrMin": 3.0,
+      "cool": 40,
+      "sl": 11.0,
+      "tp": 44.0,
+      "hold": 30,
+      "holdout": {
+        "meanMonthNet": 89.3,
+        "posMonthPct": 0.833,
+        "worstMonthNet": -100.6,
+        "months": 24,
+        "n": 2479,
+        "totalNet": 2142.7
+      }
+    },
+    {
+      "n": 70,
+      "atrMin": 3.0,
+      "cool": 40,
+      "sl": 11.0,
+      "tp": 45.0,
+      "hold": 30,
+      "holdout": {
+        "meanMonthNet": 88.3,
+        "posMonthPct": 0.833,
+        "worstMonthNet": -100.6,
+        "months": 24,
+        "n": 2479,
+        "totalNet": 2120.0
+      }
+    },
+    {
+      "n": 70,
+      "atrMin": 3.0,
+      "cool": 40,
+      "sl": 12.0,
+      "tp": 35.0,
+      "hold": 30,
+      "holdout": {
+        "meanMonthNet": 86.7,
+        "posMonthPct": 0.75,
+        "worstMonthNet": -106.5,
+        "months": 24,
+        "n": 2479,
+        "totalNet": 2081.9
+      }
+    },
+    {
+      "n": 70,
+      "atrMin": 3.0,
+      "cool": 40,
+      "sl": 12.0,
+      "tp": 36.0,
+      "hold": 30,
+      "holdout": {
+        "meanMonthNet": 83.7,
+        "posMonthPct": 0.75,
+        "worstMonthNet": -106.5,
+        "months": 24,
+        "n": 2479,
+        "totalNet": 2008.4
+      }
+    },
+    {
+      "n": 70,
+      "atrMin": 3.0,
+      "cool": 40,
+      "sl": 12.0,
+      "tp": 37.0,
+      "hold": 30,
+      "holdout": {
+        "meanMonthNet": 84.3,
+        "posMonthPct": 0.75,
+        "worstMonthNet": -106.5,
+        "months": 24,
+        "n": 2479,
+        "totalNet": 2022.4
+      }
+    },
+    {
+      "n": 70,
+      "atrMin": 3.0,
+      "cool": 40,
+      "sl": 12.0,
+      "tp": 38.0,
+      "hold": 30,
+      "holdout": {
+        "meanMonthNet": 86.9,
+        "posMonthPct": 0.75,
+        "worstMonthNet": -106.5,
+        "months": 24,
+        "n": 2479,
+        "totalNet": 2086.1
+      }
+    },
+    {
+      "n": 70,
+      "atrMin": 3.0,
+      "cool": 40,
+      "sl": 12.0,
+      "tp": 39.0,
+      "hold": 30,
+      "holdout": {
+        "meanMonthNet": 88.9,
+        "posMonthPct": 0.792,
+        "worstMonthNet": -106.5,
+        "months": 24,
+        "n": 2479,
+        "totalNet": 2133.6
+      }
+    },
+    {
+      "n": 70,
+      "atrMin": 3.0,
+      "cool": 40,
+      "sl": 12.0,
+      "tp": 40.0,
+      "hold": 25,
+      "holdout": {
+        "meanMonthNet": 70.7,
+        "posMonthPct": 0.75,
+        "worstMonthNet": -103.3,
+        "months": 24,
+        "n": 2479,
+        "totalNet": 1697.6
+      }
+    },
+    {
+      "n": 70,
+      "atrMin": 3.0,
+      "cool": 40,
+      "sl": 12.0,
+      "tp": 40.0,
+      "hold": 30,
+      "holdout": {
+        "meanMonthNet": 89.6,
+        "posMonthPct": 0.792,
+        "worstMonthNet": -106.5,
+        "months": 24,
+        "n": 2479,
+        "totalNet": 2150.0
+      }
+    },
+    {
+      "n": 70,
+      "atrMin": 3.0,
+      "cool": 40,
+      "sl": 12.0,
+      "tp": 40.0,
+      "hold": 35,
+      "holdout": {
+        "meanMonthNet": 91.7,
+        "posMonthPct": 0.75,
+        "worstMonthNet": -119.3,
+        "months": 24,
+        "n": 2479,
+        "totalNet": 2200.1
+      }
+    },
+    {
+      "n": 70,
+      "atrMin": 3.0,
+      "cool": 40,
+      "sl": 12.0,
+      "tp": 41.0,
+      "hold": 30,
+      "holdout": {
+        "meanMonthNet": 91.4,
+        "posMonthPct": 0.792,
+        "worstMonthNet": -106.5,
+        "months": 24,
+        "n": 2479,
+        "totalNet": 2194.7
+      }
+    },
+    {
+      "n": 70,
+      "atrMin": 3.0,
+      "cool": 40,
+      "sl": 12.0,
+      "tp": 42.0,
+      "hold": 30,
+      "holdout": {
+        "meanMonthNet": 91.0,
+        "posMonthPct": 0.792,
+        "worstMonthNet": -106.5,
+        "months": 24,
+        "n": 2479,
+        "totalNet": 2184.5
+      }
+    },
+    {
+      "n": 70,
+      "atrMin": 3.0,
+      "cool": 40,
+      "sl": 12.0,
+      "tp": 43.0,
+      "hold": 30,
+      "holdout": {
+        "meanMonthNet": 91.5,
+        "posMonthPct": 0.792,
+        "worstMonthNet": -106.5,
+        "months": 24,
+        "n": 2479,
+        "totalNet": 2196.2
+      }
+    },
+    {
+      "n": 70,
+      "atrMin": 3.0,
+      "cool": 40,
+      "sl": 12.0,
+      "tp": 44.0,
+      "hold": 30,
+      "holdout": {
+        "meanMonthNet": 93.1,
+        "posMonthPct": 0.792,
+        "worstMonthNet": -106.5,
+        "months": 24,
+        "n": 2479,
+        "totalNet": 2235.3
+      }
+    },
+    {
+      "n": 70,
+      "atrMin": 3.0,
+      "cool": 40,
+      "sl": 12.0,
+      "tp": 45.0,
+      "hold": 30,
+      "holdout": {
+        "meanMonthNet": 92.3,
+        "posMonthPct": 0.833,
+        "worstMonthNet": -106.5,
+        "months": 24,
+        "n": 2479,
+        "totalNet": 2214.6
+      }
+    },
+    {
+      "n": 70,
+      "atrMin": 3.0,
+      "cool": 40,
+      "sl": 13.0,
+      "tp": 35.0,
+      "hold": 30,
+      "holdout": {
+        "meanMonthNet": 84.5,
+        "posMonthPct": 0.667,
+        "worstMonthNet": -111.9,
+        "months": 24,
+        "n": 2479,
+        "totalNet": 2027.2
+      }
+    },
+    {
+      "n": 70,
+      "atrMin": 3.0,
+      "cool": 40,
+      "sl": 13.0,
+      "tp": 36.0,
+      "hold": 30,
+      "holdout": {
+        "meanMonthNet": 80.2,
+        "posMonthPct": 0.667,
+        "worstMonthNet": -111.9,
+        "months": 24,
+        "n": 2479,
+        "totalNet": 1925.5
+      }
+    },
+    {
+      "n": 70,
+      "atrMin": 3.0,
+      "cool": 40,
+      "sl": 13.0,
+      "tp": 37.0,
+      "hold": 30,
+      "holdout": {
+        "meanMonthNet": 80.8,
+        "posMonthPct": 0.667,
+        "worstMonthNet": -111.9,
+        "months": 24,
+        "n": 2479,
+        "totalNet": 1939.5
+      }
+    },
+    {
+      "n": 70,
+      "atrMin": 3.0,
+      "cool": 40,
+      "sl": 13.0,
+      "tp": 38.0,
+      "hold": 30,
+      "holdout": {
+        "meanMonthNet": 83.5,
+        "posMonthPct": 0.708,
+        "worstMonthNet": -111.9,
+        "months": 24,
+        "n": 2479,
+        "totalNet": 2003.2
+      }
+    },
+    {
+      "n": 70,
+      "atrMin": 3.0,
+      "cool": 40,
+      "sl": 13.0,
+      "tp": 39.0,
+      "hold": 30,
+      "holdout": {
+        "meanMonthNet": 85.4,
+        "posMonthPct": 0.708,
+        "worstMonthNet": -111.9,
+        "months": 24,
+        "n": 2479,
+        "totalNet": 2050.7
+      }
+    },
+    {
+      "n": 70,
+      "atrMin": 3.0,
+      "cool": 40,
+      "sl": 13.0,
+      "tp": 40.0,
+      "hold": 30,
+      "holdout": {
+        "meanMonthNet": 86.1,
+        "posMonthPct": 0.667,
+        "worstMonthNet": -111.9,
+        "months": 24,
+        "n": 2479,
+        "totalNet": 2067.1
+      }
+    },
+    {
+      "n": 70,
+      "atrMin": 3.0,
+      "cool": 40,
+      "sl": 13.0,
+      "tp": 41.0,
+      "hold": 30,
+      "holdout": {
+        "meanMonthNet": 88.0,
+        "posMonthPct": 0.708,
+        "worstMonthNet": -111.9,
+        "months": 24,
+        "n": 2479,
+        "totalNet": 2111.8
+      }
+    },
+    {
+      "n": 70,
+      "atrMin": 3.0,
+      "cool": 40,
+      "sl": 13.0,
+      "tp": 42.0,
+      "hold": 30,
+      "holdout": {
+        "meanMonthNet": 87.6,
+        "posMonthPct": 0.667,
+        "worstMonthNet": -111.9,
+        "months": 24,
+        "n": 2479,
+        "totalNet": 2101.6
+      }
+    },
+    {
+      "n": 70,
+      "atrMin": 3.0,
+      "cool": 40,
+      "sl": 13.0,
+      "tp": 43.0,
+      "hold": 30,
+      "holdout": {
+        "meanMonthNet": 88.1,
+        "posMonthPct": 0.667,
+        "worstMonthNet": -111.9,
+        "months": 24,
+        "n": 2479,
+        "totalNet": 2113.3
+      }
+    },
+    {
+      "n": 70,
+      "atrMin": 3.0,
+      "cool": 40,
+      "sl": 13.0,
+      "tp": 44.0,
+      "hold": 30,
+      "holdout": {
+        "meanMonthNet": 89.7,
+        "posMonthPct": 0.667,
+        "worstMonthNet": -111.9,
+        "months": 24,
+        "n": 2479,
+        "totalNet": 2152.4
+      }
+    },
+    {
+      "n": 70,
+      "atrMin": 3.0,
+      "cool": 40,
+      "sl": 13.0,
+      "tp": 45.0,
+      "hold": 30,
+      "holdout": {
+        "meanMonthNet": 88.8,
+        "posMonthPct": 0.667,
+        "worstMonthNet": -111.9,
+        "months": 24,
+        "n": 2479,
+        "totalNet": 2131.7
+      }
+    },
+    {
+      "n": 70,
+      "atrMin": 3.0,
+      "cool": 40,
+      "sl": 14.0,
+      "tp": 35.0,
+      "hold": 30,
+      "holdout": {
+        "meanMonthNet": 78.9,
+        "posMonthPct": 0.667,
+        "worstMonthNet": -119.9,
+        "months": 24,
+        "n": 2479,
+        "totalNet": 1893.4
+      }
+    },
+    {
+      "n": 70,
+      "atrMin": 3.0,
+      "cool": 40,
+      "sl": 14.0,
+      "tp": 36.0,
+      "hold": 30,
+      "holdout": {
+        "meanMonthNet": 74.7,
+        "posMonthPct": 0.708,
+        "worstMonthNet": -119.9,
+        "months": 24,
+        "n": 2479,
+        "totalNet": 1791.7
+      }
+    },
+    {
+      "n": 70,
+      "atrMin": 3.0,
+      "cool": 40,
+      "sl": 14.0,
+      "tp": 37.0,
+      "hold": 30,
+      "holdout": {
+        "meanMonthNet": 75.2,
+        "posMonthPct": 0.708,
+        "worstMonthNet": -119.9,
+        "months": 24,
+        "n": 2479,
+        "totalNet": 1805.7
+      }
+    },
+    {
+      "n": 70,
+      "atrMin": 3.0,
+      "cool": 40,
+      "sl": 14.0,
+      "tp": 38.0,
+      "hold": 30,
+      "holdout": {
+        "meanMonthNet": 77.9,
+        "posMonthPct": 0.708,
+        "worstMonthNet": -119.9,
+        "months": 24,
+        "n": 2479,
+        "totalNet": 1869.4
+      }
+    },
+    {
+      "n": 70,
+      "atrMin": 3.0,
+      "cool": 40,
+      "sl": 14.0,
+      "tp": 39.0,
+      "hold": 30,
+      "holdout": {
+        "meanMonthNet": 79.9,
+        "posMonthPct": 0.708,
+        "worstMonthNet": -119.9,
+        "months": 24,
+        "n": 2479,
+        "totalNet": 1916.9
+      }
+    },
+    {
+      "n": 70,
+      "atrMin": 3.0,
+      "cool": 40,
+      "sl": 14.0,
+      "tp": 40.0,
+      "hold": 30,
+      "holdout": {
+        "meanMonthNet": 80.6,
+        "posMonthPct": 0.708,
+        "worstMonthNet": -119.9,
+        "months": 24,
+        "n": 2479,
+        "totalNet": 1933.3
+      }
+    },
+    {
+      "n": 70,
+      "atrMin": 3.0,
+      "cool": 40,
+      "sl": 14.0,
+      "tp": 41.0,
+      "hold": 30,
+      "holdout": {
+        "meanMonthNet": 82.4,
+        "posMonthPct": 0.708,
+        "worstMonthNet": -119.9,
+        "months": 24,
+        "n": 2479,
+        "totalNet": 1978.0
+      }
+    },
+    {
+      "n": 70,
+      "atrMin": 3.0,
+      "cool": 40,
+      "sl": 14.0,
+      "tp": 42.0,
+      "hold": 30,
+      "holdout": {
+        "meanMonthNet": 82.0,
+        "posMonthPct": 0.708,
+        "worstMonthNet": -119.9,
+        "months": 24,
+        "n": 2479,
+        "totalNet": 1967.8
+      }
+    },
+    {
+      "n": 70,
+      "atrMin": 3.0,
+      "cool": 40,
+      "sl": 14.0,
+      "tp": 43.0,
+      "hold": 30,
+      "holdout": {
+        "meanMonthNet": 82.5,
+        "posMonthPct": 0.708,
+        "worstMonthNet": -119.9,
+        "months": 24,
+        "n": 2479,
+        "totalNet": 1979.5
+      }
+    },
+    {
+      "n": 70,
+      "atrMin": 3.0,
+      "cool": 40,
+      "sl": 14.0,
+      "tp": 44.0,
+      "hold": 30,
+      "holdout": {
+        "meanMonthNet": 84.1,
+        "posMonthPct": 0.708,
+        "worstMonthNet": -119.9,
+        "months": 24,
+        "n": 2479,
+        "totalNet": 2018.6
+      }
+    },
+    {
+      "n": 70,
+      "atrMin": 3.0,
+      "cool": 40,
+      "sl": 14.0,
+      "tp": 45.0,
+      "hold": 30,
+      "holdout": {
+        "meanMonthNet": 83.2,
+        "posMonthPct": 0.708,
+        "worstMonthNet": -119.9,
+        "months": 24,
+        "n": 2479,
+        "totalNet": 1997.9
+      }
+    },
+    {
+      "n": 70,
+      "atrMin": 3.0,
+      "cool": 45,
+      "sl": 12.0,
+      "tp": 40.0,
+      "hold": 25,
+      "holdout": {
+        "meanMonthNet": 70.3,
+        "posMonthPct": 0.667,
+        "worstMonthNet": -126.8,
+        "months": 24,
+        "n": 2361,
+        "totalNet": 1687.5
+      }
+    },
+    {
+      "n": 70,
+      "atrMin": 3.0,
+      "cool": 45,
+      "sl": 12.0,
+      "tp": 40.0,
+      "hold": 30,
+      "holdout": {
+        "meanMonthNet": 92.0,
+        "posMonthPct": 0.708,
+        "worstMonthNet": -158.5,
+        "months": 24,
+        "n": 2361,
+        "totalNet": 2207.6
+      }
+    },
+    {
+      "n": 70,
+      "atrMin": 3.0,
+      "cool": 50,
+      "sl": 12.0,
+      "tp": 40.0,
+      "hold": 25,
+      "holdout": {
+        "meanMonthNet": 62.1,
+        "posMonthPct": 0.625,
+        "worstMonthNet": -135.3,
+        "months": 24,
+        "n": 2262,
+        "totalNet": 1490.0
+      }
+    },
+    {
+      "n": 70,
+      "atrMin": 3.0,
+      "cool": 50,
+      "sl": 12.0,
+      "tp": 40.0,
+      "hold": 30,
+      "holdout": {
+        "meanMonthNet": 79.7,
+        "posMonthPct": 0.792,
+        "worstMonthNet": -161.5,
+        "months": 24,
+        "n": 2262,
+        "totalNet": 1911.8
+      }
+    },
+    {
+      "n": 70,
+      "atrMin": 3.1,
+      "cool": 30,
+      "sl": 12.0,
+      "tp": 40.0,
+      "hold": 25,
+      "holdout": {
+        "meanMonthNet": 87.3,
+        "posMonthPct": 0.625,
+        "worstMonthNet": -62.1,
+        "months": 24,
+        "n": 2585,
+        "totalNet": 2094.5
+      }
+    },
+    {
+      "n": 70,
+      "atrMin": 3.1,
+      "cool": 30,
+      "sl": 12.0,
+      "tp": 40.0,
+      "hold": 30,
+      "holdout": {
+        "meanMonthNet": 101.8,
+        "posMonthPct": 0.75,
+        "worstMonthNet": -70.5,
+        "months": 24,
+        "n": 2540,
+        "totalNet": 2444.1
+      }
+    },
+    {
+      "n": 70,
+      "atrMin": 3.1,
+      "cool": 30,
+      "sl": 12.0,
+      "tp": 40.0,
+      "hold": 35,
+      "holdout": {
+        "meanMonthNet": 104.4,
+        "posMonthPct": 0.833,
+        "worstMonthNet": -79.6,
+        "months": 24,
+        "n": 2474,
+        "totalNet": 2505.8
+      }
+    },
+    {
+      "n": 70,
+      "atrMin": 3.1,
+      "cool": 35,
+      "sl": 12.0,
+      "tp": 40.0,
+      "hold": 25,
+      "holdout": {
+        "meanMonthNet": 67.7,
+        "posMonthPct": 0.667,
+        "worstMonthNet": -108.9,
+        "months": 24,
+        "n": 2440,
+        "totalNet": 1625.2
+      }
+    },
+    {
+      "n": 70,
+      "atrMin": 3.1,
+      "cool": 35,
+      "sl": 12.0,
+      "tp": 40.0,
+      "hold": 30,
+      "holdout": {
+        "meanMonthNet": 84.8,
+        "posMonthPct": 0.792,
+        "worstMonthNet": -106.3,
+        "months": 24,
+        "n": 2440,
+        "totalNet": 2035.0
+      }
+    },
+    {
+      "n": 70,
+      "atrMin": 3.1,
+      "cool": 35,
+      "sl": 12.0,
+      "tp": 40.0,
+      "hold": 35,
+      "holdout": {
+        "meanMonthNet": 83.8,
+        "posMonthPct": 0.792,
+        "worstMonthNet": -100.3,
+        "months": 24,
+        "n": 2407,
+        "totalNet": 2010.3
+      }
+    },
+    {
+      "n": 70,
+      "atrMin": 3.1,
+      "cool": 40,
+      "sl": 12.0,
+      "tp": 40.0,
+      "hold": 25,
+      "holdout": {
+        "meanMonthNet": 75.1,
+        "posMonthPct": 0.708,
+        "worstMonthNet": -57.7,
+        "months": 24,
+        "n": 2311,
+        "totalNet": 1803.1
+      }
+    },
+    {
+      "n": 70,
+      "atrMin": 3.1,
+      "cool": 40,
+      "sl": 12.0,
+      "tp": 40.0,
+      "hold": 30,
+      "holdout": {
+        "meanMonthNet": 91.1,
+        "posMonthPct": 0.792,
+        "worstMonthNet": -59.1,
+        "months": 24,
+        "n": 2311,
+        "totalNet": 2186.1
+      }
+    },
+    {
+      "n": 70,
+      "atrMin": 3.1,
+      "cool": 40,
+      "sl": 12.0,
+      "tp": 40.0,
+      "hold": 35,
+      "holdout": {
+        "meanMonthNet": 92.5,
+        "posMonthPct": 0.792,
+        "worstMonthNet": -80.4,
+        "months": 24,
+        "n": 2311,
+        "totalNet": 2219.7
+      }
+    },
+    {
+      "n": 70,
+      "atrMin": 3.1,
+      "cool": 45,
+      "sl": 12.0,
+      "tp": 40.0,
+      "hold": 25,
+      "holdout": {
+        "meanMonthNet": 71.8,
+        "posMonthPct": 0.708,
+        "worstMonthNet": -82.6,
+        "months": 24,
+        "n": 2203,
+        "totalNet": 1724.1
+      }
+    },
+    {
+      "n": 70,
+      "atrMin": 3.1,
+      "cool": 45,
+      "sl": 12.0,
+      "tp": 40.0,
+      "hold": 30,
+      "holdout": {
+        "meanMonthNet": 90.6,
+        "posMonthPct": 0.792,
+        "worstMonthNet": -115.7,
+        "months": 24,
+        "n": 2203,
+        "totalNet": 2175.0
+      }
+    },
+    {
+      "n": 70,
+      "atrMin": 3.1,
+      "cool": 45,
+      "sl": 12.0,
+      "tp": 40.0,
+      "hold": 35,
+      "holdout": {
+        "meanMonthNet": 86.4,
+        "posMonthPct": 0.75,
+        "worstMonthNet": -149.2,
+        "months": 24,
+        "n": 2203,
+        "totalNet": 2072.5
+      }
+    },
+    {
+      "n": 70,
+      "atrMin": 3.1,
+      "cool": 50,
+      "sl": 12.0,
+      "tp": 40.0,
+      "hold": 25,
+      "holdout": {
+        "meanMonthNet": 64.0,
+        "posMonthPct": 0.708,
+        "worstMonthNet": -105.6,
+        "months": 24,
+        "n": 2116,
+        "totalNet": 1536.6
+      }
+    },
+    {
+      "n": 70,
+      "atrMin": 3.1,
+      "cool": 50,
+      "sl": 12.0,
+      "tp": 40.0,
+      "hold": 30,
+      "holdout": {
+        "meanMonthNet": 78.6,
+        "posMonthPct": 0.792,
+        "worstMonthNet": -128.9,
+        "months": 24,
+        "n": 2116,
+        "totalNet": 1885.7
+      }
+    },
+    {
+      "n": 70,
+      "atrMin": 3.1,
+      "cool": 50,
+      "sl": 12.0,
+      "tp": 40.0,
+      "hold": 35,
+      "holdout": {
+        "meanMonthNet": 72.4,
+        "posMonthPct": 0.75,
+        "worstMonthNet": -166.6,
+        "months": 24,
+        "n": 2116,
+        "totalNet": 1736.9
+      }
+    },
+    {
+      "n": 70,
+      "atrMin": 3.2,
+      "cool": 30,
+      "sl": 12.0,
+      "tp": 40.0,
+      "hold": 25,
+      "holdout": {
+        "meanMonthNet": 83.0,
+        "posMonthPct": 0.667,
+        "worstMonthNet": -78.7,
+        "months": 24,
+        "n": 2384,
+        "totalNet": 1992.4
+      }
+    },
+    {
+      "n": 70,
+      "atrMin": 3.2,
+      "cool": 30,
+      "sl": 12.0,
+      "tp": 40.0,
+      "hold": 30,
+      "holdout": {
+        "meanMonthNet": 92.9,
+        "posMonthPct": 0.708,
+        "worstMonthNet": -79.4,
+        "months": 24,
+        "n": 2346,
+        "totalNet": 2229.6
+      }
+    },
+    {
+      "n": 70,
+      "atrMin": 3.2,
+      "cool": 30,
+      "sl": 12.0,
+      "tp": 40.0,
+      "hold": 35,
+      "holdout": {
+        "meanMonthNet": 101.8,
+        "posMonthPct": 0.75,
+        "worstMonthNet": -76.2,
+        "months": 24,
+        "n": 2292,
+        "totalNet": 2442.0
+      }
+    },
+    {
+      "n": 70,
+      "atrMin": 3.2,
+      "cool": 35,
+      "sl": 12.0,
+      "tp": 40.0,
+      "hold": 25,
+      "holdout": {
+        "meanMonthNet": 67.2,
+        "posMonthPct": 0.667,
+        "worstMonthNet": -125.5,
+        "months": 24,
+        "n": 2259,
+        "totalNet": 1612.4
+      }
+    },
+    {
+      "n": 70,
+      "atrMin": 3.2,
+      "cool": 35,
+      "sl": 12.0,
+      "tp": 40.0,
+      "hold": 30,
+      "holdout": {
+        "meanMonthNet": 79.8,
+        "posMonthPct": 0.792,
+        "worstMonthNet": -125.1,
+        "months": 24,
+        "n": 2259,
+        "totalNet": 1914.7
+      }
+    },
+    {
+      "n": 70,
+      "atrMin": 3.2,
+      "cool": 35,
+      "sl": 12.0,
+      "tp": 40.0,
+      "hold": 35,
+      "holdout": {
+        "meanMonthNet": 84.8,
+        "posMonthPct": 0.75,
+        "worstMonthNet": -121.1,
+        "months": 24,
+        "n": 2229,
+        "totalNet": 2035.7
+      }
+    },
+    {
+      "n": 70,
+      "atrMin": 3.2,
+      "cool": 40,
+      "sl": 12.0,
+      "tp": 40.0,
+      "hold": 25,
+      "holdout": {
+        "meanMonthNet": 68.9,
+        "posMonthPct": 0.708,
+        "worstMonthNet": -126.3,
+        "months": 24,
+        "n": 2134,
+        "totalNet": 1653.7
+      }
+    },
+    {
+      "n": 70,
+      "atrMin": 3.2,
+      "cool": 40,
+      "sl": 12.0,
+      "tp": 40.0,
+      "hold": 30,
+      "holdout": {
+        "meanMonthNet": 81.6,
+        "posMonthPct": 0.792,
+        "worstMonthNet": -125.9,
+        "months": 24,
+        "n": 2134,
+        "totalNet": 1958.8
+      }
+    },
+    {
+      "n": 70,
+      "atrMin": 3.2,
+      "cool": 40,
+      "sl": 12.0,
+      "tp": 40.0,
+      "hold": 35,
+      "holdout": {
+        "meanMonthNet": 88.1,
+        "posMonthPct": 0.75,
+        "worstMonthNet": -121.9,
+        "months": 24,
+        "n": 2134,
+        "totalNet": 2114.2
+      }
+    },
+    {
+      "n": 70,
+      "atrMin": 3.2,
+      "cool": 45,
+      "sl": 12.0,
+      "tp": 40.0,
+      "hold": 25,
+      "holdout": {
+        "meanMonthNet": 64.7,
+        "posMonthPct": 0.708,
+        "worstMonthNet": -80.8,
+        "months": 24,
+        "n": 2041,
+        "totalNet": 1552.7
+      }
+    },
+    {
+      "n": 70,
+      "atrMin": 3.2,
+      "cool": 45,
+      "sl": 12.0,
+      "tp": 40.0,
+      "hold": 30,
+      "holdout": {
+        "meanMonthNet": 80.1,
+        "posMonthPct": 0.75,
+        "worstMonthNet": -117.8,
+        "months": 24,
+        "n": 2041,
+        "totalNet": 1923.1
+      }
+    },
+    {
+      "n": 70,
+      "atrMin": 3.2,
+      "cool": 45,
+      "sl": 12.0,
+      "tp": 40.0,
+      "hold": 35,
+      "holdout": {
+        "meanMonthNet": 81.4,
+        "posMonthPct": 0.708,
+        "worstMonthNet": -144.4,
+        "months": 24,
+        "n": 2041,
+        "totalNet": 1952.8
+      }
+    },
+    {
+      "n": 70,
+      "atrMin": 3.2,
+      "cool": 50,
+      "sl": 12.0,
+      "tp": 40.0,
+      "hold": 25,
+      "holdout": {
+        "meanMonthNet": 58.9,
+        "posMonthPct": 0.75,
+        "worstMonthNet": -75.6,
+        "months": 24,
+        "n": 1963,
+        "totalNet": 1413.3
+      }
+    },
+    {
+      "n": 70,
+      "atrMin": 3.2,
+      "cool": 50,
+      "sl": 12.0,
+      "tp": 40.0,
+      "hold": 30,
+      "holdout": {
+        "meanMonthNet": 70.2,
+        "posMonthPct": 0.667,
+        "worstMonthNet": -131.0,
+        "months": 24,
+        "n": 1963,
+        "totalNet": 1683.8
+      }
+    },
+    {
+      "n": 70,
+      "atrMin": 3.2,
+      "cool": 50,
+      "sl": 12.0,
+      "tp": 40.0,
+      "hold": 35,
+      "holdout": {
+        "meanMonthNet": 69.3,
+        "posMonthPct": 0.75,
+        "worstMonthNet": -161.8,
+        "months": 24,
+        "n": 1963,
+        "totalNet": 1664.1
+      }
+    },
+    {
+      "n": 70,
+      "atrMin": 3.3,
+      "cool": 30,
+      "sl": 12.0,
+      "tp": 40.0,
+      "hold": 25,
+      "holdout": {
+        "meanMonthNet": 83.1,
+        "posMonthPct": 0.667,
+        "worstMonthNet": -79.6,
+        "months": 24,
+        "n": 2220,
+        "totalNet": 1993.6
+      }
+    },
+    {
+      "n": 70,
+      "atrMin": 3.3,
+      "cool": 30,
+      "sl": 12.0,
+      "tp": 40.0,
+      "hold": 30,
+      "holdout": {
+        "meanMonthNet": 94.4,
+        "posMonthPct": 0.75,
+        "worstMonthNet": -65.2,
+        "months": 24,
+        "n": 2189,
+        "totalNet": 2266.5
+      }
+    },
+    {
+      "n": 70,
+      "atrMin": 3.3,
+      "cool": 30,
+      "sl": 12.0,
+      "tp": 40.0,
+      "hold": 35,
+      "holdout": {
+        "meanMonthNet": 102.7,
+        "posMonthPct": 0.667,
+        "worstMonthNet": -78.1,
+        "months": 24,
+        "n": 2148,
+        "totalNet": 2465.2
+      }
+    },
+    {
+      "n": 70,
+      "atrMin": 3.3,
+      "cool": 35,
+      "sl": 12.0,
+      "tp": 40.0,
+      "hold": 25,
+      "holdout": {
+        "meanMonthNet": 64.2,
+        "posMonthPct": 0.625,
+        "worstMonthNet": -79.6,
+        "months": 24,
+        "n": 2101,
+        "totalNet": 1541.3
+      }
+    },
+    {
+      "n": 70,
+      "atrMin": 3.3,
+      "cool": 35,
+      "sl": 12.0,
+      "tp": 40.0,
+      "hold": 30,
+      "holdout": {
+        "meanMonthNet": 78.5,
+        "posMonthPct": 0.75,
+        "worstMonthNet": -78.3,
+        "months": 24,
+        "n": 2101,
+        "totalNet": 1883.9
+      }
+    },
+    {
+      "n": 70,
+      "atrMin": 3.3,
+      "cool": 35,
+      "sl": 12.0,
+      "tp": 40.0,
+      "hold": 35,
+      "holdout": {
+        "meanMonthNet": 83.9,
+        "posMonthPct": 0.667,
+        "worstMonthNet": -93.0,
+        "months": 24,
+        "n": 2078,
+        "totalNet": 2014.0
+      }
+    },
+    {
+      "n": 70,
+      "atrMin": 3.3,
+      "cool": 40,
+      "sl": 12.0,
+      "tp": 40.0,
+      "hold": 25,
+      "holdout": {
+        "meanMonthNet": 64.6,
+        "posMonthPct": 0.708,
+        "worstMonthNet": -93.7,
+        "months": 24,
+        "n": 1988,
+        "totalNet": 1549.2
+      }
+    },
+    {
+      "n": 70,
+      "atrMin": 3.3,
+      "cool": 40,
+      "sl": 12.0,
+      "tp": 40.0,
+      "hold": 30,
+      "holdout": {
+        "meanMonthNet": 77.1,
+        "posMonthPct": 0.792,
+        "worstMonthNet": -73.6,
+        "months": 24,
+        "n": 1988,
+        "totalNet": 1850.7
+      }
+    },
+    {
+      "n": 70,
+      "atrMin": 3.3,
+      "cool": 40,
+      "sl": 12.0,
+      "tp": 40.0,
+      "hold": 35,
+      "holdout": {
+        "meanMonthNet": 83.2,
+        "posMonthPct": 0.708,
+        "worstMonthNet": -78.9,
+        "months": 24,
+        "n": 1988,
+        "totalNet": 1997.8
+      }
+    },
+    {
+      "n": 70,
+      "atrMin": 3.3,
+      "cool": 45,
+      "sl": 12.0,
+      "tp": 40.0,
+      "hold": 25,
+      "holdout": {
+        "meanMonthNet": 58.8,
+        "posMonthPct": 0.792,
+        "worstMonthNet": -97.2,
+        "months": 24,
+        "n": 1903,
+        "totalNet": 1410.4
+      }
+    },
+    {
+      "n": 70,
+      "atrMin": 3.3,
+      "cool": 45,
+      "sl": 12.0,
+      "tp": 40.0,
+      "hold": 30,
+      "holdout": {
+        "meanMonthNet": 70.9,
+        "posMonthPct": 0.792,
+        "worstMonthNet": -127.9,
+        "months": 24,
+        "n": 1903,
+        "totalNet": 1701.0
+      }
+    },
+    {
+      "n": 70,
+      "atrMin": 3.3,
+      "cool": 45,
+      "sl": 12.0,
+      "tp": 40.0,
+      "hold": 35,
+      "holdout": {
+        "meanMonthNet": 70.6,
+        "posMonthPct": 0.75,
+        "worstMonthNet": -164.5,
+        "months": 24,
+        "n": 1903,
+        "totalNet": 1693.6
+      }
+    },
+    {
+      "n": 70,
+      "atrMin": 3.3,
+      "cool": 50,
+      "sl": 12.0,
+      "tp": 40.0,
+      "hold": 25,
+      "holdout": {
+        "meanMonthNet": 52.2,
+        "posMonthPct": 0.75,
+        "worstMonthNet": -100.6,
+        "months": 24,
+        "n": 1827,
+        "totalNet": 1253.3
+      }
+    },
+    {
+      "n": 70,
+      "atrMin": 3.3,
+      "cool": 50,
+      "sl": 12.0,
+      "tp": 40.0,
+      "hold": 30,
+      "holdout": {
+        "meanMonthNet": 61.1,
+        "posMonthPct": 0.708,
+        "worstMonthNet": -141.1,
+        "months": 24,
+        "n": 1827,
+        "totalNet": 1466.5
+      }
+    },
+    {
+      "n": 70,
+      "atrMin": 3.3,
+      "cool": 50,
+      "sl": 12.0,
+      "tp": 40.0,
+      "hold": 35,
+      "holdout": {
+        "meanMonthNet": 61.1,
+        "posMonthPct": 0.75,
+        "worstMonthNet": -181.9,
+        "months": 24,
+        "n": 1827,
+        "totalNet": 1467.5
+      }
+    },
+    {
+      "n": 70,
+      "atrMin": 3.4,
+      "cool": 30,
+      "sl": 12.0,
+      "tp": 40.0,
+      "hold": 25,
+      "holdout": {
+        "meanMonthNet": 89.5,
+        "posMonthPct": 0.792,
+        "worstMonthNet": -55.3,
+        "months": 24,
+        "n": 2072,
+        "totalNet": 2147.3
+      }
+    },
+    {
+      "n": 70,
+      "atrMin": 3.4,
+      "cool": 30,
+      "sl": 12.0,
+      "tp": 40.0,
+      "hold": 30,
+      "holdout": {
+        "meanMonthNet": 100.3,
+        "posMonthPct": 0.75,
+        "worstMonthNet": -72.0,
+        "months": 24,
+        "n": 2047,
+        "totalNet": 2407.9
+      }
+    },
+    {
+      "n": 70,
+      "atrMin": 3.4,
+      "cool": 30,
+      "sl": 12.0,
+      "tp": 40.0,
+      "hold": 35,
+      "holdout": {
+        "meanMonthNet": 106.1,
+        "posMonthPct": 0.75,
+        "worstMonthNet": -77.1,
+        "months": 24,
+        "n": 2012,
+        "totalNet": 2546.0
+      }
+    },
+    {
+      "n": 70,
+      "atrMin": 3.4,
+      "cool": 35,
+      "sl": 12.0,
+      "tp": 40.0,
+      "hold": 25,
+      "holdout": {
+        "meanMonthNet": 73.2,
+        "posMonthPct": 0.708,
+        "worstMonthNet": -56.1,
+        "months": 24,
+        "n": 1963,
+        "totalNet": 1755.6
+      }
+    },
+    {
+      "n": 70,
+      "atrMin": 3.4,
+      "cool": 35,
+      "sl": 12.0,
+      "tp": 40.0,
+      "hold": 30,
+      "holdout": {
+        "meanMonthNet": 88.7,
+        "posMonthPct": 0.75,
+        "worstMonthNet": -46.8,
+        "months": 24,
+        "n": 1963,
+        "totalNet": 2129.6
+      }
+    },
+    {
+      "n": 70,
+      "atrMin": 3.4,
+      "cool": 35,
+      "sl": 12.0,
+      "tp": 40.0,
+      "hold": 35,
+      "holdout": {
+        "meanMonthNet": 90.7,
+        "posMonthPct": 0.792,
+        "worstMonthNet": -51.9,
+        "months": 24,
+        "n": 1944,
+        "totalNet": 2176.6
+      }
+    },
+    {
+      "n": 70,
+      "atrMin": 3.4,
+      "cool": 40,
+      "sl": 12.0,
+      "tp": 40.0,
+      "hold": 25,
+      "holdout": {
+        "meanMonthNet": 73.3,
+        "posMonthPct": 0.708,
+        "worstMonthNet": -47.1,
+        "months": 24,
+        "n": 1864,
+        "totalNet": 1759.3
+      }
+    },
+    {
+      "n": 70,
+      "atrMin": 3.4,
+      "cool": 40,
+      "sl": 12.0,
+      "tp": 40.0,
+      "hold": 30,
+      "holdout": {
+        "meanMonthNet": 87.6,
+        "posMonthPct": 0.75,
+        "worstMonthNet": -60.6,
+        "months": 24,
+        "n": 1864,
+        "totalNet": 2101.4
+      }
+    },
+    {
+      "n": 70,
+      "atrMin": 3.4,
+      "cool": 40,
+      "sl": 12.0,
+      "tp": 40.0,
+      "hold": 35,
+      "holdout": {
+        "meanMonthNet": 89.5,
+        "posMonthPct": 0.75,
+        "worstMonthNet": -65.7,
+        "months": 24,
+        "n": 1864,
+        "totalNet": 2147.0
+      }
+    },
+    {
+      "n": 70,
+      "atrMin": 3.4,
+      "cool": 45,
+      "sl": 12.0,
+      "tp": 40.0,
+      "hold": 25,
+      "holdout": {
+        "meanMonthNet": 67.6,
+        "posMonthPct": 0.792,
+        "worstMonthNet": -103.2,
+        "months": 24,
+        "n": 1785,
+        "totalNet": 1622.3
+      }
+    },
+    {
+      "n": 70,
+      "atrMin": 3.4,
+      "cool": 45,
+      "sl": 12.0,
+      "tp": 40.0,
+      "hold": 30,
+      "holdout": {
+        "meanMonthNet": 80.8,
+        "posMonthPct": 0.833,
+        "worstMonthNet": -127.1,
+        "months": 24,
+        "n": 1785,
+        "totalNet": 1940.0
+      }
+    },
+    {
+      "n": 70,
+      "atrMin": 3.4,
+      "cool": 45,
+      "sl": 12.0,
+      "tp": 40.0,
+      "hold": 35,
+      "holdout": {
+        "meanMonthNet": 77.4,
+        "posMonthPct": 0.792,
+        "worstMonthNet": -148.2,
+        "months": 24,
+        "n": 1785,
+        "totalNet": 1857.9
+      }
+    },
+    {
+      "n": 70,
+      "atrMin": 3.4,
+      "cool": 50,
+      "sl": 12.0,
+      "tp": 40.0,
+      "hold": 25,
+      "holdout": {
+        "meanMonthNet": 56.6,
+        "posMonthPct": 0.792,
+        "worstMonthNet": -155.2,
+        "months": 24,
+        "n": 1716,
+        "totalNet": 1358.3
+      }
+    },
+    {
+      "n": 70,
+      "atrMin": 3.4,
+      "cool": 50,
+      "sl": 12.0,
+      "tp": 40.0,
+      "hold": 30,
+      "holdout": {
+        "meanMonthNet": 67.8,
+        "posMonthPct": 0.75,
+        "worstMonthNet": -179.1,
+        "months": 24,
+        "n": 1716,
+        "totalNet": 1627.9
+      }
+    },
+    {
+      "n": 70,
+      "atrMin": 3.4,
+      "cool": 50,
+      "sl": 12.0,
+      "tp": 40.0,
+      "hold": 35,
+      "holdout": {
+        "meanMonthNet": 64.9,
+        "posMonthPct": 0.833,
+        "worstMonthNet": -169.1,
+        "months": 24,
+        "n": 1716,
+        "totalNet": 1558.6
+      }
+    },
+    {
+      "n": 70,
+      "atrMin": 3.5,
+      "cool": 30,
+      "sl": 12.0,
+      "tp": 40.0,
+      "hold": 25,
+      "holdout": {
+        "meanMonthNet": 83.4,
+        "posMonthPct": 0.792,
+        "worstMonthNet": -39.7,
+        "months": 24,
+        "n": 1920,
+        "totalNet": 2002.5
+      }
+    },
+    {
+      "n": 70,
+      "atrMin": 3.5,
+      "cool": 30,
+      "sl": 12.0,
+      "tp": 40.0,
+      "hold": 30,
+      "holdout": {
+        "meanMonthNet": 96.0,
+        "posMonthPct": 0.833,
+        "worstMonthNet": -53.9,
+        "months": 24,
+        "n": 1899,
+        "totalNet": 2304.2
+      }
+    },
+    {
+      "n": 70,
+      "atrMin": 3.5,
+      "cool": 30,
+      "sl": 12.0,
+      "tp": 40.0,
+      "hold": 35,
+      "holdout": {
+        "meanMonthNet": 103.0,
+        "posMonthPct": 0.833,
+        "worstMonthNet": -66.8,
+        "months": 24,
+        "n": 1870,
+        "totalNet": 2471.9
+      }
+    },
+    {
+      "n": 70,
+      "atrMin": 3.5,
+      "cool": 35,
+      "sl": 12.0,
+      "tp": 40.0,
+      "hold": 25,
+      "holdout": {
+        "meanMonthNet": 65.6,
+        "posMonthPct": 0.75,
+        "worstMonthNet": -34.7,
+        "months": 24,
+        "n": 1815,
+        "totalNet": 1574.6
+      }
+    },
+    {
+      "n": 70,
+      "atrMin": 3.5,
+      "cool": 35,
+      "sl": 12.0,
+      "tp": 40.0,
+      "hold": 30,
+      "holdout": {
+        "meanMonthNet": 81.4,
+        "posMonthPct": 0.875,
+        "worstMonthNet": -28.7,
+        "months": 24,
+        "n": 1815,
+        "totalNet": 1954.1
+      }
+    },
+    {
+      "n": 70,
+      "atrMin": 3.5,
+      "cool": 35,
+      "sl": 12.0,
+      "tp": 40.0,
+      "hold": 35,
+      "holdout": {
+        "meanMonthNet": 84.9,
+        "posMonthPct": 0.792,
+        "worstMonthNet": -41.6,
+        "months": 24,
+        "n": 1802,
+        "totalNet": 2038.2
+      }
+    },
+    {
+      "n": 70,
+      "atrMin": 3.5,
+      "cool": 40,
+      "sl": 12.0,
+      "tp": 40.0,
+      "hold": 25,
+      "holdout": {
+        "meanMonthNet": 66.3,
+        "posMonthPct": 0.792,
+        "worstMonthNet": -38.6,
+        "months": 24,
+        "n": 1731,
+        "totalNet": 1592.0
+      }
+    },
+    {
+      "n": 70,
+      "atrMin": 3.5,
+      "cool": 40,
+      "sl": 12.0,
+      "tp": 40.0,
+      "hold": 30,
+      "holdout": {
+        "meanMonthNet": 80.8,
+        "posMonthPct": 0.875,
+        "worstMonthNet": -42.5,
+        "months": 24,
+        "n": 1731,
+        "totalNet": 1939.9
+      }
+    },
+    {
+      "n": 70,
+      "atrMin": 3.5,
+      "cool": 40,
+      "sl": 12.0,
+      "tp": 40.0,
+      "hold": 35,
+      "holdout": {
+        "meanMonthNet": 83.0,
+        "posMonthPct": 0.875,
+        "worstMonthNet": -55.4,
+        "months": 24,
+        "n": 1731,
+        "totalNet": 1990.9
+      }
+    },
+    {
+      "n": 70,
+      "atrMin": 3.5,
+      "cool": 45,
+      "sl": 12.0,
+      "tp": 40.0,
+      "hold": 25,
+      "holdout": {
+        "meanMonthNet": 55.6,
+        "posMonthPct": 0.75,
+        "worstMonthNet": -89.9,
+        "months": 24,
+        "n": 1656,
+        "totalNet": 1334.8
+      }
+    },
+    {
+      "n": 70,
+      "atrMin": 3.5,
+      "cool": 45,
+      "sl": 12.0,
+      "tp": 40.0,
+      "hold": 30,
+      "holdout": {
+        "meanMonthNet": 68.6,
+        "posMonthPct": 0.833,
+        "worstMonthNet": -114.3,
+        "months": 24,
+        "n": 1656,
+        "totalNet": 1646.4
+      }
+    },
+    {
+      "n": 70,
+      "atrMin": 3.5,
+      "cool": 45,
+      "sl": 12.0,
+      "tp": 40.0,
+      "hold": 35,
+      "holdout": {
+        "meanMonthNet": 67.7,
+        "posMonthPct": 0.833,
+        "worstMonthNet": -156.0,
+        "months": 24,
+        "n": 1656,
+        "totalNet": 1625.3
+      }
+    },
+    {
+      "n": 70,
+      "atrMin": 3.5,
+      "cool": 50,
+      "sl": 12.0,
+      "tp": 40.0,
+      "hold": 25,
+      "holdout": {
+        "meanMonthNet": 41.9,
+        "posMonthPct": 0.75,
+        "worstMonthNet": -141.9,
+        "months": 24,
+        "n": 1587,
+        "totalNet": 1005.7
+      }
+    },
+    {
+      "n": 70,
+      "atrMin": 3.5,
+      "cool": 50,
+      "sl": 12.0,
+      "tp": 40.0,
+      "hold": 30,
+      "holdout": {
+        "meanMonthNet": 52.6,
+        "posMonthPct": 0.833,
+        "worstMonthNet": -166.2,
+        "months": 24,
+        "n": 1587,
+        "totalNet": 1261.5
+      }
+    },
+    {
+      "n": 70,
+      "atrMin": 3.5,
+      "cool": 50,
+      "sl": 12.0,
+      "tp": 40.0,
+      "hold": 35,
+      "holdout": {
+        "meanMonthNet": 50.6,
+        "posMonthPct": 0.833,
+        "worstMonthNet": -161.3,
+        "months": 24,
+        "n": 1587,
+        "totalNet": 1214.5
+      }
+    },
+    {
+      "n": 75,
+      "atrMin": 3.0,
+      "cool": 40,
+      "sl": 10.0,
+      "tp": 35.0,
+      "hold": 30,
+      "holdout": {
+        "meanMonthNet": 68.5,
+        "posMonthPct": 0.75,
+        "worstMonthNet": -83.7,
+        "months": 24,
+        "n": 2415,
+        "totalNet": 1643.7
+      }
+    },
+    {
+      "n": 75,
+      "atrMin": 3.0,
+      "cool": 40,
+      "sl": 10.0,
+      "tp": 36.0,
+      "hold": 30,
+      "holdout": {
+        "meanMonthNet": 65.3,
+        "posMonthPct": 0.708,
+        "worstMonthNet": -83.7,
+        "months": 24,
+        "n": 2415,
+        "totalNet": 1567.9
+      }
+    },
+    {
+      "n": 75,
+      "atrMin": 3.0,
+      "cool": 40,
+      "sl": 10.0,
+      "tp": 37.0,
+      "hold": 30,
+      "holdout": {
+        "meanMonthNet": 66.6,
+        "posMonthPct": 0.708,
+        "worstMonthNet": -83.7,
+        "months": 24,
+        "n": 2415,
+        "totalNet": 1598.8
+      }
+    },
+    {
+      "n": 75,
+      "atrMin": 3.0,
+      "cool": 40,
+      "sl": 10.0,
+      "tp": 38.0,
+      "hold": 30,
+      "holdout": {
+        "meanMonthNet": 69.1,
+        "posMonthPct": 0.708,
+        "worstMonthNet": -83.7,
+        "months": 24,
+        "n": 2415,
+        "totalNet": 1659.5
+      }
+    },
+    {
+      "n": 75,
+      "atrMin": 3.0,
+      "cool": 40,
+      "sl": 10.0,
+      "tp": 39.0,
+      "hold": 30,
+      "holdout": {
+        "meanMonthNet": 70.7,
+        "posMonthPct": 0.708,
+        "worstMonthNet": -83.7,
+        "months": 24,
+        "n": 2415,
+        "totalNet": 1697.0
+      }
+    },
+    {
+      "n": 75,
+      "atrMin": 3.0,
+      "cool": 40,
+      "sl": 10.0,
+      "tp": 40.0,
+      "hold": 30,
+      "holdout": {
+        "meanMonthNet": 71.2,
+        "posMonthPct": 0.75,
+        "worstMonthNet": -83.7,
+        "months": 24,
+        "n": 2415,
+        "totalNet": 1709.4
+      }
+    },
+    {
+      "n": 75,
+      "atrMin": 3.0,
+      "cool": 40,
+      "sl": 10.0,
+      "tp": 41.0,
+      "hold": 30,
+      "holdout": {
+        "meanMonthNet": 72.9,
+        "posMonthPct": 0.75,
+        "worstMonthNet": -83.7,
+        "months": 24,
+        "n": 2415,
+        "totalNet": 1750.1
+      }
+    },
+    {
+      "n": 75,
+      "atrMin": 3.0,
+      "cool": 40,
+      "sl": 10.0,
+      "tp": 42.0,
+      "hold": 30,
+      "holdout": {
+        "meanMonthNet": 72.6,
+        "posMonthPct": 0.75,
+        "worstMonthNet": -83.7,
+        "months": 24,
+        "n": 2415,
+        "totalNet": 1742.7
+      }
+    },
+    {
+      "n": 75,
+      "atrMin": 3.0,
+      "cool": 40,
+      "sl": 10.0,
+      "tp": 43.0,
+      "hold": 30,
+      "holdout": {
+        "meanMonthNet": 73.0,
+        "posMonthPct": 0.708,
+        "worstMonthNet": -83.7,
+        "months": 24,
+        "n": 2415,
+        "totalNet": 1751.4
+      }
+    },
+    {
+      "n": 75,
+      "atrMin": 3.0,
+      "cool": 40,
+      "sl": 10.0,
+      "tp": 44.0,
+      "hold": 30,
+      "holdout": {
+        "meanMonthNet": 74.3,
+        "posMonthPct": 0.708,
+        "worstMonthNet": -83.7,
+        "months": 24,
+        "n": 2415,
+        "totalNet": 1782.1
+      }
+    },
+    {
+      "n": 75,
+      "atrMin": 3.0,
+      "cool": 40,
+      "sl": 10.0,
+      "tp": 45.0,
+      "hold": 30,
+      "holdout": {
+        "meanMonthNet": 73.2,
+        "posMonthPct": 0.708,
+        "worstMonthNet": -83.7,
+        "months": 24,
+        "n": 2415,
+        "totalNet": 1757.4
+      }
+    },
+    {
+      "n": 75,
+      "atrMin": 3.0,
+      "cool": 40,
+      "sl": 11.0,
+      "tp": 35.0,
+      "hold": 30,
+      "holdout": {
+        "meanMonthNet": 70.3,
+        "posMonthPct": 0.667,
+        "worstMonthNet": -75.5,
+        "months": 24,
+        "n": 2415,
+        "totalNet": 1686.8
+      }
+    },
+    {
+      "n": 75,
+      "atrMin": 3.0,
+      "cool": 40,
+      "sl": 11.0,
+      "tp": 36.0,
+      "hold": 30,
+      "holdout": {
+        "meanMonthNet": 67.2,
+        "posMonthPct": 0.75,
+        "worstMonthNet": -75.5,
+        "months": 24,
+        "n": 2415,
+        "totalNet": 1612.0
+      }
+    },
+    {
+      "n": 75,
+      "atrMin": 3.0,
+      "cool": 40,
+      "sl": 11.0,
+      "tp": 37.0,
+      "hold": 30,
+      "holdout": {
+        "meanMonthNet": 68.5,
+        "posMonthPct": 0.75,
+        "worstMonthNet": -75.5,
+        "months": 24,
+        "n": 2415,
+        "totalNet": 1643.9
+      }
+    },
+    {
+      "n": 75,
+      "atrMin": 3.0,
+      "cool": 40,
+      "sl": 11.0,
+      "tp": 38.0,
+      "hold": 30,
+      "holdout": {
+        "meanMonthNet": 71.1,
+        "posMonthPct": 0.75,
+        "worstMonthNet": -75.5,
+        "months": 24,
+        "n": 2415,
+        "totalNet": 1705.6
+      }
+    },
+    {
+      "n": 75,
+      "atrMin": 3.0,
+      "cool": 40,
+      "sl": 11.0,
+      "tp": 39.0,
+      "hold": 30,
+      "holdout": {
+        "meanMonthNet": 72.7,
+        "posMonthPct": 0.75,
+        "worstMonthNet": -75.5,
+        "months": 24,
+        "n": 2415,
+        "totalNet": 1744.1
+      }
+    },
+    {
+      "n": 75,
+      "atrMin": 3.0,
+      "cool": 40,
+      "sl": 11.0,
+      "tp": 40.0,
+      "hold": 30,
+      "holdout": {
+        "meanMonthNet": 73.2,
+        "posMonthPct": 0.708,
+        "worstMonthNet": -75.5,
+        "months": 24,
+        "n": 2415,
+        "totalNet": 1757.5
+      }
+    },
+    {
+      "n": 75,
+      "atrMin": 3.0,
+      "cool": 40,
+      "sl": 11.0,
+      "tp": 41.0,
+      "hold": 30,
+      "holdout": {
+        "meanMonthNet": 75.0,
+        "posMonthPct": 0.75,
+        "worstMonthNet": -75.5,
+        "months": 24,
+        "n": 2415,
+        "totalNet": 1799.2
+      }
+    },
+    {
+      "n": 75,
+      "atrMin": 3.0,
+      "cool": 40,
+      "sl": 11.0,
+      "tp": 42.0,
+      "hold": 30,
+      "holdout": {
+        "meanMonthNet": 74.7,
+        "posMonthPct": 0.792,
+        "worstMonthNet": -75.5,
+        "months": 24,
+        "n": 2415,
+        "totalNet": 1792.8
+      }
+    },
+    {
+      "n": 75,
+      "atrMin": 3.0,
+      "cool": 40,
+      "sl": 11.0,
+      "tp": 43.0,
+      "hold": 30,
+      "holdout": {
+        "meanMonthNet": 75.1,
+        "posMonthPct": 0.75,
+        "worstMonthNet": -75.5,
+        "months": 24,
+        "n": 2415,
+        "totalNet": 1802.5
+      }
+    },
+    {
+      "n": 75,
+      "atrMin": 3.0,
+      "cool": 40,
+      "sl": 11.0,
+      "tp": 44.0,
+      "hold": 30,
+      "holdout": {
+        "meanMonthNet": 76.4,
+        "posMonthPct": 0.708,
+        "worstMonthNet": -75.5,
+        "months": 24,
+        "n": 2415,
+        "totalNet": 1834.2
+      }
+    },
+    {
+      "n": 75,
+      "atrMin": 3.0,
+      "cool": 40,
+      "sl": 11.0,
+      "tp": 45.0,
+      "hold": 30,
+      "holdout": {
+        "meanMonthNet": 75.4,
+        "posMonthPct": 0.708,
+        "worstMonthNet": -75.5,
+        "months": 24,
+        "n": 2415,
+        "totalNet": 1810.5
+      }
+    },
+    {
+      "n": 75,
+      "atrMin": 3.0,
+      "cool": 40,
+      "sl": 12.0,
+      "tp": 35.0,
+      "hold": 30,
+      "holdout": {
+        "meanMonthNet": 73.1,
+        "posMonthPct": 0.792,
+        "worstMonthNet": -95.2,
+        "months": 24,
+        "n": 2415,
+        "totalNet": 1753.3
+      }
+    },
+    {
+      "n": 75,
+      "atrMin": 3.0,
+      "cool": 40,
+      "sl": 12.0,
+      "tp": 36.0,
+      "hold": 30,
+      "holdout": {
+        "meanMonthNet": 70.1,
+        "posMonthPct": 0.75,
+        "worstMonthNet": -94.2,
+        "months": 24,
+        "n": 2415,
+        "totalNet": 1681.5
+      }
+    },
+    {
+      "n": 75,
+      "atrMin": 3.0,
+      "cool": 40,
+      "sl": 12.0,
+      "tp": 37.0,
+      "hold": 30,
+      "holdout": {
+        "meanMonthNet": 70.6,
+        "posMonthPct": 0.792,
+        "worstMonthNet": -93.2,
+        "months": 24,
+        "n": 2415,
+        "totalNet": 1695.5
+      }
+    },
+    {
+      "n": 75,
+      "atrMin": 3.0,
+      "cool": 40,
+      "sl": 12.0,
+      "tp": 38.0,
+      "hold": 30,
+      "holdout": {
+        "meanMonthNet": 73.3,
+        "posMonthPct": 0.833,
+        "worstMonthNet": -92.2,
+        "months": 24,
+        "n": 2415,
+        "totalNet": 1759.2
+      }
+    },
+    {
+      "n": 75,
+      "atrMin": 3.0,
+      "cool": 40,
+      "sl": 12.0,
+      "tp": 39.0,
+      "hold": 30,
+      "holdout": {
+        "meanMonthNet": 75.0,
+        "posMonthPct": 0.833,
+        "worstMonthNet": -91.2,
+        "months": 24,
+        "n": 2415,
+        "totalNet": 1799.7
+      }
+    },
+    {
+      "n": 75,
+      "atrMin": 3.0,
+      "cool": 40,
+      "sl": 12.0,
+      "tp": 40.0,
+      "hold": 30,
+      "holdout": {
+        "meanMonthNet": 75.6,
+        "posMonthPct": 0.833,
+        "worstMonthNet": -90.2,
+        "months": 24,
+        "n": 2415,
+        "totalNet": 1815.1
+      }
+    },
+    {
+      "n": 75,
+      "atrMin": 3.0,
+      "cool": 40,
+      "sl": 12.0,
+      "tp": 41.0,
+      "hold": 30,
+      "holdout": {
+        "meanMonthNet": 77.5,
+        "posMonthPct": 0.833,
+        "worstMonthNet": -89.2,
+        "months": 24,
+        "n": 2415,
+        "totalNet": 1858.8
+      }
+    },
+    {
+      "n": 75,
+      "atrMin": 3.0,
+      "cool": 40,
+      "sl": 12.0,
+      "tp": 42.0,
+      "hold": 30,
+      "holdout": {
+        "meanMonthNet": 77.3,
+        "posMonthPct": 0.833,
+        "worstMonthNet": -88.2,
+        "months": 24,
+        "n": 2415,
+        "totalNet": 1854.4
+      }
+    },
+    {
+      "n": 75,
+      "atrMin": 3.0,
+      "cool": 40,
+      "sl": 12.0,
+      "tp": 43.0,
+      "hold": 30,
+      "holdout": {
+        "meanMonthNet": 77.8,
+        "posMonthPct": 0.833,
+        "worstMonthNet": -87.2,
+        "months": 24,
+        "n": 2415,
+        "totalNet": 1866.1
+      }
+    },
+    {
+      "n": 75,
+      "atrMin": 3.0,
+      "cool": 40,
+      "sl": 12.0,
+      "tp": 44.0,
+      "hold": 30,
+      "holdout": {
+        "meanMonthNet": 79.2,
+        "posMonthPct": 0.833,
+        "worstMonthNet": -86.2,
+        "months": 24,
+        "n": 2415,
+        "totalNet": 1899.8
+      }
+    },
+    {
+      "n": 75,
+      "atrMin": 3.0,
+      "cool": 40,
+      "sl": 12.0,
+      "tp": 45.0,
+      "hold": 30,
+      "holdout": {
+        "meanMonthNet": 78.3,
+        "posMonthPct": 0.833,
+        "worstMonthNet": -85.2,
+        "months": 24,
+        "n": 2415,
+        "totalNet": 1878.1
+      }
+    },
+    {
+      "n": 75,
+      "atrMin": 3.0,
+      "cool": 40,
+      "sl": 13.0,
+      "tp": 35.0,
+      "hold": 30,
+      "holdout": {
+        "meanMonthNet": 70.9,
+        "posMonthPct": 0.75,
+        "worstMonthNet": -129.7,
+        "months": 24,
+        "n": 2415,
+        "totalNet": 1700.8
+      }
+    },
+    {
+      "n": 75,
+      "atrMin": 3.0,
+      "cool": 40,
+      "sl": 13.0,
+      "tp": 36.0,
+      "hold": 30,
+      "holdout": {
+        "meanMonthNet": 66.7,
+        "posMonthPct": 0.75,
+        "worstMonthNet": -128.7,
+        "months": 24,
+        "n": 2415,
+        "totalNet": 1600.8
+      }
+    },
+    {
+      "n": 75,
+      "atrMin": 3.0,
+      "cool": 40,
+      "sl": 13.0,
+      "tp": 37.0,
+      "hold": 30,
+      "holdout": {
+        "meanMonthNet": 67.3,
+        "posMonthPct": 0.708,
+        "worstMonthNet": -127.7,
+        "months": 24,
+        "n": 2415,
+        "totalNet": 1614.8
+      }
+    },
+    {
+      "n": 75,
+      "atrMin": 3.0,
+      "cool": 40,
+      "sl": 13.0,
+      "tp": 38.0,
+      "hold": 30,
+      "holdout": {
+        "meanMonthNet": 69.9,
+        "posMonthPct": 0.75,
+        "worstMonthNet": -126.7,
+        "months": 24,
+        "n": 2415,
+        "totalNet": 1678.5
+      }
+    },
+    {
+      "n": 75,
+      "atrMin": 3.0,
+      "cool": 40,
+      "sl": 13.0,
+      "tp": 39.0,
+      "hold": 30,
+      "holdout": {
+        "meanMonthNet": 71.6,
+        "posMonthPct": 0.75,
+        "worstMonthNet": -125.7,
+        "months": 24,
+        "n": 2415,
+        "totalNet": 1719.0
+      }
+    },
+    {
+      "n": 75,
+      "atrMin": 3.0,
+      "cool": 40,
+      "sl": 13.0,
+      "tp": 40.0,
+      "hold": 30,
+      "holdout": {
+        "meanMonthNet": 72.3,
+        "posMonthPct": 0.792,
+        "worstMonthNet": -124.7,
+        "months": 24,
+        "n": 2415,
+        "totalNet": 1734.4
+      }
+    },
+    {
+      "n": 75,
+      "atrMin": 3.0,
+      "cool": 40,
+      "sl": 13.0,
+      "tp": 41.0,
+      "hold": 30,
+      "holdout": {
+        "meanMonthNet": 74.1,
+        "posMonthPct": 0.792,
+        "worstMonthNet": -123.7,
+        "months": 24,
+        "n": 2415,
+        "totalNet": 1778.1
+      }
+    },
+    {
+      "n": 75,
+      "atrMin": 3.0,
+      "cool": 40,
+      "sl": 13.0,
+      "tp": 42.0,
+      "hold": 30,
+      "holdout": {
+        "meanMonthNet": 73.9,
+        "posMonthPct": 0.75,
+        "worstMonthNet": -122.7,
+        "months": 24,
+        "n": 2415,
+        "totalNet": 1773.7
+      }
+    },
+    {
+      "n": 75,
+      "atrMin": 3.0,
+      "cool": 40,
+      "sl": 13.0,
+      "tp": 43.0,
+      "hold": 30,
+      "holdout": {
+        "meanMonthNet": 74.4,
+        "posMonthPct": 0.75,
+        "worstMonthNet": -121.7,
+        "months": 24,
+        "n": 2415,
+        "totalNet": 1785.4
+      }
+    },
+    {
+      "n": 75,
+      "atrMin": 3.0,
+      "cool": 40,
+      "sl": 13.0,
+      "tp": 44.0,
+      "hold": 30,
+      "holdout": {
+        "meanMonthNet": 75.8,
+        "posMonthPct": 0.75,
+        "worstMonthNet": -120.7,
+        "months": 24,
+        "n": 2415,
+        "totalNet": 1819.1
+      }
+    },
+    {
+      "n": 75,
+      "atrMin": 3.0,
+      "cool": 40,
+      "sl": 13.0,
+      "tp": 45.0,
+      "hold": 30,
+      "holdout": {
+        "meanMonthNet": 74.9,
+        "posMonthPct": 0.792,
+        "worstMonthNet": -119.7,
+        "months": 24,
+        "n": 2415,
+        "totalNet": 1797.4
+      }
+    },
+    {
+      "n": 75,
+      "atrMin": 3.0,
+      "cool": 40,
+      "sl": 14.0,
+      "tp": 35.0,
+      "hold": 30,
+      "holdout": {
+        "meanMonthNet": 66.9,
+        "posMonthPct": 0.708,
+        "worstMonthNet": -114.9,
+        "months": 24,
+        "n": 2415,
+        "totalNet": 1604.5
+      }
+    },
+    {
+      "n": 75,
+      "atrMin": 3.0,
+      "cool": 40,
+      "sl": 14.0,
+      "tp": 36.0,
+      "hold": 30,
+      "holdout": {
+        "meanMonthNet": 62.7,
+        "posMonthPct": 0.667,
+        "worstMonthNet": -113.9,
+        "months": 24,
+        "n": 2415,
+        "totalNet": 1504.5
+      }
+    },
+    {
+      "n": 75,
+      "atrMin": 3.0,
+      "cool": 40,
+      "sl": 14.0,
+      "tp": 37.0,
+      "hold": 30,
+      "holdout": {
+        "meanMonthNet": 63.3,
+        "posMonthPct": 0.667,
+        "worstMonthNet": -112.9,
+        "months": 24,
+        "n": 2415,
+        "totalNet": 1518.5
+      }
+    },
+    {
+      "n": 75,
+      "atrMin": 3.0,
+      "cool": 40,
+      "sl": 14.0,
+      "tp": 38.0,
+      "hold": 30,
+      "holdout": {
+        "meanMonthNet": 65.9,
+        "posMonthPct": 0.708,
+        "worstMonthNet": -111.9,
+        "months": 24,
+        "n": 2415,
+        "totalNet": 1582.2
+      }
+    },
+    {
+      "n": 75,
+      "atrMin": 3.0,
+      "cool": 40,
+      "sl": 14.0,
+      "tp": 39.0,
+      "hold": 30,
+      "holdout": {
+        "meanMonthNet": 67.6,
+        "posMonthPct": 0.708,
+        "worstMonthNet": -110.9,
+        "months": 24,
+        "n": 2415,
+        "totalNet": 1622.7
+      }
+    },
+    {
+      "n": 75,
+      "atrMin": 3.0,
+      "cool": 40,
+      "sl": 14.0,
+      "tp": 40.0,
+      "hold": 30,
+      "holdout": {
+        "meanMonthNet": 68.3,
+        "posMonthPct": 0.708,
+        "worstMonthNet": -109.9,
+        "months": 24,
+        "n": 2415,
+        "totalNet": 1638.1
+      }
+    },
+    {
+      "n": 75,
+      "atrMin": 3.0,
+      "cool": 40,
+      "sl": 14.0,
+      "tp": 41.0,
+      "hold": 30,
+      "holdout": {
+        "meanMonthNet": 70.1,
+        "posMonthPct": 0.708,
+        "worstMonthNet": -108.9,
+        "months": 24,
+        "n": 2415,
+        "totalNet": 1681.8
+      }
+    },
+    {
+      "n": 75,
+      "atrMin": 3.0,
+      "cool": 40,
+      "sl": 14.0,
+      "tp": 42.0,
+      "hold": 30,
+      "holdout": {
+        "meanMonthNet": 69.9,
+        "posMonthPct": 0.708,
+        "worstMonthNet": -107.9,
+        "months": 24,
+        "n": 2415,
+        "totalNet": 1677.4
+      }
+    },
+    {
+      "n": 75,
+      "atrMin": 3.0,
+      "cool": 40,
+      "sl": 14.0,
+      "tp": 43.0,
+      "hold": 30,
+      "holdout": {
+        "meanMonthNet": 70.4,
+        "posMonthPct": 0.708,
+        "worstMonthNet": -106.9,
+        "months": 24,
+        "n": 2415,
+        "totalNet": 1689.1
+      }
+    },
+    {
+      "n": 75,
+      "atrMin": 3.0,
+      "cool": 40,
+      "sl": 14.0,
+      "tp": 44.0,
+      "hold": 30,
+      "holdout": {
+        "meanMonthNet": 71.8,
+        "posMonthPct": 0.708,
+        "worstMonthNet": -105.9,
+        "months": 24,
+        "n": 2415,
+        "totalNet": 1722.8
+      }
+    },
+    {
+      "n": 75,
+      "atrMin": 3.0,
+      "cool": 40,
+      "sl": 14.0,
+      "tp": 45.0,
+      "hold": 30,
+      "holdout": {
+        "meanMonthNet": 70.9,
+        "posMonthPct": 0.708,
+        "worstMonthNet": -104.9,
+        "months": 24,
+        "n": 2415,
+        "totalNet": 1701.1
+      }
+    },
+    {
+      "n": 80,
+      "atrMin": 3.0,
+      "cool": 40,
+      "sl": 10.0,
+      "tp": 35.0,
+      "hold": 30,
+      "holdout": {
+        "meanMonthNet": 77.1,
+        "posMonthPct": 0.792,
+        "worstMonthNet": -80.0,
+        "months": 24,
+        "n": 2367,
+        "totalNet": 1850.1
+      }
+    },
+    {
+      "n": 80,
+      "atrMin": 3.0,
+      "cool": 40,
+      "sl": 10.0,
+      "tp": 36.0,
+      "hold": 30,
+      "holdout": {
+        "meanMonthNet": 73.9,
+        "posMonthPct": 0.708,
+        "worstMonthNet": -80.0,
+        "months": 24,
+        "n": 2367,
+        "totalNet": 1774.7
+      }
+    },
+    {
+      "n": 80,
+      "atrMin": 3.0,
+      "cool": 40,
+      "sl": 10.0,
+      "tp": 37.0,
+      "hold": 30,
+      "holdout": {
+        "meanMonthNet": 75.2,
+        "posMonthPct": 0.708,
+        "worstMonthNet": -80.0,
+        "months": 24,
+        "n": 2367,
+        "totalNet": 1803.6
+      }
+    },
+    {
+      "n": 80,
+      "atrMin": 3.0,
+      "cool": 40,
+      "sl": 10.0,
+      "tp": 38.0,
+      "hold": 30,
+      "holdout": {
+        "meanMonthNet": 77.6,
+        "posMonthPct": 0.708,
+        "worstMonthNet": -80.0,
+        "months": 24,
+        "n": 2367,
+        "totalNet": 1862.3
+      }
+    },
+    {
+      "n": 80,
+      "atrMin": 3.0,
+      "cool": 40,
+      "sl": 10.0,
+      "tp": 39.0,
+      "hold": 30,
+      "holdout": {
+        "meanMonthNet": 79.1,
+        "posMonthPct": 0.792,
+        "worstMonthNet": -80.0,
+        "months": 24,
+        "n": 2367,
+        "totalNet": 1897.8
+      }
+    },
+    {
+      "n": 80,
+      "atrMin": 3.0,
+      "cool": 40,
+      "sl": 10.0,
+      "tp": 40.0,
+      "hold": 30,
+      "holdout": {
+        "meanMonthNet": 79.3,
+        "posMonthPct": 0.792,
+        "worstMonthNet": -80.0,
+        "months": 24,
+        "n": 2367,
+        "totalNet": 1902.1
+      }
+    },
+    {
+      "n": 80,
+      "atrMin": 3.0,
+      "cool": 40,
+      "sl": 10.0,
+      "tp": 41.0,
+      "hold": 30,
+      "holdout": {
+        "meanMonthNet": 80.8,
+        "posMonthPct": 0.792,
+        "worstMonthNet": -80.0,
+        "months": 24,
+        "n": 2367,
+        "totalNet": 1939.8
+      }
+    },
+    {
+      "n": 80,
+      "atrMin": 3.0,
+      "cool": 40,
+      "sl": 10.0,
+      "tp": 42.0,
+      "hold": 30,
+      "holdout": {
+        "meanMonthNet": 80.8,
+        "posMonthPct": 0.792,
+        "worstMonthNet": -80.0,
+        "months": 24,
+        "n": 2367,
+        "totalNet": 1938.5
+      }
+    },
+    {
+      "n": 80,
+      "atrMin": 3.0,
+      "cool": 40,
+      "sl": 10.0,
+      "tp": 43.0,
+      "hold": 30,
+      "holdout": {
+        "meanMonthNet": 81.1,
+        "posMonthPct": 0.792,
+        "worstMonthNet": -80.0,
+        "months": 24,
+        "n": 2367,
+        "totalNet": 1945.2
+      }
+    },
+    {
+      "n": 80,
+      "atrMin": 3.0,
+      "cool": 40,
+      "sl": 10.0,
+      "tp": 44.0,
+      "hold": 30,
+      "holdout": {
+        "meanMonthNet": 82.5,
+        "posMonthPct": 0.75,
+        "worstMonthNet": -80.0,
+        "months": 24,
+        "n": 2367,
+        "totalNet": 1979.3
+      }
+    },
+    {
+      "n": 80,
+      "atrMin": 3.0,
+      "cool": 40,
+      "sl": 10.0,
+      "tp": 45.0,
+      "hold": 30,
+      "holdout": {
+        "meanMonthNet": 81.4,
+        "posMonthPct": 0.708,
+        "worstMonthNet": -80.0,
+        "months": 24,
+        "n": 2367,
+        "totalNet": 1953.6
+      }
+    },
+    {
+      "n": 80,
+      "atrMin": 3.0,
+      "cool": 40,
+      "sl": 11.0,
+      "tp": 35.0,
+      "hold": 30,
+      "holdout": {
+        "meanMonthNet": 81.2,
+        "posMonthPct": 0.792,
+        "worstMonthNet": -96.2,
+        "months": 24,
+        "n": 2367,
+        "totalNet": 1948.3
+      }
+    },
+    {
+      "n": 80,
+      "atrMin": 3.0,
+      "cool": 40,
+      "sl": 11.0,
+      "tp": 36.0,
+      "hold": 30,
+      "holdout": {
+        "meanMonthNet": 78.1,
+        "posMonthPct": 0.75,
+        "worstMonthNet": -95.2,
+        "months": 24,
+        "n": 2367,
+        "totalNet": 1873.9
+      }
+    },
+    {
+      "n": 80,
+      "atrMin": 3.0,
+      "cool": 40,
+      "sl": 11.0,
+      "tp": 37.0,
+      "hold": 30,
+      "holdout": {
+        "meanMonthNet": 79.3,
+        "posMonthPct": 0.792,
+        "worstMonthNet": -94.2,
+        "months": 24,
+        "n": 2367,
+        "totalNet": 1903.8
+      }
+    },
+    {
+      "n": 80,
+      "atrMin": 3.0,
+      "cool": 40,
+      "sl": 11.0,
+      "tp": 38.0,
+      "hold": 30,
+      "holdout": {
+        "meanMonthNet": 81.8,
+        "posMonthPct": 0.792,
+        "worstMonthNet": -93.2,
+        "months": 24,
+        "n": 2367,
+        "totalNet": 1963.5
+      }
+    },
+    {
+      "n": 80,
+      "atrMin": 3.0,
+      "cool": 40,
+      "sl": 11.0,
+      "tp": 39.0,
+      "hold": 30,
+      "holdout": {
+        "meanMonthNet": 83.3,
+        "posMonthPct": 0.875,
+        "worstMonthNet": -92.2,
+        "months": 24,
+        "n": 2367,
+        "totalNet": 2000.0
+      }
+    },
+    {
+      "n": 80,
+      "atrMin": 3.0,
+      "cool": 40,
+      "sl": 11.0,
+      "tp": 40.0,
+      "hold": 30,
+      "holdout": {
+        "meanMonthNet": 83.6,
+        "posMonthPct": 0.875,
+        "worstMonthNet": -91.2,
+        "months": 24,
+        "n": 2367,
+        "totalNet": 2005.3
+      }
+    },
+    {
+      "n": 80,
+      "atrMin": 3.0,
+      "cool": 40,
+      "sl": 11.0,
+      "tp": 41.0,
+      "hold": 30,
+      "holdout": {
+        "meanMonthNet": 85.2,
+        "posMonthPct": 0.875,
+        "worstMonthNet": -90.2,
+        "months": 24,
+        "n": 2367,
+        "totalNet": 2044.0
+      }
+    },
+    {
+      "n": 80,
+      "atrMin": 3.0,
+      "cool": 40,
+      "sl": 11.0,
+      "tp": 42.0,
+      "hold": 30,
+      "holdout": {
+        "meanMonthNet": 85.2,
+        "posMonthPct": 0.875,
+        "worstMonthNet": -89.2,
+        "months": 24,
+        "n": 2367,
+        "totalNet": 2043.7
+      }
+    },
+    {
+      "n": 80,
+      "atrMin": 3.0,
+      "cool": 40,
+      "sl": 11.0,
+      "tp": 43.0,
+      "hold": 30,
+      "holdout": {
+        "meanMonthNet": 85.5,
+        "posMonthPct": 0.875,
+        "worstMonthNet": -88.2,
+        "months": 24,
+        "n": 2367,
+        "totalNet": 2051.4
+      }
+    },
+    {
+      "n": 80,
+      "atrMin": 3.0,
+      "cool": 40,
+      "sl": 11.0,
+      "tp": 44.0,
+      "hold": 30,
+      "holdout": {
+        "meanMonthNet": 86.9,
+        "posMonthPct": 0.833,
+        "worstMonthNet": -87.2,
+        "months": 24,
+        "n": 2367,
+        "totalNet": 2086.5
+      }
+    },
+    {
+      "n": 80,
+      "atrMin": 3.0,
+      "cool": 40,
+      "sl": 11.0,
+      "tp": 45.0,
+      "hold": 30,
+      "holdout": {
+        "meanMonthNet": 85.9,
+        "posMonthPct": 0.792,
+        "worstMonthNet": -86.2,
+        "months": 24,
+        "n": 2367,
+        "totalNet": 2061.8
+      }
+    },
+    {
+      "n": 80,
+      "atrMin": 3.0,
+      "cool": 40,
+      "sl": 12.0,
+      "tp": 35.0,
+      "hold": 30,
+      "holdout": {
+        "meanMonthNet": 84.1,
+        "posMonthPct": 0.792,
+        "worstMonthNet": -118.7,
+        "months": 24,
+        "n": 2367,
+        "totalNet": 2018.2
+      }
+    },
+    {
+      "n": 80,
+      "atrMin": 3.0,
+      "cool": 40,
+      "sl": 12.0,
+      "tp": 36.0,
+      "hold": 30,
+      "holdout": {
+        "meanMonthNet": 81.1,
+        "posMonthPct": 0.792,
+        "worstMonthNet": -117.7,
+        "months": 24,
+        "n": 2367,
+        "totalNet": 1946.8
+      }
+    },
+    {
+      "n": 80,
+      "atrMin": 3.0,
+      "cool": 40,
+      "sl": 12.0,
+      "tp": 37.0,
+      "hold": 30,
+      "holdout": {
+        "meanMonthNet": 81.6,
+        "posMonthPct": 0.792,
+        "worstMonthNet": -116.7,
+        "months": 24,
+        "n": 2367,
+        "totalNet": 1958.8
+      }
+    },
+    {
+      "n": 80,
+      "atrMin": 3.0,
+      "cool": 40,
+      "sl": 12.0,
+      "tp": 38.0,
+      "hold": 30,
+      "holdout": {
+        "meanMonthNet": 84.2,
+        "posMonthPct": 0.833,
+        "worstMonthNet": -115.7,
+        "months": 24,
+        "n": 2367,
+        "totalNet": 2020.5
+      }
+    },
+    {
+      "n": 80,
+      "atrMin": 3.0,
+      "cool": 40,
+      "sl": 12.0,
+      "tp": 39.0,
+      "hold": 30,
+      "holdout": {
+        "meanMonthNet": 85.8,
+        "posMonthPct": 0.875,
+        "worstMonthNet": -114.7,
+        "months": 24,
+        "n": 2367,
+        "totalNet": 2059.0
+      }
+    },
+    {
+      "n": 80,
+      "atrMin": 3.0,
+      "cool": 40,
+      "sl": 12.0,
+      "tp": 40.0,
+      "hold": 30,
+      "holdout": {
+        "meanMonthNet": 86.1,
+        "posMonthPct": 0.875,
+        "worstMonthNet": -113.7,
+        "months": 24,
+        "n": 2367,
+        "totalNet": 2066.3
+      }
+    },
+    {
+      "n": 80,
+      "atrMin": 3.0,
+      "cool": 40,
+      "sl": 12.0,
+      "tp": 41.0,
+      "hold": 30,
+      "holdout": {
+        "meanMonthNet": 87.8,
+        "posMonthPct": 0.875,
+        "worstMonthNet": -112.7,
+        "months": 24,
+        "n": 2367,
+        "totalNet": 2107.0
+      }
+    },
+    {
+      "n": 80,
+      "atrMin": 3.0,
+      "cool": 40,
+      "sl": 12.0,
+      "tp": 42.0,
+      "hold": 30,
+      "holdout": {
+        "meanMonthNet": 87.9,
+        "posMonthPct": 0.875,
+        "worstMonthNet": -111.7,
+        "months": 24,
+        "n": 2367,
+        "totalNet": 2108.7
+      }
+    },
+    {
+      "n": 80,
+      "atrMin": 3.0,
+      "cool": 40,
+      "sl": 12.0,
+      "tp": 43.0,
+      "hold": 30,
+      "holdout": {
+        "meanMonthNet": 88.3,
+        "posMonthPct": 0.875,
+        "worstMonthNet": -110.7,
+        "months": 24,
+        "n": 2367,
+        "totalNet": 2118.4
+      }
+    },
+    {
+      "n": 80,
+      "atrMin": 3.0,
+      "cool": 40,
+      "sl": 12.0,
+      "tp": 44.0,
+      "hold": 30,
+      "holdout": {
+        "meanMonthNet": 89.8,
+        "posMonthPct": 0.875,
+        "worstMonthNet": -109.7,
+        "months": 24,
+        "n": 2367,
+        "totalNet": 2155.5
+      }
+    },
+    {
+      "n": 80,
+      "atrMin": 3.0,
+      "cool": 40,
+      "sl": 12.0,
+      "tp": 45.0,
+      "hold": 30,
+      "holdout": {
+        "meanMonthNet": 88.9,
+        "posMonthPct": 0.875,
+        "worstMonthNet": -108.7,
+        "months": 24,
+        "n": 2367,
+        "totalNet": 2132.8
+      }
+    },
+    {
+      "n": 80,
+      "atrMin": 3.0,
+      "cool": 40,
+      "sl": 13.0,
+      "tp": 35.0,
+      "hold": 30,
+      "holdout": {
+        "meanMonthNet": 83.3,
+        "posMonthPct": 0.792,
+        "worstMonthNet": -123.4,
+        "months": 24,
+        "n": 2367,
+        "totalNet": 2000.3
+      }
+    },
+    {
+      "n": 80,
+      "atrMin": 3.0,
+      "cool": 40,
+      "sl": 13.0,
+      "tp": 36.0,
+      "hold": 30,
+      "holdout": {
+        "meanMonthNet": 79.2,
+        "posMonthPct": 0.792,
+        "worstMonthNet": -122.4,
+        "months": 24,
+        "n": 2367,
+        "totalNet": 1900.7
+      }
+    },
+    {
+      "n": 80,
+      "atrMin": 3.0,
+      "cool": 40,
+      "sl": 13.0,
+      "tp": 37.0,
+      "hold": 30,
+      "holdout": {
+        "meanMonthNet": 79.7,
+        "posMonthPct": 0.75,
+        "worstMonthNet": -121.4,
+        "months": 24,
+        "n": 2367,
+        "totalNet": 1912.7
+      }
+    },
+    {
+      "n": 80,
+      "atrMin": 3.0,
+      "cool": 40,
+      "sl": 13.0,
+      "tp": 38.0,
+      "hold": 30,
+      "holdout": {
+        "meanMonthNet": 82.3,
+        "posMonthPct": 0.792,
+        "worstMonthNet": -120.4,
+        "months": 24,
+        "n": 2367,
+        "totalNet": 1974.4
+      }
+    },
+    {
+      "n": 80,
+      "atrMin": 3.0,
+      "cool": 40,
+      "sl": 13.0,
+      "tp": 39.0,
+      "hold": 30,
+      "holdout": {
+        "meanMonthNet": 83.9,
+        "posMonthPct": 0.792,
+        "worstMonthNet": -119.4,
+        "months": 24,
+        "n": 2367,
+        "totalNet": 2012.9
+      }
+    },
+    {
+      "n": 80,
+      "atrMin": 3.0,
+      "cool": 40,
+      "sl": 13.0,
+      "tp": 40.0,
+      "hold": 30,
+      "holdout": {
+        "meanMonthNet": 84.2,
+        "posMonthPct": 0.833,
+        "worstMonthNet": -118.4,
+        "months": 24,
+        "n": 2367,
+        "totalNet": 2020.2
+      }
+    },
+    {
+      "n": 80,
+      "atrMin": 3.0,
+      "cool": 40,
+      "sl": 13.0,
+      "tp": 41.0,
+      "hold": 30,
+      "holdout": {
+        "meanMonthNet": 85.9,
+        "posMonthPct": 0.833,
+        "worstMonthNet": -117.4,
+        "months": 24,
+        "n": 2367,
+        "totalNet": 2060.9
+      }
+    },
+    {
+      "n": 80,
+      "atrMin": 3.0,
+      "cool": 40,
+      "sl": 13.0,
+      "tp": 42.0,
+      "hold": 30,
+      "holdout": {
+        "meanMonthNet": 85.9,
+        "posMonthPct": 0.792,
+        "worstMonthNet": -116.4,
+        "months": 24,
+        "n": 2367,
+        "totalNet": 2062.6
+      }
+    },
+    {
+      "n": 80,
+      "atrMin": 3.0,
+      "cool": 40,
+      "sl": 13.0,
+      "tp": 43.0,
+      "hold": 30,
+      "holdout": {
+        "meanMonthNet": 86.3,
+        "posMonthPct": 0.792,
+        "worstMonthNet": -115.4,
+        "months": 24,
+        "n": 2367,
+        "totalNet": 2072.3
+      }
+    },
+    {
+      "n": 80,
+      "atrMin": 3.0,
+      "cool": 40,
+      "sl": 13.0,
+      "tp": 44.0,
+      "hold": 30,
+      "holdout": {
+        "meanMonthNet": 87.9,
+        "posMonthPct": 0.833,
+        "worstMonthNet": -114.4,
+        "months": 24,
+        "n": 2367,
+        "totalNet": 2109.4
+      }
+    },
+    {
+      "n": 80,
+      "atrMin": 3.0,
+      "cool": 40,
+      "sl": 13.0,
+      "tp": 45.0,
+      "hold": 30,
+      "holdout": {
+        "meanMonthNet": 86.9,
+        "posMonthPct": 0.833,
+        "worstMonthNet": -113.4,
+        "months": 24,
+        "n": 2367,
+        "totalNet": 2086.7
+      }
+    },
+    {
+      "n": 80,
+      "atrMin": 3.0,
+      "cool": 40,
+      "sl": 14.0,
+      "tp": 35.0,
+      "hold": 30,
+      "holdout": {
+        "meanMonthNet": 80.2,
+        "posMonthPct": 0.75,
+        "worstMonthNet": -118.3,
+        "months": 24,
+        "n": 2367,
+        "totalNet": 1925.6
+      }
+    },
+    {
+      "n": 80,
+      "atrMin": 3.0,
+      "cool": 40,
+      "sl": 14.0,
+      "tp": 36.0,
+      "hold": 30,
+      "holdout": {
+        "meanMonthNet": 76.1,
+        "posMonthPct": 0.75,
+        "worstMonthNet": -117.3,
+        "months": 24,
+        "n": 2367,
+        "totalNet": 1826.0
+      }
+    },
+    {
+      "n": 80,
+      "atrMin": 3.0,
+      "cool": 40,
+      "sl": 14.0,
+      "tp": 37.0,
+      "hold": 30,
+      "holdout": {
+        "meanMonthNet": 76.6,
+        "posMonthPct": 0.75,
+        "worstMonthNet": -116.3,
+        "months": 24,
+        "n": 2367,
+        "totalNet": 1838.0
+      }
+    },
+    {
+      "n": 80,
+      "atrMin": 3.0,
+      "cool": 40,
+      "sl": 14.0,
+      "tp": 38.0,
+      "hold": 30,
+      "holdout": {
+        "meanMonthNet": 79.2,
+        "posMonthPct": 0.75,
+        "worstMonthNet": -115.3,
+        "months": 24,
+        "n": 2367,
+        "totalNet": 1899.7
+      }
+    },
+    {
+      "n": 80,
+      "atrMin": 3.0,
+      "cool": 40,
+      "sl": 14.0,
+      "tp": 39.0,
+      "hold": 30,
+      "holdout": {
+        "meanMonthNet": 80.8,
+        "posMonthPct": 0.792,
+        "worstMonthNet": -114.3,
+        "months": 24,
+        "n": 2367,
+        "totalNet": 1938.2
+      }
+    },
+    {
+      "n": 80,
+      "atrMin": 3.0,
+      "cool": 40,
+      "sl": 14.0,
+      "tp": 40.0,
+      "hold": 30,
+      "holdout": {
+        "meanMonthNet": 81.1,
+        "posMonthPct": 0.75,
+        "worstMonthNet": -113.3,
+        "months": 24,
+        "n": 2367,
+        "totalNet": 1945.5
+      }
+    },
+    {
+      "n": 80,
+      "atrMin": 3.0,
+      "cool": 40,
+      "sl": 14.0,
+      "tp": 41.0,
+      "hold": 30,
+      "holdout": {
+        "meanMonthNet": 82.8,
+        "posMonthPct": 0.75,
+        "worstMonthNet": -112.3,
+        "months": 24,
+        "n": 2367,
+        "totalNet": 1986.2
+      }
+    },
+    {
+      "n": 80,
+      "atrMin": 3.0,
+      "cool": 40,
+      "sl": 14.0,
+      "tp": 42.0,
+      "hold": 30,
+      "holdout": {
+        "meanMonthNet": 82.8,
+        "posMonthPct": 0.75,
+        "worstMonthNet": -111.3,
+        "months": 24,
+        "n": 2367,
+        "totalNet": 1987.9
+      }
+    },
+    {
+      "n": 80,
+      "atrMin": 3.0,
+      "cool": 40,
+      "sl": 14.0,
+      "tp": 43.0,
+      "hold": 30,
+      "holdout": {
+        "meanMonthNet": 83.2,
+        "posMonthPct": 0.75,
+        "worstMonthNet": -110.3,
+        "months": 24,
+        "n": 2367,
+        "totalNet": 1997.6
+      }
+    },
+    {
+      "n": 80,
+      "atrMin": 3.0,
+      "cool": 40,
+      "sl": 14.0,
+      "tp": 44.0,
+      "hold": 30,
+      "holdout": {
+        "meanMonthNet": 84.8,
+        "posMonthPct": 0.792,
+        "worstMonthNet": -109.3,
+        "months": 24,
+        "n": 2367,
+        "totalNet": 2034.7
+      }
+    },
+    {
+      "n": 80,
+      "atrMin": 3.0,
+      "cool": 40,
+      "sl": 14.0,
+      "tp": 45.0,
+      "hold": 30,
+      "holdout": {
+        "meanMonthNet": 83.8,
+        "posMonthPct": 0.792,
+        "worstMonthNet": -108.3,
+        "months": 24,
+        "n": 2367,
+        "totalNet": 2012.0
+      }
+    }
+  ],
+  "elapsedSec": 105.4,
+  "note": "Only listed cores may be adopted by labCoreEvolve; else revert to lock."
+}
