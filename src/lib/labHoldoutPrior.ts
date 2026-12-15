@@ -1,7 +1,10 @@
 /**
  * Frozen holdout priors from 2025-01+ USDJPY Donchian audit.
  * Used to bias autonomous core evolution — never re-fit on live noise alone.
+ * Full-span (2020–26) weak fingerprints also bias selectivity via labFullSpanPrior.
  */
+
+import { fullSpanSuggestsDefend } from './labFullSpanPrior'
 
 export interface HoldoutMonthPrior {
   ym: string
@@ -38,9 +41,15 @@ export function holdoutSuggestsSelective(input: {
   if (input.n < 8) return false
   if (input.monthNet <= -50) return true
   if (input.monthNet < 0 && input.winPct != null && input.winPct < 48) return true
-  return USDJPY_HOLDOUT_PRIOR.weakMonths.some(
-    (m) => m.win < 48 && input.winPct != null && input.winPct <= m.win + 2,
-  )
+  if (
+    USDJPY_HOLDOUT_PRIOR.weakMonths.some(
+      (m) => m.win < 48 && input.winPct != null && input.winPct <= m.win + 2,
+    )
+  ) {
+    return true
+  }
+  // 2020–26 weak fingerprints (e.g. 2020-style bleed) also tighten selectivity.
+  return fullSpanSuggestsDefend(input)
 }
 
 /** Pattern: strong month like holdout best cluster → slight expand within bands. */
