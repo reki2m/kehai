@@ -60,7 +60,10 @@ describe('LabShadowPanel manual execution', () => {
     expect(h).toContain('売り 成行で今すぐ')
     expect(h).toContain('· 12秒')
     expect(h).toContain('160.500') // reference
-    expect(h).toContain('160.620') // stop (SL12)
+    expect(h).toContain('損切 −12p')
+    expect(h).toContain('160.620') // SL price
+    expect(h).toContain('利確 +40p')
+    expect(h).toContain('160.100') // TP price (ref − 40p)
     expect(h).toContain('160.400') // BE trigger (10p)
     expect(h).toContain('160.490') // BE lock (entry-1p)
     expect(h).toContain('入った')

@@ -44,6 +44,15 @@ function signed(n: number | null | undefined, digits = 1): string {
   return `${n > 0 ? '+' : ''}${n.toFixed(digits)}`
 }
 
+/** Buy stop is below; sell stop is above. */
+function stopDirJa(side: 'BUY' | 'SELL'): '上' | '下' {
+  return side === 'BUY' ? '下' : '上'
+}
+
+function tpDirJa(side: 'BUY' | 'SELL'): '上' | '下' {
+  return side === 'BUY' ? '上' : '下'
+}
+
 function Stat({ label, r }: { label: string; r: PerfRollup }) {
   return (
     <div className="lab-stat">
@@ -149,26 +158,36 @@ export function LabShadowPanel({
             </p>
             <dl className="eb-levels">
               <div>
-                <dt>参考価格</dt>
+                <dt>参考建値</dt>
                 <dd>{px(card.ref)}</dd>
               </div>
               <div className="stop">
-                <dt>損切（逆指値）</dt>
+                <dt>損切 −{spec.sl}p</dt>
                 <dd>
                   {px(card.stop)}
-                  <em>−{spec.sl}p</em>
+                  <em>建値の{stopDirJa(pending.side)}に{spec.sl}p</em>
                 </dd>
               </div>
               <div className="take">
-                <dt>建値ロック</dt>
+                <dt>利確 +{spec.tp}p</dt>
+                <dd>
+                  {px(card.target)}
+                  <em>建値の{tpDirJa(pending.side)}に{spec.tp}p</em>
+                </dd>
+              </div>
+              <div className="take">
+                <dt>建値ロック +{spec.beTrig}p</dt>
                 <dd>
                   {px(card.beTrigger)}
-                  <em>到達で損切→{px(card.beLockPrice)}</em>
+                  <em>
+                    到達したら損切を{px(card.beLockPrice)}（建値+{spec.beLock}p）へ
+                  </em>
                 </dd>
               </div>
             </dl>
             <p className="lab-note">
-              手仕舞い {hhmm(card.exitBy)} までに成行 · 利確{spec.tp}pは置かなくてよい（ほぼ届かない）
+              損切 {px(card.stop)}（−{spec.sl}p）· 利確 {px(card.target)}（+{spec.tp}p）·
+              手仕舞い {hhmm(card.exitBy)}（{spec.hold}分）
             </p>
             {acked ? (
               <p className="lab-note up">入った記録済み</p>
@@ -216,17 +235,23 @@ export function LabShadowPanel({
               <dd>{px(open.entry)}</dd>
             </div>
             <div className="stop">
-              <dt>損切</dt>
+              <dt>
+                {open.beArmed ? `損切（ロック後）` : `損切 −${spec.sl}p`}
+              </dt>
               <dd>
                 {px(open.stop)}
-                <em>−{spec.sl}p</em>
+                <em>
+                  {open.beArmed
+                    ? `建値+${spec.beLock}p付近`
+                    : `建値の${stopDirJa(open.side)}に${spec.sl}p`}
+                </em>
               </dd>
             </div>
             <div className="take">
-              <dt>利確</dt>
+              <dt>利確 +{spec.tp}p</dt>
               <dd>
                 {px(open.target)}
-                <em>+{spec.tp}p</em>
+                <em>建値の{tpDirJa(open.side)}に{spec.tp}p</em>
               </dd>
             </div>
           </dl>
@@ -234,10 +259,11 @@ export function LabShadowPanel({
             const card = labOrderCard(open.side, open.entry, open.entryTime)
             return (
               <p className="lab-note">
+                損切 {px(open.stop)} · 利確 {px(open.target)}（+{spec.tp}p）·
                 保有 {open.barsHeld}分 · 手仕舞い {hhmm(card.exitBy)}（残り{open.barsLeft}分）
                 {open.beArmed
-                  ? ` · 建値ロック済み: 損切を ${px(card.beLockPrice)} へ移動`
-                  : ` · ${px(card.beTrigger)} に届いたら損切を ${px(card.beLockPrice)} へ`}
+                  ? ` · 建値ロック済: 損切は ${px(card.beLockPrice)}`
+                  : ` · ${px(card.beTrigger)}（+${spec.beTrig}p）で損切を ${px(card.beLockPrice)} へ`}
               </p>
             )
           })()}

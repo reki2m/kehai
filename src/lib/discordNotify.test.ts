@@ -302,15 +302,21 @@ describe('discord webhook helpers', () => {
         const b = buildLabContent({
           side,
           ref: '160.500',
-          stop: '160.660',
+          stop: '160.620',
+          target: '160.100',
           beTrigger: '160.400',
           beLock: '160.490',
-          exitBy: '12:46',
-          slPips: 16,
-          holdMin: 45,
+          exitBy: '12:31',
+          slPips: 12,
+          tpPips: 40,
+          beTrigPips: 10,
+          beLockPips: 1,
+          holdMin: 30,
           lagSec,
           test: true,
         })
+        expect(b.content).toContain('利確+40p')
+        expect(b.embeds[0]!.fields.some((f) => f.name.includes('利確'))).toBe(true)
         expect(b.content.length).toBeLessThanOrEqual(2000)
         const e = b.embeds[0]!
         expect(e.title.length).toBeLessThanOrEqual(256)
