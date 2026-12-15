@@ -4,6 +4,7 @@ import {
   donchianStatus,
   isPrincipalHours,
   LAB_DONCHIAN_SPEC,
+  labStandby,
   runDonchian,
   type DonchianSpec,
 } from './labDonchian'
@@ -135,6 +136,20 @@ describe('labDonchian', () => {
     expect(s.sessionOk).toBe(true)
     expect(s.toSellPips).toBeCloseTo(1.5, 6)
     expect(s.toBuyPips).toBeCloseTo(1.5, 6)
+  })
+
+  it('standby arms when price is within the approach band and gates are green', () => {
+    const c = flat(100)
+    // Nudge close toward the high so sell-distance shrinks inside standbyPips.
+    c[99] = bar(99, 150.0, 150.015, 149.985, 150.01)
+    const run = runDonchian(c, spec)
+    expect(run.pending).toBeNull()
+    expect(run.open).toBeNull()
+    const sb = labStandby(run, spec)
+    expect(sb).not.toBeNull()
+    expect(sb!.side).toBe('SELL')
+    expect(sb!.remainPips).toBeLessThanOrEqual(spec.standbyPips)
+    expect(labStandby(run, { ...spec, standbyPips: 0.1 })).toBeNull()
   })
 
   it('principal hours: weekday UTC 00-18 only', () => {

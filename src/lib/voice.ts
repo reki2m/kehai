@@ -762,6 +762,22 @@ export function announceLabSignal(opts: {
   )
 }
 
+/** Lab approach-standby: near the channel, do not enter yet. */
+export function announceLabStandby(opts: {
+  side: 'BUY' | 'SELL'
+  remainPips: number
+}): void {
+  if (entrySoundOn) playReadyBeep(opts.side)
+  const side = opts.side === 'BUY' ? '買い' : '売り'
+  const dist = Number.isFinite(opts.remainPips)
+    ? `あと${opts.remainPips.toFixed(1)}ピプス。`
+    : ''
+  speak(
+    `ラボ、ドンチャン、待機。${side}寄り。${dist}まだ入らないで。チャネル待ち。`,
+    { force: true, priority: 1, interrupt: false },
+  )
+}
+
 /** Softer pre-warn: confirms aligned, UT trail approaching — do not enter yet. */
 export function announceReady(
   side: 'BUY' | 'SELL',

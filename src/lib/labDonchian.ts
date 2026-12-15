@@ -38,6 +38,11 @@ export interface DonchianSpec {
   /** Stop taking new trades after this JST-day net loss (pips). null = off. */
   dayLossCap: number | null
   pip: number
+  /**
+   * Standby band (pips): when distance to the channel edge is ≤ this and gates
+   * are green, the lab is in 待機 (approach) — announce, do not enter yet.
+   */
+  standbyPips: number
 }
 
 export const LAB_DONCHIAN_SPEC: DonchianSpec = {
@@ -53,6 +58,7 @@ export const LAB_DONCHIAN_SPEC: DonchianSpec = {
   spreadPips: 0.2,
   dayLossCap: 96,
   pip: 0.01,
+  standbyPips: 4,
 }
 
 export type DonchianSide = 'BUY' | 'SELL'
@@ -117,6 +123,40 @@ export interface DonchianRun {
   open: DonchianOpen | null
   pending: DonchianPending | null
   status: DonchianStatus
+}
+
+/** Approach-standby: near a channel edge, gates OK, no live signal/position. */
+export interface LabStandby {
+  side: DonchianSide
+  remainPips: number
+}
+
+/**
+ * Peak-style READY for Donchian: price is within `standbyPips` of a fade trigger.
+ * Prefer the nearer edge when both qualify.
+ */
+export function labStandby(
+  run: Pick<DonchianRun, 'open' | 'pending' | 'status'>,
+  spec: DonchianSpec = LAB_DONCHIAN_SPEC,
+): LabStandby | null {
+  if (run.open || run.pending) return null
+  const st = run.status
+  if (!st.atrOk || !st.hourOk || !st.sessionOk) return null
+  const band = spec.standbyPips
+  if (!(band > 0)) return null
+  const sell =
+    st.toSellPips != null && st.toSellPips >= 0 && st.toSellPips <= band
+      ? st.toSellPips
+      : null
+  const buy =
+    st.toBuyPips != null && st.toBuyPips >= 0 && st.toBuyPips <= band
+      ? st.toBuyPips
+      : null
+  if (sell == null && buy == null) return null
+  if (sell != null && (buy == null || sell <= buy)) {
+    return { side: 'SELL', remainPips: sell }
+  }
+  return { side: 'BUY', remainPips: buy! }
 }
 
 const MIN = 60
