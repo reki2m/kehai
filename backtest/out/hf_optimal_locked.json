@@ -1,0 +1,44 @@
+{
+  "locked_at": "2026-12-15T08:30:00Z",
+  "pair": "USDJPY",
+  "spread": 0.2,
+  "protocol": "train 2022-01..2024-12 selection; holdout 2025-01..2026-11 report only; simulate_be",
+  "target": { "monthly_pips": [70, 100], "tpd": 5.6 },
+  "locked": {
+    "family": "donchian_fade",
+    "params": { "N": 70, "atr_min": 3.0, "cool": 40, "skip_utc": [0, 1, 12] },
+    "exit": { "sl": 12, "tp": 40, "hold": 30, "beTrig": 10, "beLock": 1.0 },
+    "train": { "mean": 67.3, "pos": 0.639, "worst": -218.7, "n": 4246, "tpd": 5.62 },
+    "hold": { "mean": 95.7, "pos": 0.826, "worst": -37.3, "n": 2421, "tpd": 5.01 },
+    "hold_score": 163.23
+  },
+  "vs_lab_baseline": {
+    "params": { "N": 40, "atr_min": 2.0, "cool": 5, "skip_utc": [0, 12] },
+    "exit": { "sl": 16, "tp": 60, "hold": 45, "beTrig": 10, "beLock": 1.0 },
+    "train": { "mean": 123.0, "worst": -237.5, "tpd": 13.32 },
+    "hold": { "mean": 131.7, "worst": -177.2, "tpd": 12.69 },
+    "note": "Baseline has higher mean but ~2.5× trade rate and much worse holdout worst month."
+  },
+  "rejected_families": {
+    "session_drive": "no train survivors into target box",
+    "donchian_daycap": "holdout collapses to ~0p/mo when hard day caps applied",
+    "atr_pct_fade": "few viable rows; none beat locked Donchian on hold_score",
+    "donch_m15_fade": "no rows passed train gate in pass-2"
+  },
+  "also_considered": [
+    {
+      "label": "shaped_sl16_tp60",
+      "params": { "N": 70, "atr_min": 2.8, "cool": 40, "skip_utc": [0, 12, 1] },
+      "exit": { "sl": 16, "tp": 60, "hold": 30, "beTrig": 10, "beLock": 1.0 },
+      "hold": { "mean": 107.1, "worst": -69.5, "tpd": 5.68 },
+      "why_not": "train worst −342 fails train score gate; locked pick is train-valid"
+    }
+  ],
+  "lab_spec_path": "src/lib/labDonchian.ts LAB_DONCHIAN_SPEC",
+  "sources": [
+    "backtest/hf_optimal_lock.py",
+    "backtest/hf_optimal_lock2.py",
+    "backtest/out/hf_optimal_lock.json",
+    "backtest/out/hf_optimal_lock2.json"
+  ]
+}

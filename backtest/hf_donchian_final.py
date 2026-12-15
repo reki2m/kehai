@@ -2,12 +2,13 @@
 """
 Final USDJPY Donchian-fade spec: stats table + parity fixture for the TS port.
 
-SPEC (lab shadow):
-  signal : close beyond the prior N=40 bars' high/low -> fade (BUY below low, SELL above high)
-  filter : ATR14(M1) >= 2.0 pips, cooldown 5 bars, skip UTC 00h and 12h, GMO principal hours (UTC 0-18)
-  exit   : SL 16 / TP 60 / hold 45 bars (time exit at close), one position at a time
+SPEC (lab shadow — locked via hf_optimal_lock2 holdout protocol):
+  signal : close beyond the prior N=70 bars' high/low -> fade (BUY below low, SELL above high)
+  filter : ATR14(M1) >= 3.0 pips, cooldown 40 bars, skip UTC 00/01/12, GMO principal hours (UTC 0-18)
+  exit   : SL 12 / TP 40 / hold 30 bars (time exit at close), one position at a time
            break-even lock: after +10p favourable (bar high/low), stop -> entry +1p (from the NEXT bar)
   cost   : GMO USDJPY 0.2p spread
+  holdout 2025-01..2026-11: ≈ +96p/mo, worst ≈ −37p, ≈5.0 trades/day
 
 Run: python3 backtest/hf_donchian_final.py
 """
@@ -23,7 +24,7 @@ sys.path.insert(0, str(Path(__file__).parent))
 import hf_engine as E  # noqa: E402
 
 PAIR = "USDJPY"
-SPEC = dict(N=40, atrMin=2.0, cool=5, excludeUtcHours=[0, 12], sl=16.0, tp=60.0, hold=45, beTrig=10.0, beLock=1.0)
+SPEC = dict(N=70, atrMin=3.0, cool=40, excludeUtcHours=[0, 1, 12], sl=12.0, tp=40.0, hold=30, beTrig=10.0, beLock=1.0)
 
 d = E.load_pair(PAIR)
 t, o, h, l, c = d["t"], d["o"], d["h"], d["l"], d["c"]

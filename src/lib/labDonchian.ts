@@ -13,8 +13,9 @@
  *      end of each bar), the stop moves to entry + beLock pips from the NEXT bar
  *  - one position at a time; cost = spread pips per trade
  *
- * Research (2022–2026, M1): ≈ +126p/mo at GMO 0.2p · +99p/mo at 0.3p/trade, worst month
- * ≈ −270p, max drawdown ≈ 550–760p. Negative-skew fade: many small wins, few big stops.
+ * Research lock (hf_optimal_lock2, train 2022–24 / holdout 2025–26, BE exits, GMO 0.2p):
+ *   N70 · ATR≥3.0 · cool40 · skip UTC 0/1/12 · SL12 / TP40 / hold30 · be 10/1
+ *   holdout ≈ +96p/mo · worst ≈ −37p · ≈5.0 trades/day (target ~70–100p · ~5.6/day).
  * Shadow/lab only; never wired to real entries.
  */
 
@@ -40,13 +41,13 @@ export interface DonchianSpec {
 }
 
 export const LAB_DONCHIAN_SPEC: DonchianSpec = {
-  n: 40,
-  atrMin: 2.0,
-  cool: 5,
-  excludeUtcHours: [0, 12],
-  sl: 16,
-  tp: 60,
-  hold: 45,
+  n: 70,
+  atrMin: 3.0,
+  cool: 40,
+  excludeUtcHours: [0, 1, 12],
+  sl: 12,
+  tp: 40,
+  hold: 30,
   beTrig: 10,
   beLock: 1,
   spreadPips: 0.2,

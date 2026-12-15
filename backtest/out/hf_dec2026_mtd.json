@@ -1,0 +1,32 @@
+{
+  "at": "2026-12-15T11:17:26Z",
+  "pair": "USDJPY",
+  "spec": "LAB locked N70 atr3 cool40 skip0/1/12 SL12 TP40 hold30 BE10/1",
+  "data_through_utc": "2026-12-15T09:59:00Z",
+  "dec_mtd": {
+    "net_pips": -106.5,
+    "trades": 32,
+    "win_pct": 43.8,
+    "ev": -3.328,
+    "active_jst_days": 10,
+    "tpd": 3.2,
+    "daily_jst": {
+      "2026-12-01": 3.7,
+      "2026-12-02": -25.7,
+      "2026-12-03": -30.7,
+      "2026-12-04": -31.1,
+      "2026-12-07": -10.1,
+      "2026-12-08": 7.5,
+      "2026-12-09": 7.5,
+      "2026-12-10": -17.8,
+      "2026-12-11": -10.6,
+      "2026-12-12": 0.8
+    }
+  },
+  "nov_full": {
+    "net_pips": 79.6,
+    "trades": 58,
+    "win_pct": 55.2
+  },
+  "source": "Dukascopy bi5 resume via fetch_usdjpy_resume.py"
+}
