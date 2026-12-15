@@ -17,6 +17,11 @@ import {
 } from '../lib/learnExport'
 import type { EntryBoardModel } from '../lib/entryBoard'
 import { EntryBoard } from './EntryBoard'
+import {
+  LAB_DONCHIAN_SPEC,
+  labStandby,
+  type DonchianRun,
+} from '../lib/labDonchian'
 
 function jstShort(ms: number): string {
   const p = toJstParts(Math.floor(ms / 1000))
@@ -28,8 +33,11 @@ interface Props {
   atrPips: number
   journal?: JournalEntry[]
   week?: { thisWeek: WeekRollup; prevWeek: WeekRollup }
-  /** 現在のエントリーサイン（待機→準備→エントリー→参加中）. */
+  /** Manual entry board (fill recording). Optional when lab card is shown. */
   board?: EntryBoardModel | null
+  /** Live lab Donchian run — primary status for this panel. */
+  labLive?: DonchianRun | null
+  labLagSec?: number | null
   autoRecord?: boolean
   onToggleAuto?: () => void
   onSelectPair?: (id: PairId) => void
@@ -39,18 +47,18 @@ interface Props {
   onReset?: () => void
   onClearJournal?: () => void
   onAddNote?: (text: string) => void
-  /** 本体連携: brain+journal+stats を1ファイルで書き出す. */
   onExportAll?: () => void
-  /** 本体連携: 書き出しJSONを読み込んで状態を復元する. */
   onImportAll?: (data: LearnExport) => void
 }
 
 const MODE_HINT: Record<TraderMode, string> = {
-  attack: '好調時のみ BE 早め · SLは緩めない',
-  normal: 'Peak Drive 基準で学習中',
+  attack: '好調時のみ BE 早め · SLはラボ固定のまま',
+  normal: 'ドル円ドンチャン基準 · 学習はリスク制御のみ',
   defend: '連敗・低ボラ時は日次キャップ厳格',
   pause: '負けが込んだら休場し、条件を立て直す',
 }
+
+const spec = LAB_DONCHIAN_SPEC
 
 function downloadBlob(content: string, name: string, type: string) {
   const blob = new Blob([content], { type })
@@ -67,13 +75,106 @@ function fmtWeek(w: WeekRollup): string {
   return `${sign}${w.netPips}p · ${w.trades}本 · 勝率${w.winRate}% · ズレ${w.avgSlip}p`
 }
 
-/** Self-learning trader status — honest: edge-seeking, not guaranteed wins. */
+function signed(n: number | null | undefined, digits = 1): string {
+  if (n == null || !Number.isFinite(n)) return '—'
+  return `${n > 0 ? '+' : ''}${n.toFixed(digits)}`
+}
+
+function px(n: number | null | undefined): string {
+  return n == null || !Number.isFinite(n) ? '—' : n.toFixed(3)
+}
+
+type LabPhase = 'HOLD' | 'GO' | 'STANDBY' | 'WAIT' | 'GATE'
+
+function labPhase(live: DonchianRun | null | undefined): {
+  phase: LabPhase
+  headline: string
+  detail: string
+  side: 'BUY' | 'SELL' | null
+  pips: number | null
+} {
+  if (!live) {
+    return {
+      phase: 'WAIT',
+      headline: 'ラボ待機',
+      detail: 'ドル円フィード取得中…',
+      side: null,
+      pips: null,
+    }
+  }
+  if (live.open) {
+    return {
+      phase: 'HOLD',
+      headline: `影ポジ ${live.open.side}`,
+      detail: `保有${live.open.barsHeld}本 · 残${live.open.barsLeft} · ${live.open.beArmed ? 'BE済' : 'BE未'}`,
+      side: live.open.side,
+      pips: live.open.floatingPips,
+    }
+  }
+  if (live.pending) {
+    return {
+      phase: 'GO',
+      headline: `サイン ${live.pending.side}`,
+      detail: `次足始値で影エントリー · 建値目安 ${px(live.pending.refPrice)}`,
+      side: live.pending.side,
+      pips: null,
+    }
+  }
+  const sb = labStandby(live, spec)
+  if (sb) {
+    return {
+      phase: 'STANDBY',
+      headline: `接近 ${sb.side}`,
+      detail: `チャネルまで残り ${sb.remainPips.toFixed(1)}p（≤${spec.standbyPips}pで待機）`,
+      side: sb.side,
+      pips: sb.remainPips,
+    }
+  }
+  const st = live.status
+  if (!st.atrOk || !st.hourOk || !st.sessionOk) {
+    const miss = [
+      !st.atrOk ? `ATR<${spec.atrMin}` : null,
+      !st.hourOk ? '除外UTC時' : null,
+      !st.sessionOk ? '時間外' : null,
+    ].filter(Boolean)
+    return {
+      phase: 'GATE',
+      headline: 'ゲート停止',
+      detail: miss.join(' · ') || '条件待ち',
+      side: null,
+      pips: null,
+    }
+  }
+  const nearer =
+    st.toBuyPips != null && st.toSellPips != null
+      ? st.toBuyPips <= st.toSellPips
+        ? { side: 'BUY' as const, p: st.toBuyPips }
+        : { side: 'SELL' as const, p: st.toSellPips }
+      : st.toBuyPips != null
+        ? { side: 'BUY' as const, p: st.toBuyPips }
+        : st.toSellPips != null
+          ? { side: 'SELL' as const, p: st.toSellPips }
+          : null
+  return {
+    phase: 'WAIT',
+    headline: 'チャネル監視',
+    detail: nearer
+      ? `${nearer.side}まで ${nearer.p.toFixed(1)}p · ATR ${signed(st.atrPips, 2)}`
+      : `ATR ${signed(st.atrPips, 2)} · ゲートOK`,
+    side: nearer?.side ?? null,
+    pips: nearer?.p ?? null,
+  }
+}
+
+/** Self-learning desk — lab Donchian lock + fill journal (not Peak Drive). */
 export function LearnPanel({
   brain,
   atrPips,
   journal = [],
   week,
   board = null,
+  labLive = null,
+  labLagSec = null,
   autoRecord = true,
   onToggleAuto,
   onSelectPair,
@@ -88,6 +189,8 @@ export function LearnPanel({
 }: Props) {
   const p = brain.policy
   const recent = [...journal].reverse().slice(0, 16)
+  const lab = labPhase(labLive)
+  const showManualBoard = Boolean(board && board.phase === 'HOLD')
 
   return (
     <section className="learn-panel" aria-label="自立学習トレーダー">
@@ -95,7 +198,67 @@ export function LearnPanel({
         <h2>自立トレーダー</h2>
         <span className={`learn-mode mode-${p.mode}`}>{modeLabel(p.mode)}</span>
       </div>
-      {board && (
+
+      <div
+        className={`learn-lab-card ph-${lab.phase.toLowerCase()}${lab.side ? ` side-${lab.side.toLowerCase()}` : ''}`}
+        aria-label="ラボドンチャン状態"
+      >
+        <header className="learn-lab-head">
+          <strong>{lab.headline}</strong>
+          <span className="learn-lab-tag">ドル円 · 影</span>
+          {labLagSec != null && (
+            <em title="ライブ足の遅延">遅延{labLagSec}s</em>
+          )}
+        </header>
+        <p
+          className={`learn-lab-pips${lab.phase === 'HOLD' && (lab.pips ?? 0) !== 0 ? ((lab.pips ?? 0) > 0 ? ' up' : ' down') : ''}`}
+        >
+          {lab.phase === 'HOLD'
+            ? `${signed(lab.pips)}p`
+            : lab.phase === 'STANDBY' || lab.phase === 'WAIT'
+              ? lab.pips != null
+                ? `残り ${lab.pips.toFixed(1)}p`
+                : '—'
+              : lab.phase === 'GO'
+                ? lab.side ?? 'GO'
+                : '—'}
+        </p>
+        <p className="learn-lab-detail">{lab.detail}</p>
+        {labLive?.open && (
+          <dl className="learn-lab-levels">
+            <div>
+              <dt>建値</dt>
+              <dd>{px(labLive.open.entry)}</dd>
+            </div>
+            <div className="stop">
+              <dt>損切</dt>
+              <dd>{px(labLive.open.stop)}</dd>
+            </div>
+            <div className="take">
+              <dt>利確</dt>
+              <dd>{px(labLive.open.target)}</dd>
+            </div>
+          </dl>
+        )}
+        {labLive?.pending && (
+          <dl className="learn-lab-levels">
+            <div>
+              <dt>目安</dt>
+              <dd>{px(labLive.pending.refPrice)}</dd>
+            </div>
+            <div className="stop">
+              <dt>損切</dt>
+              <dd>{px(labLive.pending.stop)}</dd>
+            </div>
+            <div className="take">
+              <dt>利確</dt>
+              <dd>{px(labLive.pending.target)}</dd>
+            </div>
+          </dl>
+        )}
+      </div>
+
+      {showManualBoard && board && (
         <EntryBoard
           model={board}
           autoRecord={autoRecord}
@@ -108,7 +271,7 @@ export function LearnPanel({
       )}
 
       <p className="learn-lead">
-        Peak シグナルは固定 · 学習は休場・日次上限・BE のリスク制御のみ（常勝ではない）
+        ライブはドル円ドンチャン固定 · 学習は休場・日次上限・BE のみ（常勝ではない）
       </p>
       <p className="learn-lesson">{p.lesson}</p>
 
@@ -153,29 +316,22 @@ export function LearnPanel({
           <strong>{journal.length}</strong>
         </li>
       </ul>
-      <ul className="learn-policy">
+      <ul className="learn-policy" aria-label="ラボロック">
         <li>
-          ADX ≥{p.adxMin}/{p.adxPrime} · cool{p.entryCooldownBars} · hold
-          {p.maxHoldBars}
+          ドンチャン N{spec.n} · ATR≥{spec.atrMin} · cool{spec.cool} · 除外UTC{' '}
+          {spec.excludeUtcHours.join('/')}
         </li>
         <li>
-          SL{p.slPips}/TP{p.tpPips} · BE+{p.beTriggerPips}/+{p.beLockPips} ·
-          日次−{p.dailyLossCapPips}p
+          SL{spec.sl}/TP{spec.tp} · hold{spec.hold}分 · BE+{spec.beTrig}/+
+          {spec.beLock} · 日次−{spec.dayLossCap ?? '—'}p
         </li>
+        <li>接近待機 ≤{spec.standbyPips}p · スプレッド{spec.spreadPips}p · ドル円のみ</li>
         <li>
           自動停止帯:{' '}
           {p.autoDisabledSessions.length
             ? p.autoDisabledSessions.join(' · ')
             : 'なし（弱い帯は提案のみ）'}
         </li>
-        <li>
-          銘柄推奨下げ:{' '}
-          {(p.softAvoidPairs ?? []).length
-            ? (p.softAvoidPairs ?? []).join(' · ')
-            : 'なし（弱い銘柄は推奨ダウン）'}
-        </li>
-        <li>デスク本数目安: 5×1.6≈8（連動GOは1本・上限~10）</li>
-        <li>SL/TP: ATR連動（基準ATR2→12/24 · 8–16）</li>
       </ul>
       <p className="learn-hint">{MODE_HINT[p.mode]}</p>
       {recent.length > 0 && (
