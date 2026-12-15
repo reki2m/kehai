@@ -26,16 +26,36 @@ export interface XAccount {
 }
 
 /**
- * Headline wires the desk asked for, plus the two officials polled every 5s.
- * Slots keep a fast squawk from burying the Japanese wires.
+ * Desk X watchlist.
+ * - vip: Trump / Bessent (1s poll, pinned)
+ * - wire: market movers + JP media (fast squawk subset)
+ * - print: central banks + indicator specialists (release language only)
  */
 export const X_ACCOUNTS: XAccount[] = [
+  // VIP — Donald Trump kept first so market-moving posts stay on the rail.
+  {
+    handle: 'realDonaldTrump',
+    path: 'id:25073877',
+    label: 'トランプ',
+    kind: 'vip',
+    slots: 3,
+    printSlots: 0,
+  },
+  {
+    handle: 'SecScottBessent',
+    path: 'id:1889019333960998912',
+    label: 'ベッセント',
+    kind: 'vip',
+    slots: 2,
+    printSlots: 0,
+  },
+  // Japanese wires
   {
     handle: 'ReutersJapan',
     path: 'id:119603478',
     label: 'ロイター',
     kind: 'wire',
-    slots: 4,
+    slots: 3,
     printSlots: 1,
   },
   {
@@ -43,7 +63,7 @@ export const X_ACCOUNTS: XAccount[] = [
     path: 'id:145455082',
     label: 'ブルームバーグ',
     kind: 'wire',
-    slots: 4,
+    slots: 3,
     printSlots: 1,
   },
   {
@@ -51,9 +71,10 @@ export const X_ACCOUNTS: XAccount[] = [
     path: 'id:169480493',
     label: '日経',
     kind: 'wire',
-    slots: 3,
+    slots: 2,
     printSlots: 1,
   },
+  // Market-moving squawk / FX media
   {
     handle: 'FirstSquawk',
     path: 'id:3295423333',
@@ -87,19 +108,126 @@ export const X_ACCOUNTS: XAccount[] = [
     printSlots: 2,
   },
   {
-    handle: 'realDonaldTrump',
-    path: 'id:25073877',
-    label: 'トランプ',
-    kind: 'vip',
-    slots: 2,
+    handle: 'FXStreetNews',
+    path: 'FXStreetNews',
+    label: 'FXStreet',
+    kind: 'wire',
+    slots: 1,
+    printSlots: 2,
+  },
+  {
+    handle: 'investingLive_',
+    path: 'investingLive_',
+    label: 'InvestingLive',
+    kind: 'wire',
+    slots: 1,
+    printSlots: 2,
+  },
+  // Central banks — primary sources (release / policy language only)
+  {
+    handle: 'federalreserve',
+    path: 'federalreserve',
+    label: 'FRB',
+    kind: 'print',
+    slots: 0,
+    printSlots: 2,
+  },
+  {
+    handle: 'ecb',
+    path: 'ecb',
+    label: 'ECB',
+    kind: 'print',
+    slots: 0,
+    printSlots: 2,
+  },
+  {
+    handle: 'Bank_of_Japan_j',
+    path: 'Bank_of_Japan_j',
+    label: '日銀',
+    kind: 'print',
+    slots: 0,
+    printSlots: 2,
+  },
+  {
+    handle: 'Bank_of_Japan_e',
+    path: 'Bank_of_Japan_e',
+    label: 'BOJ',
+    kind: 'print',
+    slots: 0,
+    printSlots: 1,
+  },
+  // Analysts / reporters
+  {
+    handle: 'NickTimiraos',
+    path: 'NickTimiraos',
+    label: 'Timiraos',
+    kind: 'wire',
+    slots: 1,
+    printSlots: 1,
+  },
+  {
+    handle: 'kathylienfx',
+    path: 'kathylienfx',
+    label: 'KathyLien',
+    kind: 'wire',
+    slots: 1,
     printSlots: 0,
   },
   {
-    handle: 'SecScottBessent',
-    path: 'id:1889019333960998912',
-    label: 'ベッセント',
-    kind: 'vip',
-    slots: 2,
+    handle: 'marcmakingsense',
+    path: 'marcmakingsense',
+    label: 'Chandler',
+    kind: 'wire',
+    slots: 1,
+    printSlots: 0,
+  },
+  {
+    handle: 'PipCzar',
+    path: 'PipCzar',
+    label: 'PipCzar',
+    kind: 'wire',
+    slots: 1,
+    printSlots: 0,
+  },
+  {
+    handle: 'JamesChenFX',
+    path: 'JamesChenFX',
+    label: 'JamesChen',
+    kind: 'wire',
+    slots: 1,
+    printSlots: 0,
+  },
+  // Japanese FX commentators
+  {
+    handle: 'JFXkobayashi',
+    path: 'JFXkobayashi',
+    label: 'JFX小林',
+    kind: 'wire',
+    slots: 1,
+    printSlots: 0,
+  },
+  {
+    handle: 'KumiIshikawa_FX',
+    path: 'KumiIshikawa_FX',
+    label: '石川久美子',
+    kind: 'wire',
+    slots: 1,
+    printSlots: 0,
+  },
+  {
+    handle: 'yoshi_igu',
+    path: 'yoshi_igu',
+    label: '井口喜雄',
+    kind: 'wire',
+    slots: 1,
+    printSlots: 0,
+  },
+  {
+    handle: 'YENZOU',
+    path: 'YENZOU',
+    label: 'YEN蔵',
+    kind: 'wire',
+    slots: 1,
     printSlots: 0,
   },
 ]
@@ -107,12 +235,14 @@ export const X_ACCOUNTS: XAccount[] = [
 /** These posts are the latest news: they stay ahead of wires and prints. */
 export const OFFICIAL_X_LABELS = ['トランプ', 'ベッセント'] as const
 
-/** Squawk wires polled on their own 5 second timer, not behind the RSS fetch. */
+/** Squawk / FX media polled on their own 5s timer (not behind RSS). */
 export const SQUAWK_HANDLES = [
   'FirstSquawk',
   'DeItaone',
   'LiveSquawk',
   'financialjuice',
+  'FXStreetNews',
+  'investingLive_',
 ] as const
 
 /** Labels used on headlines and on the band. */
@@ -121,13 +251,18 @@ export const SQUAWK_X_LABELS = [
   'DeItaone',
   'LiveSquawk',
   'FJ',
+  'FXStreet',
+  'InvestingLive',
 ] as const
 
 /** Japanese wires. Latest posts stay on the rail even when squawk is busy. */
 export const WIRE_X_LABELS = ['ロイター', 'ブルームバーグ', '日経'] as const
 
-/** Desk list length. Officials, wires, squawk, and release prints all fit. */
-export const DESK_HEADLINE_LIMIT = 40
+/** Central-bank primary sources (pinned lightly when they print). */
+export const CB_X_LABELS = ['FRB', 'ECB', '日銀', 'BOJ'] as const
+
+/** Desk list length. Officials, wires, squawk, CB, and prints all fit. */
+export const DESK_HEADLINE_LIMIT = 48
 
 export function isSquawkPost(h: Headline): boolean {
   return SQUAWK_X_LABELS.some(
@@ -139,9 +274,9 @@ export function isOfficialPost(h: Headline): boolean {
   return OFFICIAL_X_LABELS.some((label) => h.source === `X · ${label}`)
 }
 
-/** Release language. Used for print-only accounts and for stat coloring. */
+/** Release / policy language. Print-only CB accounts and stat coloring. */
 export const INDICATOR_RE =
-  /\b(CPI|PPI|PCE|NFP|non-?farm|payrolls?|unemployment rate|jobless claims|initial claims|continuing claims|GDP|retail sales|ISM|PMI|durable goods|housing starts|building permits|ADP|consumer price|producer price|personal income|personal spending|trade balance|manufactured goods|JOLTS|average hourly|core inflation|natural gas)\b|雇用統計|失業率|求人|消費者物価|生産者物価|小売売上|住宅着工|耐久財|新規失業|天然ガス|ACTUAL\b|実績/i
+  /\b(CPI|PPI|PCE|NFP|non-?farm|payrolls?|unemployment rate|jobless claims|initial claims|continuing claims|GDP|retail sales|ISM|PMI|durable goods|housing starts|building permits|ADP|consumer price|producer price|personal income|personal spending|trade balance|manufactured goods|JOLTS|average hourly|core inflation|natural gas|FOMC|interest rate decision|policy rate|rate (?:hike|cut|hold|decision)|leaves? rates? unchanged|federal funds)\b|雇用統計|失業率|求人|消費者物価|生産者物価|小売売上|住宅着工|耐久財|新規失業|天然ガス|政策金利|金利決定|金利据え置き|利上げ|利下げ|FOMC|決定会合|声明|ACTUAL\b|実績/i
 
 export interface XStatus {
   id?: string
@@ -316,13 +451,14 @@ export async function fetchSquawkXHeadlines(): Promise<Headline[]> {
   return cachedHeadlines()
 }
 
+/** Strip desk labels so the same story from two wires collapses. */
+const DEDUPE_LABEL_RE =
+  /^(Reuters|FJ|ForexLive|Investing|FirstSquawk|DeItaone|LiveSquawk|FXStreet|InvestingLive|Timiraos|KathyLien|Chandler|PipCzar|JamesChen|FRB|ECB|日銀|BOJ|JFX小林|石川久美子|井口喜雄|YEN蔵|トランプ|ベッセント|ロイター|ブルームバーグ|日経)\s*·\s*/i
+
 function dedupeKey(h: Headline): string {
-  return h.id.startsWith('x-')
-    ? h.id
-    : h.title
-        .replace(/^(Reuters|FJ|ForexLive|Investing) · /i, '')
-        .trim()
-        .toLowerCase()
+  // Prefer stable X status ids; otherwise normalize title across labels.
+  if (h.id.startsWith('x-')) return h.id
+  return h.title.replace(DEDUPE_LABEL_RE, '').trim().toLowerCase()
 }
 
 /**
@@ -393,14 +529,17 @@ function latestOf(
     .sort(byTime)
 }
 
-/** Officials, Japanese wires, squawk, then release prints, then the rest. */
+/** Officials, JP wires, squawk, CB prints, then other releases, then the rest. */
 export function pinDeskHeadlines(items: Headline[], releaseLimit = 5): Headline[] {
   const byTime = (a: Headline, b: Headline) =>
     b.time - a.time || (b.importance ?? 0) - (a.importance ?? 0)
   const officials = items.filter((h) => isOfficialPost(h)).sort(byTime)
   const wires = latestOf(items, WIRE_X_LABELS, 2, byTime)
-  const squawk = latestOf(items, SQUAWK_X_LABELS, 2, byTime)
-  const frontIds = new Set([...officials, ...wires, ...squawk].map((h) => h.id))
+  const squawk = latestOf(items, SQUAWK_X_LABELS, 1, byTime)
+  const cb = latestOf(items, CB_X_LABELS, 1, byTime)
+  const frontIds = new Set(
+    [...officials, ...wires, ...squawk, ...cb].map((h) => h.id),
+  )
   const pinned = items
     .filter((h) => !frontIds.has(h.id) && isReleaseHeadline(h))
     .sort(byTime)
@@ -409,5 +548,5 @@ export function pinDeskHeadlines(items: Headline[], releaseLimit = 5): Headline[
   const rest = items
     .filter((h) => !frontIds.has(h.id) && !pinnedIds.has(h.id))
     .sort(byTime)
-  return [...officials, ...wires, ...squawk, ...pinned, ...rest]
+  return [...officials, ...wires, ...squawk, ...cb, ...pinned, ...rest]
 }

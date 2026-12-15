@@ -233,7 +233,7 @@ export function SpeechMarquee({ events, headlines, nowMs }: Props) {
   const line = items.map((i) => i.text).join('　　·　　')
   const topImp = Math.max(...items.map((i) => i.importance))
   const officialLead = items.find((i) =>
-    /^(新着 )?(トランプ|ベッセント|ファーストスクワーク|デルタワン|ライブスクワーク|フィナンシャルジュース|フォレックスライブ|インベスティング)｜/.test(
+    /^(新着 )?(トランプ|ベッセント|ファーストスクワーク|デルタワン|ライブスクワーク|フィナンシャルジュース|FXストリート|インベスティングライブ|フォレックスライブ|インベスティング|FRB|ECB|日銀)｜/.test(
       i.text,
     ),
   )
