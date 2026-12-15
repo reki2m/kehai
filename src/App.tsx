@@ -63,13 +63,7 @@ import {
   type LabCloudBundle,
   type LabSyncMeta,
 } from './lib/labCloudSync'
-import {
-  loadSigLedger,
-  rollupWindows,
-  saveSigLedger,
-  stepSigLedger,
-  type SigLedgerState,
-} from './lib/shadowLedger'
+import { rollupWindows } from './lib/shadowLedger'
 import { DeskOpsPanel } from './components/DeskOpsPanel'
 import { DeskRatesPanel } from './components/DeskRatesPanel'
 import { SessionStatsPanel } from './components/SessionStatsPanel'
@@ -191,7 +185,6 @@ import { mergePeakPolicyForPair } from './lib/deskPairProfiles'
 import {
   DESK_CORE_IDS,
   isDeskCorePair,
-  rankDeskPicks,
   type DeskPickRow,
 } from './lib/deskCore'
 import {
@@ -293,8 +286,8 @@ export default function App() {
   })
   /** Optional auto chart switch — default off; operator picks from 5銘柄板. */
   const [pairAutoVol, setPairAutoVol] = useState(false)
-  const [deskPicks, setDeskPicks] = useState<DeskPickRow[]>([])
-  const [deskPicksLoading, setDeskPicksLoading] = useState(false)
+  /** Peak desk GO rows retired — keep empty for entry-board compat. */
+  const deskPicks: DeskPickRow[] = []
   const [volBestId, setVolBestId] = useState<PairId | null>(null)
   const [deskStrengthCcy, setDeskStrengthCcy] = useState<
     DeskCurrencyStrength[]
@@ -367,9 +360,6 @@ export default function App() {
   /** Dismissed desk signal keys (pair:action) until the action changes. */
   const [dismissedSignals, setDismissedSignals] = useState<Set<string>>(
     () => new Set(),
-  )
-  const [sigLedger, setSigLedger] = useState<SigLedgerState>(() =>
-    loadSigLedger(),
   )
   const labShadow = useLabShadow()
   const [labManual, setLabManual] = useState<LabManualEntry[]>(() =>
@@ -1416,26 +1406,9 @@ export default function App() {
         if (!cancelled) setDeskStrengthLoading(false)
       }
     }
-    async function scanPeakQuiet() {
-      setDeskPicksLoading(true)
-      try {
-        const res = await rankDeskPicks({
-          disabledSessions: effectiveDisabled,
-          policy: brain.policy,
-        })
-        if (cancelled) return
-        setDeskPicks(res.rows)
-      } catch {
-        /* ignore */
-      } finally {
-        if (!cancelled) setDeskPicksLoading(false)
-      }
-    }
     void scanStrength()
-    void scanPeakQuiet()
     const id = window.setInterval(() => {
       void scanStrength()
-      void scanPeakQuiet()
     }, 20_000)
     return () => {
       cancelled = true
@@ -1702,32 +1675,6 @@ export default function App() {
       entrySession,
     ],
   )
-
-  // 全サイン追跡: 押さなくても GO は仮想トレードとして最後まで追う（成績はエントリー不問）。
-  useEffect(() => {
-    const rows = deskPicks
-      .filter((r) => !r.error && r.barTime != null)
-      .map((r) => ({
-        pairId: r.pairId,
-        action: r.action,
-        barTime: r.barTime ?? null,
-        entryPrice: r.entryPrice,
-        mid: r.mid,
-        stopPrice: r.stopPrice,
-        takeProfitPrice: r.takeProfitPrice,
-        slPips: r.slPips,
-        tpPips: r.tpPips,
-        maxHold:
-          getDeskPairProfile(r.pairId)?.maxHoldBars ?? SIMPLE.maxHoldBars,
-        bars: r.barWindow ?? [],
-      }))
-    if (rows.length === 0) return
-    setSigLedger((prev) => {
-      const next = stepSigLedger(prev, rows)
-      saveSigLedger(next)
-      return next
-    })
-  }, [deskPicks])
 
   function discordTestFailure(
     results: { kind: string; ok: boolean; status?: number; error?: string }[],
@@ -3369,11 +3316,11 @@ export default function App() {
                 refreshKey={fillLogTick}
                 heroNetPips={dayNet}
                 heroTrades={todayTradeCount(stats)}
-                system={rollupWindows(sigLedger.closed, freshClock)}
+                system={rollupWindows(labShadow.trades, freshClock)}
+                systemLabel="ラボ影"
               />
               <div className="desk-aux-scroll">
                 <SystemReportPanel
-                  desk={sigLedger.closed}
                   lab={labShadow.trades}
                   actualToday={dayNet}
                   actualTrades={todayTradeCount(stats)}
