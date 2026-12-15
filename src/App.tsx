@@ -229,8 +229,8 @@ import {
   downloadLearnExport,
 } from './lib/learnExport'
 import { buildEntryBoard, signalKey } from './lib/entryBoard'
-import { translateHeadlineLive } from './lib/jaMachine'
 import { bandImportance, learnFromHeadlines } from './lib/newsLearn'
+import { buildNewsSpeechBrief } from './lib/newsSpeechBrief'
 import type { ShockCauseReport } from './lib/shockCause'
 import { ShockDetector } from './lib/shockDetect'
 import {
@@ -2822,9 +2822,13 @@ export default function App() {
 
     for (const h of toSpeak) {
       const importance = bandImportance(h.title)
-      void translateHeadlineLive(h.title).then((ja) => {
+      void buildNewsSpeechBrief({
+        title: h.title,
+        summary: h.summary,
+      }).then((brief) => {
         if (speechHaltedRef.current) return
-        announceHeadline(ja, { importance })
+        // Gate on original title (FX/株/AI); speak only the AI brief.
+        announceHeadline(h.title, { importance, brief, summary: h.summary })
       })
     }
 

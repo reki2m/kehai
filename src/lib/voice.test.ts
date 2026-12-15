@@ -69,4 +69,10 @@ describe('voice helpers', () => {
     expect(isMajorNewsImportance(4)).toBe(true)
     expect(isMajorNewsImportance(5)).toBe(true)
   })
+
+  it('does not keep 以下略 in cleaned headlines for speech', () => {
+    const long =
+      'ドル円が急伸し、米金利上昇とリスクオンの流れが重なったとの見方が広がっているが詳細は省略されがち'
+    expect(cleanHeadlineForSpeech(long)).not.toMatch(/以下略/)
+  })
 })
