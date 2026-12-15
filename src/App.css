@@ -6030,6 +6030,21 @@
   color: #5eead4;
 }
 
+.lab-note.down {
+  color: #fca5a5;
+}
+
+.lab-cloud {
+  margin: 0.55rem 0 0.35rem;
+  padding: 0.45rem 0.5rem;
+  border: 1px solid rgba(148, 163, 184, 0.35);
+  background: rgba(15, 23, 42, 0.35);
+}
+
+.lab-cloud-row {
+  flex-wrap: wrap;
+}
+
 .lab-ack {
   display: flex;
   gap: 0.35rem;

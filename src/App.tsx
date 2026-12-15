@@ -43,6 +43,25 @@ import {
   type LabLearnOverlay,
 } from './lib/labLearn'
 import {
+  applyCoreDelta,
+  evolveLabCore,
+} from './lib/labCoreEvolve'
+import {
+  loadLabCore,
+  saveLabCore,
+  type LabCoreState,
+} from './lib/labCoreStore'
+import { setLabActiveSpec } from './lib/labActiveSpec'
+import {
+  buildLabCloudBundle,
+  loadSyncKey,
+  loadSyncMeta,
+  saveSyncMeta,
+  syncLabCloudRoundTrip,
+  type LabCloudBundle,
+  type LabSyncMeta,
+} from './lib/labCloudSync'
+import {
   loadSigLedger,
   rollupWindows,
   saveSigLedger,
@@ -348,8 +367,15 @@ export default function App() {
   const [labLearnState, setLabLearnState] = useState<LabLearnOverlay>(() =>
     loadLabLearn(),
   )
+  const [labCore, setLabCore] = useState<LabCoreState>(() => loadLabCore())
+  const [labSyncBusy, setLabSyncBusy] = useState(false)
+  const [labSyncStatus, setLabSyncStatus] = useState<string | null>(null)
+  const [labSyncMeta, setLabSyncMeta] = useState<LabSyncMeta>(() =>
+    loadSyncMeta(),
+  )
   const labAlertedRef = useRef<number | null>(null)
   const labStandbyKeyRef = useRef<string | null>(null)
+  const labSyncBootRef = useRef(false)
 
   // Semi-auto journal: close opens on shadow exit; record when 入った matched.
   useEffect(() => {
@@ -372,7 +398,93 @@ export default function App() {
       saveLabLearn(next)
       return next
     })
+    setLabCore((prev) => {
+      const evolved = evolveLabCore({
+        journal: labJournal,
+        shadow: labShadow.trades,
+        prev: prev.delta,
+        nowMs: Date.now(),
+      })
+      const next: LabCoreState = {
+        delta: evolved.delta,
+        updatedAt: Date.now(),
+        reasons: evolved.reasons,
+      }
+      saveLabCore(next)
+      return next
+    })
   }, [labJournal, labShadow.trades])
+
+  useEffect(() => {
+    setLabActiveSpec({
+      ...applyCoreDelta(LAB_DONCHIAN_SPEC, labCore.delta),
+      standbyPips: labLearnState.standbyPips,
+      dayLossCap: labLearnState.dayLossCap,
+    })
+  }, [labCore, labLearnState])
+
+  const applyLabBundle = (bundle: LabCloudBundle) => {
+    saveLabJournal(bundle.journal)
+    setLabJournal(bundle.journal)
+    saveLabLearn(bundle.learn)
+    setLabLearnState(bundle.learn)
+    saveLabCore(bundle.core)
+    setLabCore(bundle.core)
+    setLabActiveSpec(applyCoreDelta(LAB_DONCHIAN_SPEC, bundle.core.delta))
+  }
+
+  const exportLabBundle = (): LabCloudBundle =>
+    buildLabCloudBundle({
+      journal: labJournal,
+      learn: labLearnState,
+      core: labCore,
+    })
+
+  const runLabCloudSync = async (reason: string) => {
+    const key = loadSyncKey()
+    if (!key) {
+      setLabSyncStatus('同期キー未設定（新規キーか他端末のキーを保存）')
+      return
+    }
+    setLabSyncBusy(true)
+    setLabSyncStatus(`${reason}…`)
+    const local = exportLabBundle()
+    const r = await syncLabCloudRoundTrip({ syncKey: key, local })
+    if (!r.ok) {
+      const meta = {
+        ...loadSyncMeta(),
+        lastError: r.reason,
+      }
+      saveSyncMeta(meta)
+      setLabSyncMeta(meta)
+      setLabSyncStatus(r.reason)
+      setLabSyncBusy(false)
+      return
+    }
+    applyLabBundle(r.merged)
+    const now = Date.now()
+    const meta: LabSyncMeta = {
+      ...loadSyncMeta(),
+      lastPullAt: now,
+      lastPushAt: now,
+      lastError: null,
+    }
+    saveSyncMeta(meta)
+    setLabSyncMeta(meta)
+    setLabSyncStatus(
+      `同期完了 · 履歴${r.merged.journal.length}本 · ${new Date(now).toLocaleString('ja-JP', { timeZone: 'Asia/Tokyo' })} JST`,
+    )
+    setLabSyncBusy(false)
+  }
+
+  // Boot: pull+merge once when a sync key exists.
+  useEffect(() => {
+    if (labSyncBootRef.current) return
+    labSyncBootRef.current = true
+    if (!loadSyncKey()) return
+    void runLabCloudSync('起動同期')
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [])
   const [autoRecord, setAutoRecord] = useState<boolean>(() => {
     try {
       return localStorage.getItem('kehai-auto-record') !== '0'
@@ -3409,7 +3521,7 @@ export default function App() {
             {deskMode === 'lab' && (
               <>
                 <p className="lab-banner">
-                  完成形 · ドル円ドンチャン · 全履歴＋自主学習（時間切れ後の建玉も記録）
+                  完成形 · ドル円ドンチャン · 全履歴＋学習＋クラウド同期
                 </p>
                 <LabShadowPanel
                   trades={labShadow.trades}
@@ -3422,6 +3534,10 @@ export default function App() {
                   manual={labManual}
                   journal={labJournal}
                   learn={labLearnState}
+                  core={labCore}
+                  syncBusy={labSyncBusy}
+                  syncStatus={labSyncStatus}
+                  syncMeta={labSyncMeta}
                   onTestAlert={() => void testLabAlert()}
                   onAck={(entry) => {
                     setLabManual((prev) => {
@@ -3453,6 +3569,21 @@ export default function App() {
                       saveLabJournal(next)
                       return next
                     })
+                  }}
+                  onSyncNow={() => void runLabCloudSync('手動同期')}
+                  onImportBundle={(b) => {
+                    applyLabBundle(b)
+                    setLabSyncStatus(
+                      `ファイル読込 · 履歴${b.journal.length}本`,
+                    )
+                  }}
+                  onExportBundle={exportLabBundle}
+                  onSyncKeyChange={() => {
+                    setLabSyncStatus(
+                      loadSyncKey()
+                        ? '同期キーを保存しました · 「今すぐ同期」で送受信'
+                        : '同期キーを削除しました',
+                    )
                   }}
                 />
                 <FusionPanel fusion={fusion} />

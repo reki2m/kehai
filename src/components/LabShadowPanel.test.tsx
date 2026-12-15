@@ -4,6 +4,8 @@ import { LabShadowPanel } from './LabShadowPanel'
 import type { DonchianRun } from '../lib/labDonchian'
 import type { LabManualEntry } from '../lib/labManual'
 import { defaultLabLearn } from '../lib/labLearn'
+import { defaultLabCore } from '../lib/labCoreStore'
+import { loadSyncMeta } from '../lib/labCloudSync'
 
 const T = Date.UTC(2026, 11, 3, 3, 0, 0) / 1000 // signal bar open (UTC 03:00)
 
@@ -36,10 +38,26 @@ const base: {
   manual: LabManualEntry[]
   journal: never[]
   learn: ReturnType<typeof defaultLabLearn>
+  core: ReturnType<typeof defaultLabCore>
+  syncBusy: boolean
+  syncStatus: null
+  syncMeta: ReturnType<typeof loadSyncMeta>
   onAck: () => void
   onJournalEntry: () => void
   onJournalClose: () => void
   onAcceptShadow: () => void
+  onSyncNow: () => void
+  onImportBundle: () => void
+  onExportBundle: () => {
+    app: 'kehai'
+    kind: 'lab-cloud-v1'
+    version: 1
+    updatedAt: number
+    journal: never[]
+    learn: ReturnType<typeof defaultLabLearn>
+    core: ReturnType<typeof defaultLabCore>
+  }
+  onSyncKeyChange: () => void
 } = {
   trades: [],
   snapshotAgeSec: 120,
@@ -49,10 +67,26 @@ const base: {
   manual: [],
   journal: [],
   learn: defaultLabLearn(),
+  core: defaultLabCore(),
+  syncBusy: false,
+  syncStatus: null,
+  syncMeta: loadSyncMeta(),
   onAck: () => {},
   onJournalEntry: () => {},
   onJournalClose: () => {},
   onAcceptShadow: () => {},
+  onSyncNow: () => {},
+  onImportBundle: () => {},
+  onExportBundle: () => ({
+    app: 'kehai',
+    kind: 'lab-cloud-v1',
+    version: 1,
+    updatedAt: 0,
+    journal: [],
+    learn: defaultLabLearn(),
+    core: defaultLabCore(),
+  }),
+  onSyncKeyChange: () => {},
 }
 
 function html(live: DonchianRun | null, nowSec: number, extra: Partial<typeof base> = {}) {

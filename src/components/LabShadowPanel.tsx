@@ -16,6 +16,9 @@ import {
 } from '../lib/labJournal'
 import { listShadowJournalProposals } from '../lib/labJournalSync'
 import type { LabLearnOverlay } from '../lib/labLearn'
+import type { LabCoreState } from '../lib/labCoreStore'
+import type { LabCloudBundle, LabSyncMeta } from '../lib/labCloudSync'
+import { LabCloudSyncBar } from './LabCloudSyncBar'
 import {
   dailySeries,
   jstKeyFromSec,
@@ -37,6 +40,10 @@ interface Props {
   manual: LabManualEntry[]
   journal: LabJournalTrade[]
   learn: LabLearnOverlay
+  core: LabCoreState
+  syncBusy: boolean
+  syncStatus: string | null
+  syncMeta: LabSyncMeta
   onAck: (e: LabManualEntry) => void
   onJournalEntry: (t: LabJournalTrade) => void
   onJournalClose: (
@@ -49,6 +56,10 @@ interface Props {
   ) => void
   /** One-tap accept a shadow exit into the operator journal. */
   onAcceptShadow: (t: LedgerTrade) => void
+  onSyncNow: () => void
+  onImportBundle: (b: LabCloudBundle) => void
+  onExportBundle: () => LabCloudBundle
+  onSyncKeyChange: (key: string | null) => void
   /** Send a sample voice + Discord alert to verify the setup. */
   onTestAlert?: () => void
 }
@@ -152,10 +163,18 @@ export function LabShadowPanel({
   manual,
   journal,
   learn,
+  core,
+  syncBusy,
+  syncStatus,
+  syncMeta,
   onAck,
   onJournalEntry,
   onJournalClose,
   onAcceptShadow,
+  onSyncNow,
+  onImportBundle,
+  onExportBundle,
+  onSyncKeyChange,
   onTestAlert,
 }: Props) {
   const [fill, setFill] = useState('')
@@ -168,6 +187,7 @@ export function LabShadowPanel({
   const proposals = listShadowJournalProposals(journal, trades, 6)
   const liveSpec = {
     ...spec,
+    ...core.delta,
     standbyPips: learn.standbyPips,
     dayLossCap: learn.dayLossCap,
   }
@@ -501,6 +521,16 @@ export function LabShadowPanel({
         </ul>
       )}
 
+      <LabCloudSyncBar
+        busy={syncBusy}
+        status={syncStatus}
+        meta={syncMeta}
+        onSyncNow={onSyncNow}
+        onImportBundle={onImportBundle}
+        onExportBundle={onExportBundle}
+        onKeyChange={onSyncKeyChange}
+      />
+
       <div className="lab-journal">
         <p className="lab-note">
           全履歴 {jStats.n}本 · 未決済 {jStats.openN} · 遅延 {jStats.lateN} ·
@@ -643,10 +673,11 @@ export function LabShadowPanel({
       })()}
 
       <p className="lab-note">
-        前提: GMO {spec.spreadPips}p/回 · N{spec.n}/ATR≥{spec.atrMin}/cool{spec.cool} ·
-        損切{spec.sl}/利確{spec.tp} · +{spec.beTrig}pで建値+{spec.beLock}p · 保有{spec.hold}分 ·
+        前提: GMO {spec.spreadPips}p/回 · 進化コア N{liveSpec.n}/ATR≥{liveSpec.atrMin}/cool
+        {liveSpec.cool} · 損切{liveSpec.sl}/利確{liveSpec.tp} · 保有{liveSpec.hold}分 ·
         学習中の日次上限 {liveSpec.dayLossCap ?? '—'}p · 待機帯 {liveSpec.standbyPips}p ·
-        holdout 2025-01〜 ≈ +90p/月（最悪≈−106 · 2026-12途中）
+        コア理由: {core.reasons.join(' · ') || 'ロック'} ·
+        holdout 2025-01〜 ≈ +90p/月（最悪≈−106）
         {snapshotAgeSec != null
           ? ` · 集計データ ${Math.round(snapshotAgeSec / 60)}分遅れ`
           : ''}
