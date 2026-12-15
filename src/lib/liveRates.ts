@@ -356,20 +356,23 @@ export async function fetchLiveQuote(pairId: PairId): Promise<LiveQuote | null> 
   /** Prefer Yahoo cash tip when present; free biquote fills NASDAQ/DXY/BTC gaps. */
   const preferYahooCash =
     pairId === 'NASDAQ' || pairId === 'SOX' || pairId === 'DXY'
+  // VIX/US10Y have candle snapshots only — skip missing tick_*.json (console 404).
   const tasks: Promise<LiveQuote | null>[] =
-    pairId === 'SOX'
-      ? [
-          fetchYahooQuote(pairId).catch(() => null),
-          fetchSnapshotTick(pairId).catch(() => null),
-          fetchTwelvePrice(pairId).catch(() => null),
-        ]
-      : [
-          fetchBiquoteQuote(pairId).catch(() => null),
-          fetchTwelvePrice(pairId).catch(() => null),
-          fetchTwelveQuote(pairId).catch(() => null),
-          fetchYahooQuote(pairId).catch(() => null),
-          fetchSnapshotTick(pairId).catch(() => null),
-        ]
+    pairId === 'VIX' || pairId === 'US10Y'
+      ? [fetchYahooQuote(pairId).catch(() => null)]
+      : pairId === 'SOX'
+        ? [
+            fetchYahooQuote(pairId).catch(() => null),
+            fetchSnapshotTick(pairId).catch(() => null),
+            fetchTwelvePrice(pairId).catch(() => null),
+          ]
+        : [
+            fetchBiquoteQuote(pairId).catch(() => null),
+            fetchTwelvePrice(pairId).catch(() => null),
+            fetchTwelveQuote(pairId).catch(() => null),
+            fetchYahooQuote(pairId).catch(() => null),
+            fetchSnapshotTick(pairId).catch(() => null),
+          ]
   const results = (await Promise.all(tasks)).filter((q): q is LiveQuote => !!q)
   if (!results.length) return null
   results.sort((a, b) => {
