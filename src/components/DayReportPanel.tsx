@@ -19,10 +19,12 @@ interface Props {
   /** `hero` = pinned score · `detail` = scroll body · `full` = both. */
   variant?: 'full' | 'hero' | 'detail'
   /**
-   * Entry-independent score (every GO tracked). When set it becomes the hero;
+   * Lab shadow score (USDJPY Donchian). When set it becomes the hero;
    * the manually-entered result is shown as a secondary line.
    */
   system?: PerfWindows
+  /** Hero lead label — default ラボ影. */
+  systemLabel?: string
   /** Nested content inside 本日の成績 (e.g. Session Score). */
   children?: ReactNode
 }
@@ -60,6 +62,7 @@ export function DayReportPanel({
   heroTrades,
   variant = 'full',
   system,
+  systemLabel = 'ラボ影',
   children,
 }: Props) {
   const { today, d, spreadCost } = useTodayRollup(refreshKey, spreadCostPips)
@@ -91,7 +94,7 @@ export function DayReportPanel({
           {system ? (
             <>
               <p className="day-report-lead">
-                日本時間 {system.dayKey} · 全サイン追跡 {system.today.n}本
+                日本時間 {system.dayKey} · {systemLabel} {system.today.n}本
                 {system.today.n ? ` · 勝率${system.today.winRate}%` : ''}
                 {' · '}実エントリー {net >= 0 ? '+' : ''}
                 {net.toFixed(1)}p（{tradesLabel}）

@@ -153,10 +153,14 @@ import { mergePeakPolicyForPair } from './lib/deskPairProfiles'
 import {
   DESK_CORE_IDS,
   isDeskCorePair,
-  rankDeskPicks,
   type DeskPickRow,
 } from './lib/deskCore'
-import { DeskPicksPanel } from './components/DeskPicksPanel'
+import {
+  rankDeskStrength,
+  type DeskCurrencyStrength,
+  type DeskPairStrength,
+} from './lib/deskStrength'
+import { DeskStrengthPanel } from './components/DeskStrengthPanel'
 import {
   buildEntryPickModel,
   type EntryPickOption,
@@ -248,11 +252,18 @@ export default function App() {
   const [pairId, setPairId] = useState<PairId>(() => {
     return 'USDJPY'
   })
-  /** Optional auto chart switch — default off; operator picks from 5銘柄板. */
+  /** Optional auto chart switch — default off; operator picks from strength board. */
   const [pairAutoVol, setPairAutoVol] = useState(false)
-  const [deskPicks, setDeskPicks] = useState<DeskPickRow[]>([])
-  const [deskPicksLoading, setDeskPicksLoading] = useState(false)
+  /** Peak desk GO rows retired — keep empty for entry-board compat. */
+  const deskPicks: DeskPickRow[] = []
   const [volBestId, setVolBestId] = useState<PairId | null>(null)
+  const [deskStrengthCcy, setDeskStrengthCcy] = useState<
+    DeskCurrencyStrength[]
+  >([])
+  const [deskStrengthPairs, setDeskStrengthPairs] = useState<
+    DeskPairStrength[]
+  >([])
+  const [deskStrengthLoading, setDeskStrengthLoading] = useState(false)
   const [contextSeries, setContextSeries] = useState<
     Partial<Record<PairId, Candle[]>>
   >({})
@@ -318,7 +329,7 @@ export default function App() {
   const [dismissedSignals, setDismissedSignals] = useState<Set<string>>(
     () => new Set(),
   )
-  const [sigLedger, setSigLedger] = useState<SigLedgerState>(() =>
+  const [, setSigLedger] = useState<SigLedgerState>(() =>
     loadSigLedger(),
   )
   const labShadow = useLabShadow()
@@ -1208,27 +1219,27 @@ export default function App() {
   openRef.current = stats.open
   pairAutoVolRef.current = pairAutoVol
 
-  // Desk core four: always Peak-filter scan; chart switch is manual (auto optional).
+  // Desk strength board (replaces Peak 1–5 UI).
   useEffect(() => {
     let cancelled = false
-    async function scanDesk() {
-      setDeskPicksLoading(true)
+    async function scanStrength() {
+      setDeskStrengthLoading(true)
       try {
-        const res = await rankDeskPicks({
-          disabledSessions: effectiveDisabled,
-          policy: brain.policy,
-        })
+        const res = await rankDeskStrength()
         if (cancelled) return
-        setDeskPicks(res.rows)
-        setVolBestId(res.bestId)
+        setDeskStrengthCcy(res.currencies)
+        setDeskStrengthPairs(res.pairs)
+        const best =
+          res.pairs.find((r) => !r.error && r.atrPips > 0) ?? null
+        setVolBestId(best?.pairId ?? null)
         if (!pairAutoVolRef.current) return
         if (openRef.current) return
         const cur = pairIdRef.current
-        if (!isDeskCorePair(cur) && res.bestId) {
-          setPairId(res.bestId)
+        if (!isDeskCorePair(cur) && best) {
+          setPairId(best.pairId)
           return
         }
-        const atrRanks: VolRankRow[] = res.rows.map((r) => ({
+        const atrRanks: VolRankRow[] = res.pairs.map((r) => ({
           pairId: r.pairId,
           label: r.label,
           atrPips: r.atrPips,
@@ -1241,18 +1252,18 @@ export default function App() {
       } catch {
         /* keep current pair */
       } finally {
-        if (!cancelled) setDeskPicksLoading(false)
+        if (!cancelled) setDeskStrengthLoading(false)
       }
     }
-    void scanDesk()
-    // Faster than candles: READY on other pairs should surface while watching one chart.
-    const id = window.setInterval(() => void scanDesk(), 20_000)
+    void scanStrength()
+    const id = window.setInterval(() => {
+      void scanStrength()
+    }, 20_000)
     return () => {
       cancelled = true
       window.clearInterval(id)
     }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [pairAutoVol, brain.policy.version, effectiveDisabled.join(',')])
+  }, [])
 
   // Context watch: oil/Nikkei/Dow/VIX/DXY/10Y/gold — only while related.
   useEffect(() => {
@@ -3113,17 +3124,33 @@ export default function App() {
             <DeskRatesPanel activeId={pairId} onSelect={setPairId} />
           </div>
           <div className="desk-strip-picks">
-            <DeskPicksPanel
-              rows={deskPicks}
-              bestId={volBestId}
+            <DeskStrengthPanel
+              currencies={deskStrengthCcy}
+              pairs={deskStrengthPairs}
               activeId={pairId}
               onSelect={setPairId}
-              loading={deskPicksLoading}
+              loading={deskStrengthLoading}
             />
           </div>
           <div className="desk-strip-peak">
             <SimpleBoard
-              signal={signal}
+              signal={
+                pairId === 'USDJPY'
+                  ? signal
+                  : {
+                      ...signal,
+                      action: 'WAIT',
+                      label: '監視',
+                      reason: 'ライブエントリーはドル円ドンチャンのみ',
+                      readySide: null,
+                      entryPrice: null,
+                      stopPrice: null,
+                      takeProfitPrice: null,
+                      grade: '—',
+                      slPips: 0,
+                      tpPips: 0,
+                    }
+              }
               pair={pair}
               inPosition={inPosition}
               openPips={openPips}
@@ -3160,11 +3187,11 @@ export default function App() {
                 refreshKey={fillLogTick}
                 heroNetPips={dayNet}
                 heroTrades={todayTradeCount(stats)}
-                system={rollupWindows(sigLedger.closed, freshClock)}
+                system={rollupWindows(labShadow.trades, freshClock)}
+                systemLabel="ラボ影"
               />
               <div className="desk-aux-scroll">
                 <SystemReportPanel
-                  desk={sigLedger.closed}
                   lab={labShadow.trades}
                   actualToday={dayNet}
                   actualTrades={todayTradeCount(stats)}
