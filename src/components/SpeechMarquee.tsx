@@ -192,10 +192,14 @@ export function SpeechMarquee({ events, headlines, nowMs }: Props) {
       if (needsMachine(h.title) && !cachedJa(h.title)) continue
       const line = ja.show(h.title)
       if (needsMachine(line)) continue
-      const who =
-        VIP_KEYS.find((v) => h.title.includes(v.ja) || new RegExp(`\\b${v.en}\\b`, 'i').test(h.title))
-          ?.ja ?? '要人'
-      push(h.id, `要人 ${who}｜${line}`, scoreHeadlineImportance(h.title))
+      const who = VIP_KEYS.find(
+        (v) =>
+          h.title.includes(v.ja) ||
+          new RegExp(`\\b${v.en}\\b`, 'i').test(h.title),
+      )?.ja
+      // Avoid 「要人 要人｜…」 when the VIP name is unknown.
+      const tag = who ? `要人 ${who}` : '要人'
+      push(h.id, `${tag}｜${line}`, scoreHeadlineImportance(h.title))
     }
 
     for (const h of headlines
