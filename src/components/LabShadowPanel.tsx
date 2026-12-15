@@ -22,6 +22,7 @@ import { buildLabWeeklyReport } from '../lib/labWeeklyReport'
 import { LabCloudSyncBar } from './LabCloudSyncBar'
 import { LabWeeklyReportPanel } from './LabWeeklyReportPanel'
 import { LabBrokerBox } from './LabBrokerBox'
+import { LabRitualPanel } from './LabRitualPanel'
 import {
   dailySeries,
   jstKeyFromSec,
@@ -234,7 +235,7 @@ export function LabShadowPanel({
       <header className="lab-shadow-head">
         <span className="eb-lamp" aria-hidden />
         <h3>ドンチャン逆張り · ドル円</h3>
-        <em>ライブ · 全履歴＋学習</em>
+        <em>ライブ · 標準フロー付き</em>
         {onTestAlert && (
           <button
             type="button"
@@ -246,6 +247,18 @@ export function LabShadowPanel({
           </button>
         )}
       </header>
+
+      <LabRitualPanel
+        trades={trades}
+        journal={journal}
+        manual={manual}
+        learn={learn}
+        core={core}
+        syncMeta={syncMeta}
+        liveLagSec={liveLagSec}
+        nowMs={nowMs}
+        onSyncNow={onSyncNow}
+      />
 
       {liveLagSec != null && liveLagSec > 15 && (
         <p className="lab-warn" role="alert">

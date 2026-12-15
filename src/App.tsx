@@ -3522,7 +3522,7 @@ export default function App() {
             {deskMode === 'lab' && (
               <>
                 <p className="lab-banner">
-                  完成形 · holdout合格のみラボ掲載 · ドル円ドンチャンがライブ
+                  標準フロー · 平日は毎朝チェック · 土日は週末レビュー · ドル円ドンチャン
                 </p>
                 <LabFleetPanel />
                 <LabShadowPanel
