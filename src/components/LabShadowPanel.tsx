@@ -358,9 +358,10 @@ export function LabShadowPanel({
       })()}
 
       <p className="lab-note">
-        前提: GMO {spec.spreadPips}p/回 · SL{spec.sl}/TP{spec.tp} · +{spec.beTrig}pで建値+{spec.beLock}pへ ·
-        保有{spec.hold}分 · 日次−{spec.dayLossCap}pで停止 · 研究値 ≈ +126p/月（コスト+0.1pで+99p/月）·
-        最悪月 ≈ −270p · 最大DD ≈ 550〜760p（1万通貨あたり 最悪月 −2.7万円・最大DD −7.6万円）
+        前提: GMO {spec.spreadPips}p/回 · N{spec.n}/ATR≥{spec.atrMin}/cool{spec.cool} ·
+        SL{spec.sl}/TP{spec.tp} · +{spec.beTrig}pで建値+{spec.beLock}pへ · 保有{spec.hold}分 ·
+        日次−{spec.dayLossCap}pで停止 · ロック研究（holdout 2025–26）≈ +96p/月 · 最悪月 ≈ −37p ·
+        ≈5.0本/日 · 全期間DD ≈ 580p（1万通貨あたり 最悪月 −0.4万円・最大DD −5.8万円）
         {snapshotAgeSec != null
           ? ` · 集計データ ${Math.round(snapshotAgeSec / 60)}分遅れ`
           : ''}

@@ -43,14 +43,14 @@ describe('labOrderCard', () => {
   it('SELL: stop above, BE trigger below, lock just below entry, exit by hold', () => {
     const c = labOrderCard('SELL', 150, 6000)
     expect(c.sideJa).toBe('売り')
-    expect(c.stop).toBeCloseTo(150.16, 6)
+    expect(c.stop).toBeCloseTo(150 + LAB_DONCHIAN_SPEC.sl * 0.01, 6)
     expect(c.beTrigger).toBeCloseTo(149.9, 6)
     expect(c.beLockPrice).toBeCloseTo(149.99, 6)
     expect(c.exitBy).toBe(6000 + LAB_DONCHIAN_SPEC.hold * 60)
   })
   it('BUY mirrors', () => {
     const c = labOrderCard('BUY', 150, 6000)
-    expect(c.stop).toBeCloseTo(149.84, 6)
+    expect(c.stop).toBeCloseTo(150 - LAB_DONCHIAN_SPEC.sl * 0.01, 6)
     expect(c.beTrigger).toBeCloseTo(150.1, 6)
     expect(c.beLockPrice).toBeCloseTo(150.01, 6)
   })
