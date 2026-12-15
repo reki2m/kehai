@@ -1251,6 +1251,18 @@
   gap: 0.1rem;
 }
 
+.desk-strength-sub {
+  margin: 0.35rem 0 0.1rem !important;
+}
+
+.desk-ccy-list {
+  margin-bottom: 0.05rem;
+}
+
+.desk-ccy-row {
+  cursor: default;
+}
+
 .desk-picks-head {
   display: flex;
   flex-direction: column;

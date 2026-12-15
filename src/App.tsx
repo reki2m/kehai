@@ -194,7 +194,12 @@ import {
   rankDeskPicks,
   type DeskPickRow,
 } from './lib/deskCore'
-import { DeskPicksPanel } from './components/DeskPicksPanel'
+import {
+  rankDeskStrength,
+  type DeskCurrencyStrength,
+  type DeskPairStrength,
+} from './lib/deskStrength'
+import { DeskStrengthPanel } from './components/DeskStrengthPanel'
 import {
   buildEntryPickModel,
   type EntryPickOption,
@@ -291,6 +296,13 @@ export default function App() {
   const [deskPicks, setDeskPicks] = useState<DeskPickRow[]>([])
   const [deskPicksLoading, setDeskPicksLoading] = useState(false)
   const [volBestId, setVolBestId] = useState<PairId | null>(null)
+  const [deskStrengthCcy, setDeskStrengthCcy] = useState<
+    DeskCurrencyStrength[]
+  >([])
+  const [deskStrengthPairs, setDeskStrengthPairs] = useState<
+    DeskPairStrength[]
+  >([])
+  const [deskStrengthLoading, setDeskStrengthLoading] = useState(false)
   const [contextSeries, setContextSeries] = useState<
     Partial<Record<PairId, Candle[]>>
   >({})
@@ -1368,27 +1380,27 @@ export default function App() {
   openRef.current = stats.open
   pairAutoVolRef.current = pairAutoVol
 
-  // Desk core four: always Peak-filter scan; chart switch is manual (auto optional).
+  // Desk strength board (replaces Peak 1–5 UI). Peak scan kept quiet for ledger only.
   useEffect(() => {
     let cancelled = false
-    async function scanDesk() {
-      setDeskPicksLoading(true)
+    async function scanStrength() {
+      setDeskStrengthLoading(true)
       try {
-        const res = await rankDeskPicks({
-          disabledSessions: effectiveDisabled,
-          policy: brain.policy,
-        })
+        const res = await rankDeskStrength()
         if (cancelled) return
-        setDeskPicks(res.rows)
-        setVolBestId(res.bestId)
+        setDeskStrengthCcy(res.currencies)
+        setDeskStrengthPairs(res.pairs)
+        const best =
+          res.pairs.find((r) => !r.error && r.atrPips > 0) ?? null
+        setVolBestId(best?.pairId ?? null)
         if (!pairAutoVolRef.current) return
         if (openRef.current) return
         const cur = pairIdRef.current
-        if (!isDeskCorePair(cur) && res.bestId) {
-          setPairId(res.bestId)
+        if (!isDeskCorePair(cur) && best) {
+          setPairId(best.pairId)
           return
         }
-        const atrRanks: VolRankRow[] = res.rows.map((r) => ({
+        const atrRanks: VolRankRow[] = res.pairs.map((r) => ({
           pairId: r.pairId,
           label: r.label,
           atrPips: r.atrPips,
@@ -1401,12 +1413,30 @@ export default function App() {
       } catch {
         /* keep current pair */
       } finally {
+        if (!cancelled) setDeskStrengthLoading(false)
+      }
+    }
+    async function scanPeakQuiet() {
+      setDeskPicksLoading(true)
+      try {
+        const res = await rankDeskPicks({
+          disabledSessions: effectiveDisabled,
+          policy: brain.policy,
+        })
+        if (cancelled) return
+        setDeskPicks(res.rows)
+      } catch {
+        /* ignore */
+      } finally {
         if (!cancelled) setDeskPicksLoading(false)
       }
     }
-    void scanDesk()
-    // Faster than candles: READY on other pairs should surface while watching one chart.
-    const id = window.setInterval(() => void scanDesk(), 20_000)
+    void scanStrength()
+    void scanPeakQuiet()
+    const id = window.setInterval(() => {
+      void scanStrength()
+      void scanPeakQuiet()
+    }, 20_000)
     return () => {
       cancelled = true
       window.clearInterval(id)
@@ -2933,14 +2963,14 @@ export default function App() {
               <optgroup label="FX（5銘柄デスク）">
                 {DESK_CORE_IDS.map((id) => {
                   const p = getPair(id)
-                  const rank = deskPicks.find((r) => r.pairId === id)
+                  const strength = deskStrengthPairs.find((r) => r.pairId === id)
                   const atrTag =
-                    rank && rank.atrPips > 0
-                      ? ` · ATR ${rank.atrPips.toFixed(1)}`
+                    strength && strength.atrPips > 0
+                      ? ` · ATR ${strength.atrPips.toFixed(1)}`
                       : ''
                   const scoreTag =
-                    rank && !rank.error
-                      ? ` · 取${rank.pickScore.toFixed(0)}`
+                    strength && !strength.error
+                      ? ` · 勢${strength.score.toFixed(1)}`
                       : ''
                   return (
                     <option key={p.id} value={p.id}>
@@ -3277,18 +3307,32 @@ export default function App() {
           <div className="desk-strip-fill" aria-label="主要5銘柄レート">
             <DeskRatesPanel activeId={pairId} onSelect={setPairId} />
           </div>
-          <div className="desk-strip-picks">
-            <DeskPicksPanel
-              rows={deskPicks}
-              bestId={volBestId}
+            <div className="desk-strip-picks">
+            <DeskStrengthPanel
+              currencies={deskStrengthCcy}
+              pairs={deskStrengthPairs}
               activeId={pairId}
               onSelect={setPairId}
-              loading={deskPicksLoading}
+              loading={deskStrengthLoading}
             />
           </div>
           <div className="desk-strip-peak">
             <SimpleBoard
-              signal={signal}
+              signal={
+                pairId === 'USDJPY' || PEAK_LIVE_ALERTS
+                  ? signal
+                  : {
+                      ...signal,
+                      action: 'WAIT',
+                      label: '監視',
+                      reason: 'ライブエントリーはドル円ドンチャンのみ',
+                      readySide: null,
+                      entryPrice: null,
+                      stopPrice: null,
+                      takeProfitPrice: null,
+                      grade: '—',
+                    }
+              }
               pair={pair}
               inPosition={inPosition}
               openPips={openPips}

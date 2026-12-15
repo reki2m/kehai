@@ -111,10 +111,10 @@ export function RulesPanel({ compact = false }: Props) {
           </span>
         </li>
         <li>
-          <strong>旧Peak研究板</strong>
+          <strong>5銘柄デスク</strong>
           <span>
-            5銘柄Peakスキャンは残置だが音声/Discordは出さない（
-            {SIMPLE.slPips}/{SIMPLE.tpPips}基準）
+            通貨強弱・銘柄モメンタムは監視 · ライブエントリーはドル円ドンチャンのみ ·
+            旧Peak 1–5板は撤去
           </span>
         </li>
         {sessions.map((s) => (
