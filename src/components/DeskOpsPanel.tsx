@@ -39,7 +39,7 @@ export function DeskOpsPanel({
     <section className="desk-ops" aria-label="運用チェック">
       <h2>運用チェック</h2>
       <p className="desk-ops-lead">
-        Peak はサイン · あなたは執行 · 抜け漏れ防止
+        ライブはドル円ドンチャン · Peak通知はオフ · 抜け漏れ防止
       </p>
       {entryBlock && (
         <p className="desk-ops-block" role="status">
