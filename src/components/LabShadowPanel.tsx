@@ -18,7 +18,9 @@ import { listShadowJournalProposals } from '../lib/labJournalSync'
 import type { LabLearnOverlay } from '../lib/labLearn'
 import type { LabCoreState } from '../lib/labCoreStore'
 import type { LabCloudBundle, LabSyncMeta } from '../lib/labCloudSync'
+import { buildLabWeeklyReport } from '../lib/labWeeklyReport'
 import { LabCloudSyncBar } from './LabCloudSyncBar'
+import { LabWeeklyReportPanel } from './LabWeeklyReportPanel'
 import {
   dailySeries,
   jstKeyFromSec,
@@ -185,6 +187,12 @@ export function LabShadowPanel({
   const jStats = labJournalStats(journal)
   const openJournal = journal.filter((t) => t.status === 'open')
   const proposals = listShadowJournalProposals(journal, trades, 6)
+  const weekReport = buildLabWeeklyReport({
+    shadow: trades,
+    journal,
+    manual,
+    nowMs,
+  })
   const liveSpec = {
     ...spec,
     ...core.delta,
@@ -530,6 +538,8 @@ export function LabShadowPanel({
         onExportBundle={onExportBundle}
         onKeyChange={onSyncKeyChange}
       />
+
+      <LabWeeklyReportPanel report={weekReport} />
 
       <div className="lab-journal">
         <p className="lab-note">

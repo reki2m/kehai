@@ -6045,6 +6045,46 @@
   flex-wrap: wrap;
 }
 
+.lab-week {
+  margin: 0.45rem 0 0.35rem;
+  padding: 0.45rem 0.5rem;
+  border: 1px solid rgba(94, 234, 212, 0.28);
+  background: rgba(15, 23, 42, 0.28);
+}
+
+.lab-week-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0.25rem 0.75rem;
+  margin: 0.35rem 0;
+  font-size: 0.78rem;
+}
+
+.lab-week-grid dt {
+  color: var(--muted);
+  font-size: 0.68rem;
+}
+
+.lab-week-grid dd {
+  margin: 0;
+  font-variant-numeric: tabular-nums;
+  font-weight: 650;
+}
+
+.lab-week-grid dd.up {
+  color: #5eead4;
+}
+
+.lab-week-grid dd.down {
+  color: #fca5a5;
+}
+
+@media (max-width: 520px) {
+  .lab-week-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
 .lab-ack {
   display: flex;
   gap: 0.35rem;
