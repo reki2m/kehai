@@ -1,8 +1,8 @@
 /**
- * KEHAI Trader Brain — self-learning Peak Drive policy.
+ * KEHAI Trader Brain — risk governor for lab Donchian ops.
  *
- * Learns from closed trades + live regime (ATR / streak).
- * Goal: maximize survival and edge (not a guarantee of "always win").
+ * Entry lock stays LAB_DONCHIAN_SPEC. Learning only adjusts cool / pause / mode
+ * from closed fills (not a guarantee of "always win").
  */
 
 import type { FxSession } from './apex'
@@ -12,9 +12,10 @@ import {
   DESK_PACE_SOFT_CAP,
   DESK_PACE_TARGET,
 } from './deskCore'
+import { LAB_DONCHIAN_SPEC } from './labDonchian'
 import type { PairId } from './pairs'
 import { getPair } from './pairs'
-import { adaptRiskFromAtr, SIMPLE } from './simpleSignal'
+import { SIMPLE } from './simpleSignal'
 import type { ClosedTrade, SessionStatsState } from './sessionStats'
 import {
   summarizeByPair,
@@ -68,17 +69,18 @@ export interface BrainState {
 }
 
 function basePolicy(): PeakPolicy {
+  const lab = LAB_DONCHIAN_SPEC
   return {
     adxMin: SIMPLE.adxMin,
     adxPrime: SIMPLE.adxPrime,
-    minAtrPips: SIMPLE.minAtrPips,
-    entryCooldownBars: SIMPLE.entryCooldownBars,
-    maxHoldBars: SIMPLE.maxHoldBars,
-    beTriggerPips: SIMPLE.beTriggerPips,
-    beLockPips: SIMPLE.beLockPips,
-    dailyLossCapPips: SIMPLE.dailyLossCapPips,
-    slPips: SIMPLE.slPips,
-    tpPips: SIMPLE.tpPips,
+    minAtrPips: lab.atrMin,
+    entryCooldownBars: lab.cool,
+    maxHoldBars: lab.hold,
+    beTriggerPips: lab.beTrig,
+    beLockPips: lab.beLock,
+    dailyLossCapPips: lab.dayLossCap ?? SIMPLE.dailyLossCapPips,
+    slPips: lab.sl,
+    tpPips: lab.tp,
     requireRsi: SIMPLE.requireRsi,
     requireWt: SIMPLE.requireWt,
     requireDi: SIMPLE.requireDi,
@@ -173,41 +175,41 @@ export function learn(ctx: LearnContext, prev: BrainState = loadBrain()): BrainS
   const day3 = lastNDaysNet(closed, 3, asOf)
   const day1 = lastNDaysNet(closed, 1, asOf)
 
+  const lab = LAB_DONCHIAN_SPEC
   const next = basePolicy()
   next.tradesLearned = closed.length
   next.rollingNet = rollingNet
   next.rollingWr = rollingWr
   next.updatedAt = asOf
-  next.entryCooldownBars = SIMPLE.entryCooldownBars
+  // Lock stays Donchian; learning never rewrites SL/TP.
+  next.slPips = lab.sl
+  next.tpPips = lab.tp
+  next.beTriggerPips = lab.beTrig
+  next.beLockPips = lab.beLock
+  next.maxHoldBars = lab.hold
+  next.minAtrPips = lab.atrMin
+  next.entryCooldownBars = lab.cool
+  next.dailyLossCapPips = lab.dayLossCap ?? SIMPLE.dailyLossCapPips
 
   const lessons: string[] = []
   let mode: TraderMode = 'normal'
 
-  // Peak entry filters stay locked. SL/TP track ATR polarity around Peak 12/24.
-  const adapted = adaptRiskFromAtr(ctx.atrPips, { refSl: SIMPLE.slPips })
-  next.slPips = adapted.sl
-  next.tpPips = adapted.tp
-  next.dailyLossCapPips = adapted.sl
-  next.beTriggerPips = adapted.sl
-  next.beLockPips = 2
   if (ctx.atrPips > 0) {
-    lessons.push(
-      `ボラATR${ctx.atrPips.toFixed(2)}→SL${adapted.sl}/TP${adapted.tp}`,
-    )
+    lessons.push(`ATR ${ctx.atrPips.toFixed(2)}p（ロック SL${lab.sl}/TP${lab.tp}）`)
   }
 
-  if (ctx.atrPips > 0 && ctx.atrPips < 1.2) {
-    lessons.push(`低ボラ警戒`)
+  if (ctx.atrPips > 0 && ctx.atrPips < lab.atrMin) {
+    lessons.push(`ATR<${lab.atrMin} · ゲート待ち`)
     mode = 'defend'
-  } else if (ctx.atrPips >= 2.8) {
-    lessons.push(`高ボラ·BE=SL`)
+  } else if (ctx.atrPips >= 4.0) {
+    lessons.push('高ボラ注意 · ロック維持')
   }
 
   const streakLoss = last3.length >= 3 && last3.every((t) => t.pnlPips <= 0)
   if (streakLoss) {
     next.dailyLossCapPips = Math.min(
       next.dailyLossCapPips,
-      SIMPLE.dailyLossCapPips,
+      Math.round((lab.dayLossCap ?? 96) * 0.75),
     )
     lessons.push('3連敗→守勢')
     mode = 'defend'
@@ -216,18 +218,19 @@ export function learn(ctx: LearnContext, prev: BrainState = loadBrain()): BrainS
   if (last5.length >= 5 && rollingNet <= -24) {
     next.dailyLossCapPips = Math.min(
       next.dailyLossCapPips,
-      SIMPLE.dailyLossCapPips,
+      Math.round((lab.dayLossCap ?? 96) * 0.75),
     )
     lessons.push(`直近ネット${rollingNet}p→守勢`)
     mode = 'defend'
   }
 
   if (last8.length >= 8 && rollingWr < 35) {
-    lessons.push(`勝率${rollingWr}%→守勢（Peakシグナル維持）`)
+    lessons.push(`勝率${rollingWr}%→守勢（ドンチャン固定）`)
     mode = 'defend'
   }
 
-  if (day1 <= -SIMPLE.dailyLossCapPips) {
+  const dayCap = lab.dayLossCap ?? SIMPLE.dailyLossCapPips
+  if (day1 <= -dayCap) {
     next.paused = true
     next.pauseReason = `本日すでに${day1}p · 日次上限`
     lessons.push(next.pauseReason)
@@ -239,7 +242,7 @@ export function learn(ctx: LearnContext, prev: BrainState = loadBrain()): BrainS
     mode = 'pause'
   }
 
-  // Session weakness: suggest only (WF auto-prune cut Peak edge hard).
+  // Session weakness: suggest only.
   next.autoDisabledSessions = []
   const rows = summarizeBySession(ctx.stats)
   for (const r of rows) {
@@ -251,7 +254,7 @@ export function learn(ctx: LearnContext, prev: BrainState = loadBrain()): BrainS
     }
   }
 
-  // Pair weakness → soft-avoid (downrank desk picks; operator still chooses).
+  // Pair weakness → soft-avoid (USDJPY live only; others are watch).
   next.softAvoidPairs = []
   const pairRows = summarizeByPair(ctx.stats, undefined, (id) => {
     try {
@@ -278,9 +281,10 @@ export function learn(ctx: LearnContext, prev: BrainState = loadBrain()): BrainS
     rollingWr >= 55 &&
     day3 >= 0
   ) {
-    next.beTriggerPips = 10
-    next.beLockPips = 2
-    next.entryCooldownBars = 12
+    // Attack may tighten BE earlier, but never rewrite SL/TP lock.
+    next.beTriggerPips = Math.min(lab.beTrig, 8)
+    next.beLockPips = lab.beLock
+    next.entryCooldownBars = Math.max(12, Math.floor(lab.cool * 0.7))
     lessons.push(`好調ネット+${rollingNet}p→攻勢(BE早め)`)
     mode = 'attack'
   }
@@ -292,18 +296,16 @@ export function learn(ctx: LearnContext, prev: BrainState = loadBrain()): BrainS
     mode === 'attack'
   ) {
     mode = 'normal'
-    next.beTriggerPips = SIMPLE.beTriggerPips
-    next.beLockPips = SIMPLE.beLockPips
-    next.entryCooldownBars = SIMPLE.entryCooldownBars
+    next.beTriggerPips = lab.beTrig
+    next.beLockPips = lab.beLock
+    next.entryCooldownBars = lab.cool
     lessons.push(`ヒスト日次${ctx.histDailyPips.toFixed(1)}p→攻勢キャンセル`)
   }
 
-  // Desk pace: 5×1.6≈8 toward ~10; linked GOs mean do not stack blindly.
+  // Desk pace (USDJPY-only live): soft tip when fills pile up.
   const todayCount = todayTradeCount(ctx.stats)
   if (todayCount >= DESK_PACE_SOFT_CAP) {
-    lessons.push(
-      `本日${todayCount}本≥~${DESK_PACE_SOFT_CAP}·連動GOは重ねず選別`,
-    )
+    lessons.push(`本日${todayCount}本≥~${DESK_PACE_SOFT_CAP}·ドル円は厳選`)
     if (mode === 'attack') mode = 'normal'
   } else if (todayCount >= DESK_PACE_TARGET) {
     lessons.push(
@@ -312,12 +314,12 @@ export function learn(ctx: LearnContext, prev: BrainState = loadBrain()): BrainS
   }
 
   if (mode === 'defend' && !next.paused) {
-    next.entryCooldownBars = Math.max(SIMPLE.entryCooldownBars, 30)
-    lessons.push('守勢: cool30（本数制限なし）')
+    next.entryCooldownBars = Math.max(lab.cool, 30)
+    lessons.push('守勢: cool延長（SL/TPロック維持）')
   }
 
   if (lessons.length === 0) {
-    lessons.push('基準Peakを維持 · 本数制限なし')
+    lessons.push(`ドンチャンロック維持 · SL${lab.sl}/TP${lab.tp}`)
   }
 
   next.mode = mode

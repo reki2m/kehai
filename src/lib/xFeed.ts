@@ -218,12 +218,19 @@ function mergeAccount(handle: string, fresh: Headline[]): void {
   cache.set(handle, [...prints, ...rest])
 }
 
+/** Soft backoff after 404/5xx so the console is not flooded. */
+const pathCooldownUntil = new Map<string, number>()
+
 async function pullPath(
   account: XAccount,
   path: string,
   fresh = false,
   count?: number,
 ): Promise<'ok' | 'miss' | 'fail'> {
+  const coolKey = `${account.handle}:${path}`
+  const coolUntil = pathCooldownUntil.get(coolKey) ?? 0
+  if (Date.now() < coolUntil) return 'miss'
+
   const since = fresh ? undefined : sinceSec.get(account.handle)
   const url = new URL(`${FX_API}/${path}/statuses`)
   url.searchParams.set(
@@ -235,10 +242,17 @@ async function pullPath(
   try {
     res = await fetch(url, { signal: AbortSignal.timeout(fresh ? 2_500 : 8_000) })
   } catch {
+    pathCooldownUntil.set(coolKey, Date.now() + 30_000)
     return 'fail'
   }
   if (res.status === 204) return 'ok'
-  if (!res.ok) return 'miss'
+  if (!res.ok) {
+    // 404/5xx: back off 45–90s; keep last cached posts.
+    const wait = res.status >= 500 ? 90_000 : 45_000
+    pathCooldownUntil.set(coolKey, Date.now() + wait)
+    return 'miss'
+  }
+  pathCooldownUntil.delete(coolKey)
   let data: { results?: XStatus[] }
   try {
     data = (await res.json()) as { results?: XStatus[] }

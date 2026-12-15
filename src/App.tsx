@@ -84,12 +84,13 @@ import {
 import type { Candle } from './lib/marketData'
 import {
   eventsDueSoon,
-  fetchCalendarEvents,
+  fetchCalendarBundle,
   fetchHeadlines,
   isMarketVoiceHeadline,
   type CalendarEvent,
   type Headline,
 } from './lib/newsFeed'
+import { crossedNyClose } from './lib/nyDeskDay'
 import {
   fetchOfficialXHeadlines,
   fetchSquawkXHeadlines,
@@ -284,6 +285,8 @@ export default function App() {
   const [, setLiveError] = useState<string | null>(null)
   const [liveLoading, setLiveLoading] = useState(false)
   const [events, setEvents] = useState<CalendarEvent[]>([])
+  const [calFetchedAt, setCalFetchedAt] = useState<number | null>(null)
+  const [calSource, setCalSource] = useState<string | null>(null)
   const [headlines, setHeadlines] = useState<Headline[]>([])
   const [newsLoading, setNewsLoading] = useState(false)
   const [newsError, setNewsError] = useState<string | null>(null)
@@ -692,12 +695,16 @@ export default function App() {
     async function boostFetch() {
       try {
         const [cal, head, xposts] = await Promise.all([
-          fetchCalendarEvents().catch(() => null),
+          fetchCalendarBundle().catch(() => null),
           fetchHeadlines().catch(() => null),
           fetchXHeadlines().catch(() => null),
         ])
         if (cancelled) return
-        if (cal) setEvents(cal)
+        if (cal) {
+          setEvents(applyStatPrints(cal.events, headlinesRef.current))
+          setCalFetchedAt(cal.fetchedAt)
+          setCalSource(cal.source)
+        }
         if (head || xposts) {
           setHeadlines((prev) => {
             const rss = head ?? prev.filter((h) => !h.source?.startsWith('X'))
@@ -868,9 +875,11 @@ export default function App() {
         setNewsError(null)
       }
       try {
-        const cal = await fetchCalendarEvents()
+        const cal = await fetchCalendarBundle()
         if (cancelled) return
-        setEvents(applyStatPrints(cal, headlinesRef.current))
+        setEvents(applyStatPrints(cal.events, headlinesRef.current))
+        setCalFetchedAt(cal.fetchedAt)
+        setCalSource(cal.source)
       } catch (e) {
         if (cancelled) return
         setNewsError(e instanceof Error ? e.message : 'ニュース取得失敗')
@@ -946,8 +955,14 @@ export default function App() {
     const officialId = window.setInterval(() => void loadOfficial(), 1_000)
     // Squawk wires, on their own timer so a slow RSS fetch cannot hold them.
     const squawkId = window.setInterval(() => void loadSquawk(), 5_000)
-    // Calendar actuals / speeches: poll ~45s (CI live-data is ~1m).
-    const calId = window.setInterval(() => void loadCalendar(false), 45_000)
+    // Calendar actuals: poll ~45s; force refresh when NY equity close rolls the day.
+    let lastCalClock = Date.now()
+    const calId = window.setInterval(() => {
+      const now = Date.now()
+      const rolled = crossedNyClose(lastCalClock, now)
+      lastCalClock = now
+      void loadCalendar(rolled)
+    }, 45_000)
     return () => {
       cancelled = true
       window.clearInterval(headId)
@@ -3365,6 +3380,8 @@ export default function App() {
               events={events}
               nowMs={freshClock}
               loading={newsLoading}
+              fetchedAt={calFetchedAt}
+              source={calSource}
               anomaly={deskAnomaly}
               onDismissAnomaly={dismissAnomaly}
             />

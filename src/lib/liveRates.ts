@@ -251,7 +251,9 @@ async function fetchTwelvePrice(pairId: PairId): Promise<LiveQuote | null> {
 /** CI が Swissquote/Yahoo で書いたティック（CORS不要・raw.githubusercontent） */
 async function fetchSnapshotTick(pairId: PairId): Promise<LiveQuote | null> {
   const res = await fetch(liveTickUrl(pairId))
-  if (!res.ok) throw new Error(`tick snap ${res.status}`)
+  // Missing ticks (e.g. VIX/US10Y) are common — return null without throwing
+  // so the browser console stays quiet and Yahoo/live snapshots remain the path.
+  if (!res.ok) return null
   const data = (await res.json()) as {
     mid?: number
     bid?: number
