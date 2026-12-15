@@ -5633,6 +5633,79 @@
   color: var(--eb-accent);
 }
 
+.lab-timer {
+  margin: 0.4rem 0 0.15rem;
+  padding: 0.35rem 0.45rem;
+  border: 1px solid var(--line);
+  background: color-mix(in srgb, var(--panel) 88%, #0f766e 12%);
+}
+
+.lab-timer.urgent {
+  border-color: color-mix(in srgb, #f59e0b 55%, var(--line));
+  background: color-mix(in srgb, var(--panel) 85%, #f59e0b 15%);
+}
+
+.lab-timer.done {
+  border-color: color-mix(in srgb, #f07167 50%, var(--line));
+  background: color-mix(in srgb, var(--panel) 85%, #f07167 15%);
+}
+
+.lab-timer-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 0.5rem;
+  font-size: 0.72rem;
+  color: var(--muted);
+}
+
+.lab-timer-head strong {
+  font-family: var(--font-mono);
+  font-size: 1.15rem;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+  color: var(--text);
+}
+
+.lab-timer.urgent .lab-timer-head strong {
+  color: #fbbf24;
+}
+
+.lab-timer.done .lab-timer-head strong {
+  color: #f0a8a8;
+}
+
+.lab-timer-bar {
+  margin-top: 0.3rem;
+  height: 0.35rem;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--line) 70%, transparent);
+  overflow: hidden;
+}
+
+.lab-timer-bar > i {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+  background: linear-gradient(90deg, #14b8a6, #5eead4);
+  transition: width 0.4s linear;
+}
+
+.lab-timer.urgent .lab-timer-bar > i {
+  background: linear-gradient(90deg, #d97706, #fbbf24);
+}
+
+.lab-timer.done .lab-timer-bar > i {
+  width: 0 !important;
+  background: #f07167;
+}
+
+.lab-timer-until {
+  margin: 0.2rem 0 0;
+  font-size: 0.64rem;
+  color: var(--muted);
+}
+
 .lab-big.up {
   color: #5eead4;
 }

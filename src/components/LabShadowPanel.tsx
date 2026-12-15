@@ -77,6 +77,49 @@ function hhmm(sec: number): string {
   }).format(d)
 }
 
+function formatMmSs(sec: number): string {
+  const s = Math.max(0, Math.floor(sec))
+  const m = Math.floor(s / 60)
+  const r = s % 60
+  return `${m}:${r.toString().padStart(2, '0')}`
+}
+
+/** Countdown bar for entry window (1 min) or hold window (30 min). */
+function LabTimer({
+  label,
+  remainSec,
+  totalSec,
+  untilLabel,
+}: {
+  label: string
+  remainSec: number
+  totalSec: number
+  untilLabel?: string
+}) {
+  const pct =
+    totalSec > 0 ? Math.max(0, Math.min(100, (remainSec / totalSec) * 100)) : 0
+  const done = remainSec <= 0
+  const urgent = !done && remainSec <= 60
+  return (
+    <div
+      className={`lab-timer${urgent ? ' urgent' : ''}${done ? ' done' : ''}`}
+      role="timer"
+      aria-label={`${label} 残り${formatMmSs(remainSec)}`}
+    >
+      <div className="lab-timer-head">
+        <span>{label}</span>
+        <strong>{done ? '時間切れ' : formatMmSs(remainSec)}</strong>
+      </div>
+      <div className="lab-timer-bar" aria-hidden>
+        <i style={{ width: `${pct}%` }} />
+      </div>
+      {untilLabel && !done && (
+        <p className="lab-timer-until">まで {untilLabel}</p>
+      )}
+    </div>
+  )
+}
+
 /** ラボ: USDJPY ドンチャン逆張りの影の検証（実エントリー不問で常時追跡）. */
 export function LabShadowPanel({
   trades,
@@ -156,6 +199,17 @@ export function LabShadowPanel({
             <p className={`lab-big lab-urgent${late ? ' late' : ''}`}>
               {card.sideJa} 成行で今すぐ · {age}秒{late ? ' 1分超' : ''}
             </p>
+            <LabTimer
+              label="成行タイム（1分）"
+              remainSec={Math.max(0, 60 - age)}
+              totalSec={60}
+            />
+            <LabTimer
+              label={`保有タイマー（${spec.hold}分）`}
+              remainSec={Math.max(0, card.exitBy - Math.floor(nowMs / 1000))}
+              totalSec={spec.hold * 60}
+              untilLabel={`${hhmm(card.exitBy)} 手仕舞い`}
+            />
             <dl className="eb-levels">
               <div>
                 <dt>参考建値</dt>
@@ -229,42 +283,52 @@ export function LabShadowPanel({
           <p className={`lab-big ${open.floatingPips >= 0 ? 'up' : 'down'}`}>
             {open.side === 'BUY' ? '買い' : '売り'}保有中 {signed(open.floatingPips)}p
           </p>
-          <dl className="eb-levels">
-            <div>
-              <dt>建値</dt>
-              <dd>{px(open.entry)}</dd>
-            </div>
-            <div className="stop">
-              <dt>
-                {open.beArmed ? `損切（ロック後）` : `損切 −${spec.sl}p`}
-              </dt>
-              <dd>
-                {px(open.stop)}
-                <em>
-                  {open.beArmed
-                    ? `建値+${spec.beLock}p付近`
-                    : `建値の${stopDirJa(open.side)}に${spec.sl}p`}
-                </em>
-              </dd>
-            </div>
-            <div className="take">
-              <dt>利確 +{spec.tp}p</dt>
-              <dd>
-                {px(open.target)}
-                <em>建値の{tpDirJa(open.side)}に{spec.tp}p</em>
-              </dd>
-            </div>
-          </dl>
           {(() => {
             const card = labOrderCard(open.side, open.entry, open.entryTime)
+            const nowSec = Math.floor(nowMs / 1000)
+            const remain = Math.max(0, card.exitBy - nowSec)
             return (
-              <p className="lab-note">
-                損切 {px(open.stop)} · 利確 {px(open.target)}（+{spec.tp}p）·
-                保有 {open.barsHeld}分 · 手仕舞い {hhmm(card.exitBy)}（残り{open.barsLeft}分）
-                {open.beArmed
-                  ? ` · 建値ロック済: 損切は ${px(card.beLockPrice)}`
-                  : ` · ${px(card.beTrigger)}（+${spec.beTrig}p）で損切を ${px(card.beLockPrice)} へ`}
-              </p>
+              <>
+                <LabTimer
+                  label={`保有タイマー（${spec.hold}分）`}
+                  remainSec={remain}
+                  totalSec={spec.hold * 60}
+                  untilLabel={`${hhmm(card.exitBy)} 手仕舞い`}
+                />
+                <dl className="eb-levels">
+                  <div>
+                    <dt>建値</dt>
+                    <dd>{px(open.entry)}</dd>
+                  </div>
+                  <div className="stop">
+                    <dt>
+                      {open.beArmed ? `損切（ロック後）` : `損切 −${spec.sl}p`}
+                    </dt>
+                    <dd>
+                      {px(open.stop)}
+                      <em>
+                        {open.beArmed
+                          ? `建値+${spec.beLock}p付近`
+                          : `建値の${stopDirJa(open.side)}に${spec.sl}p`}
+                      </em>
+                    </dd>
+                  </div>
+                  <div className="take">
+                    <dt>利確 +{spec.tp}p</dt>
+                    <dd>
+                      {px(open.target)}
+                      <em>建値の{tpDirJa(open.side)}に{spec.tp}p</em>
+                    </dd>
+                  </div>
+                </dl>
+                <p className="lab-note">
+                  損切 {px(open.stop)} · 利確 {px(open.target)}（+{spec.tp}p）·
+                  経過 {open.barsHeld}分 / {spec.hold}分
+                  {open.beArmed
+                    ? ` · 建値ロック済: 損切は ${px(card.beLockPrice)}`
+                    : ` · ${px(card.beTrigger)}（+${spec.beTrig}p）で損切を ${px(card.beLockPrice)} へ`}
+                </p>
+              </>
             )
           })()}
         </div>

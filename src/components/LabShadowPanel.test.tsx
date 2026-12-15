@@ -66,6 +66,8 @@ describe('LabShadowPanel manual execution', () => {
     expect(h).toContain('160.100') // TP price (ref − 40p)
     expect(h).toContain('160.400') // BE trigger (10p)
     expect(h).toContain('160.490') // BE lock (entry-1p)
+    expect(h).toContain('成行タイム（1分）')
+    expect(h).toContain('保有タイマー（30分）')
     expect(h).toContain('入った')
     expect(h).toContain('12:31') // entry bar 12:01 JST + 30 min hold
   })
@@ -104,6 +106,8 @@ describe('LabShadowPanel manual execution', () => {
     })
     const h = html(open, T + 600)
     expect(h).toContain('買い保有中')
+    expect(h).toContain('保有タイマー（30分）')
+    expect(h).toContain('21:00') // exitBy − now = (T+1860) − (T+600) = 1260s
     expect(h).toContain('160.100') // BE trigger +10p
     expect(h).toContain('160.010') // lock
     expect(h).toContain('損切を')
