@@ -1,0 +1,948 @@
+{
+  "at": "2026-12-15T14:59:30Z",
+  "pair": "USDJPY",
+  "spec": {
+    "N": 70,
+    "atrMin": 3.0,
+    "cool": 40,
+    "excludeUtcHours": [
+      0,
+      1,
+      12
+    ],
+    "sl": 12.0,
+    "tp": 40.0,
+    "hold": 30,
+    "beTrig": 10.0,
+    "beLock": 1.0
+  },
+  "dataFromUtc": "2020-01-01T22:00:00+00:00",
+  "dataLastUtc": "2026-12-15T09:59:00+00:00",
+  "span": {
+    "from": "2020-01",
+    "to": "2026-12"
+  },
+  "summary": {
+    "from": "2020-01",
+    "to": "2026-12",
+    "months": 84,
+    "meanMonthNet": 49.3,
+    "posMonthPct": 61.9,
+    "worstMonth": -245.9,
+    "bestMonth": 360.4,
+    "totalTrades": 7279,
+    "totalNet": 4145.0,
+    "tpd": 4.13,
+    "ev": 0.569,
+    "winPct": 55.3
+  },
+  "trainLike2020_2024": {
+    "months": 60,
+    "meanMonthNet": 33.2,
+    "posMonthPct": 55.0,
+    "worstMonth": -245.9,
+    "bestMonth": 360.4,
+    "totalNet": 1995.0,
+    "totalTrades": 4800
+  },
+  "holdoutLike2025_2026": {
+    "months": 24,
+    "meanMonthNet": 89.6,
+    "posMonthPct": 79.2,
+    "worstMonth": -106.5,
+    "bestMonth": 336.5,
+    "totalNet": 2150.0,
+    "totalTrades": 2479
+  },
+  "yearly": [
+    {
+      "year": 2020,
+      "months": 12,
+      "n": 404,
+      "net": -416.1,
+      "meanMonthNet": -34.7,
+      "posMonthPct": 33.3,
+      "worstMonth": -245.9,
+      "bestMonth": 39.6
+    },
+    {
+      "year": 2021,
+      "months": 12,
+      "n": 150,
+      "net": -11.9,
+      "meanMonthNet": -1.0,
+      "posMonthPct": 50.0,
+      "worstMonth": -87.8,
+      "bestMonth": 92.9
+    },
+    {
+      "year": 2022,
+      "months": 12,
+      "n": 1463,
+      "net": 956.6,
+      "meanMonthNet": 79.7,
+      "posMonthPct": 66.7,
+      "worstMonth": -143.1,
+      "bestMonth": 360.4
+    },
+    {
+      "year": 2023,
+      "months": 12,
+      "n": 1307,
+      "net": 848.6,
+      "meanMonthNet": 70.7,
+      "posMonthPct": 75.0,
+      "worstMonth": -218.7,
+      "bestMonth": 260.5
+    },
+    {
+      "year": 2024,
+      "months": 12,
+      "n": 1476,
+      "net": 617.8,
+      "meanMonthNet": 51.5,
+      "posMonthPct": 50.0,
+      "worstMonth": -212.4,
+      "bestMonth": 338.7
+    },
+    {
+      "year": 2025,
+      "months": 12,
+      "n": 1670,
+      "net": 1638.6,
+      "meanMonthNet": 136.6,
+      "posMonthPct": 83.3,
+      "worstMonth": -23.3,
+      "bestMonth": 336.5
+    },
+    {
+      "year": 2026,
+      "months": 12,
+      "n": 809,
+      "net": 511.4,
+      "meanMonthNet": 42.6,
+      "posMonthPct": 75.0,
+      "worstMonth": -106.5,
+      "bestMonth": 216.3
+    }
+  ],
+  "monthly": [
+    {
+      "ym": "2020-01",
+      "n": 4,
+      "net": -11.3,
+      "win": 25.0,
+      "worstTrade": -12.2,
+      "bestTrade": 6.7
+    },
+    {
+      "ym": "2020-02",
+      "n": 29,
+      "net": -69.3,
+      "win": 41.4,
+      "worstTrade": -12.2,
+      "bestTrade": 17.7
+    },
+    {
+      "ym": "2020-03",
+      "n": 244,
+      "net": -245.9,
+      "win": 54.9,
+      "worstTrade": -12.2,
+      "bestTrade": 39.8
+    },
+    {
+      "ym": "2020-04",
+      "n": 38,
+      "net": 14.5,
+      "win": 55.3,
+      "worstTrade": -12.2,
+      "bestTrade": 16.2
+    },
+    {
+      "ym": "2020-05",
+      "n": 7,
+      "net": 39.6,
+      "win": 85.7,
+      "worstTrade": -6.5,
+      "bestTrade": 17.2
+    },
+    {
+      "ym": "2020-06",
+      "n": 24,
+      "net": 11.1,
+      "win": 54.2,
+      "worstTrade": -12.2,
+      "bestTrade": 27.3
+    },
+    {
+      "ym": "2020-07",
+      "n": 8,
+      "net": -21.9,
+      "win": 50.0,
+      "worstTrade": -12.2,
+      "bestTrade": 8.6
+    },
+    {
+      "ym": "2020-08",
+      "n": 20,
+      "net": -66.1,
+      "win": 45.0,
+      "worstTrade": -12.2,
+      "bestTrade": 15.5
+    },
+    {
+      "ym": "2020-09",
+      "n": 7,
+      "net": -11.5,
+      "win": 57.1,
+      "worstTrade": -12.2,
+      "bestTrade": 3.0
+    },
+    {
+      "ym": "2020-10",
+      "n": 3,
+      "net": -5.2,
+      "win": 66.7,
+      "worstTrade": -12.2,
+      "bestTrade": 5.4
+    },
+    {
+      "ym": "2020-11",
+      "n": 16,
+      "net": -60.8,
+      "win": 37.5,
+      "worstTrade": -12.2,
+      "bestTrade": 20.5
+    },
+    {
+      "ym": "2020-12",
+      "n": 4,
+      "net": 10.7,
+      "win": 50.0,
+      "worstTrade": -12.2,
+      "bestTrade": 19.2
+    },
+    {
+      "ym": "2021-01",
+      "n": 6,
+      "net": 30.9,
+      "win": 50.0,
+      "worstTrade": -12.2,
+      "bestTrade": 28.4
+    },
+    {
+      "ym": "2021-02",
+      "n": 8,
+      "net": -11.3,
+      "win": 50.0,
+      "worstTrade": -12.2,
+      "bestTrade": 12.3
+    },
+    {
+      "ym": "2021-03",
+      "n": 18,
+      "net": -87.8,
+      "win": 38.9,
+      "worstTrade": -12.2,
+      "bestTrade": 11.4
+    },
+    {
+      "ym": "2021-04",
+      "n": 10,
+      "net": 15.8,
+      "win": 60.0,
+      "worstTrade": -12.2,
+      "bestTrade": 16.2
+    },
+    {
+      "ym": "2021-05",
+      "n": 11,
+      "net": -24.0,
+      "win": 36.4,
+      "worstTrade": -12.2,
+      "bestTrade": 12.4
+    },
+    {
+      "ym": "2021-06",
+      "n": 4,
+      "net": -4.7,
+      "win": 50.0,
+      "worstTrade": -12.2,
+      "bestTrade": 12.5
+    },
+    {
+      "ym": "2021-07",
+      "n": 8,
+      "net": 3.7,
+      "win": 50.0,
+      "worstTrade": -12.2,
+      "bestTrade": 10.9
+    },
+    {
+      "ym": "2021-08",
+      "n": 6,
+      "net": -32.5,
+      "win": 16.7,
+      "worstTrade": -12.2,
+      "bestTrade": 18.4
+    },
+    {
+      "ym": "2021-09",
+      "n": 6,
+      "net": -20.2,
+      "win": 33.3,
+      "worstTrade": -12.2,
+      "bestTrade": 7.0
+    },
+    {
+      "ym": "2021-10",
+      "n": 15,
+      "net": 92.9,
+      "win": 66.7,
+      "worstTrade": -12.2,
+      "bestTrade": 29.1
+    },
+    {
+      "ym": "2021-11",
+      "n": 45,
+      "net": 11.1,
+      "win": 51.1,
+      "worstTrade": -12.2,
+      "bestTrade": 27.9
+    },
+    {
+      "ym": "2021-12",
+      "n": 13,
+      "net": 14.2,
+      "win": 53.8,
+      "worstTrade": -12.2,
+      "bestTrade": 39.8
+    },
+    {
+      "ym": "2022-01",
+      "n": 20,
+      "net": -22.4,
+      "win": 40.0,
+      "worstTrade": -12.2,
+      "bestTrade": 14.2
+    },
+    {
+      "ym": "2022-02",
+      "n": 22,
+      "net": -40.9,
+      "win": 50.0,
+      "worstTrade": -12.2,
+      "bestTrade": 21.9
+    },
+    {
+      "ym": "2022-03",
+      "n": 61,
+      "net": 15.2,
+      "win": 55.7,
+      "worstTrade": -12.2,
+      "bestTrade": 34.0
+    },
+    {
+      "ym": "2022-04",
+      "n": 118,
+      "net": -110.5,
+      "win": 55.1,
+      "worstTrade": -12.2,
+      "bestTrade": 35.6
+    },
+    {
+      "ym": "2022-05",
+      "n": 117,
+      "net": 40.6,
+      "win": 57.3,
+      "worstTrade": -12.2,
+      "bestTrade": 39.8
+    },
+    {
+      "ym": "2022-06",
+      "n": 149,
+      "net": 206.7,
+      "win": 54.4,
+      "worstTrade": -12.2,
+      "bestTrade": 39.8
+    },
+    {
+      "ym": "2022-07",
+      "n": 126,
+      "net": 9.0,
+      "win": 51.6,
+      "worstTrade": -12.2,
+      "bestTrade": 39.8
+    },
+    {
+      "ym": "2022-08",
+      "n": 158,
+      "net": -143.1,
+      "win": 52.5,
+      "worstTrade": -12.2,
+      "bestTrade": 39.8
+    },
+    {
+      "ym": "2022-09",
+      "n": 172,
+      "net": 360.4,
+      "win": 59.9,
+      "worstTrade": -12.2,
+      "bestTrade": 39.8
+    },
+    {
+      "ym": "2022-10",
+      "n": 98,
+      "net": 38.3,
+      "win": 56.1,
+      "worstTrade": -12.2,
+      "bestTrade": 39.8
+    },
+    {
+      "ym": "2022-11",
+      "n": 212,
+      "net": 308.2,
+      "win": 58.0,
+      "worstTrade": -12.2,
+      "bestTrade": 39.8
+    },
+    {
+      "ym": "2022-12",
+      "n": 210,
+      "net": 295.1,
+      "win": 60.0,
+      "worstTrade": -12.2,
+      "bestTrade": 39.8
+    },
+    {
+      "ym": "2023-01",
+      "n": 222,
+      "net": 244.6,
+      "win": 57.7,
+      "worstTrade": -12.2,
+      "bestTrade": 39.8
+    },
+    {
+      "ym": "2023-02",
+      "n": 130,
+      "net": 49.3,
+      "win": 56.9,
+      "worstTrade": -12.2,
+      "bestTrade": 39.8
+    },
+    {
+      "ym": "2023-03",
+      "n": 168,
+      "net": 38.6,
+      "win": 53.6,
+      "worstTrade": -12.2,
+      "bestTrade": 39.8
+    },
+    {
+      "ym": "2023-04",
+      "n": 100,
+      "net": 260.5,
+      "win": 63.0,
+      "worstTrade": -12.2,
+      "bestTrade": 39.8
+    },
+    {
+      "ym": "2023-05",
+      "n": 84,
+      "net": 66.7,
+      "win": 53.6,
+      "worstTrade": -12.2,
+      "bestTrade": 39.8
+    },
+    {
+      "ym": "2023-06",
+      "n": 81,
+      "net": -31.8,
+      "win": 55.6,
+      "worstTrade": -12.2,
+      "bestTrade": 39.8
+    },
+    {
+      "ym": "2023-07",
+      "n": 120,
+      "net": 95.1,
+      "win": 55.8,
+      "worstTrade": -12.2,
+      "bestTrade": 39.8
+    },
+    {
+      "ym": "2023-08",
+      "n": 78,
+      "net": -10.1,
+      "win": 57.7,
+      "worstTrade": -12.2,
+      "bestTrade": 39.8
+    },
+    {
+      "ym": "2023-09",
+      "n": 48,
+      "net": 121.0,
+      "win": 56.2,
+      "worstTrade": -12.2,
+      "bestTrade": 39.8
+    },
+    {
+      "ym": "2023-10",
+      "n": 34,
+      "net": 16.3,
+      "win": 47.1,
+      "worstTrade": -12.2,
+      "bestTrade": 39.8
+    },
+    {
+      "ym": "2023-11",
+      "n": 81,
+      "net": -218.7,
+      "win": 40.7,
+      "worstTrade": -12.2,
+      "bestTrade": 39.8
+    },
+    {
+      "ym": "2023-12",
+      "n": 161,
+      "net": 217.1,
+      "win": 56.5,
+      "worstTrade": -12.2,
+      "bestTrade": 39.8
+    },
+    {
+      "ym": "2024-01",
+      "n": 150,
+      "net": -22.6,
+      "win": 56.0,
+      "worstTrade": -12.2,
+      "bestTrade": 39.8
+    },
+    {
+      "ym": "2024-02",
+      "n": 54,
+      "net": 151.5,
+      "win": 63.0,
+      "worstTrade": -12.2,
+      "bestTrade": 39.8
+    },
+    {
+      "ym": "2024-03",
+      "n": 63,
+      "net": 118.5,
+      "win": 58.7,
+      "worstTrade": -12.2,
+      "bestTrade": 39.8
+    },
+    {
+      "ym": "2024-04",
+      "n": 39,
+      "net": 107.3,
+      "win": 56.4,
+      "worstTrade": -12.2,
+      "bestTrade": 39.8
+    },
+    {
+      "ym": "2024-05",
+      "n": 56,
+      "net": -191.5,
+      "win": 35.7,
+      "worstTrade": -12.2,
+      "bestTrade": 18.3
+    },
+    {
+      "ym": "2024-06",
+      "n": 51,
+      "net": -38.3,
+      "win": 54.9,
+      "worstTrade": -12.2,
+      "bestTrade": 39.8
+    },
+    {
+      "ym": "2024-07",
+      "n": 136,
+      "net": -212.4,
+      "win": 46.3,
+      "worstTrade": -12.2,
+      "bestTrade": 39.8
+    },
+    {
+      "ym": "2024-08",
+      "n": 207,
+      "net": 203.1,
+      "win": 55.1,
+      "worstTrade": -12.2,
+      "bestTrade": 39.8
+    },
+    {
+      "ym": "2024-09",
+      "n": 232,
+      "net": -91.9,
+      "win": 47.4,
+      "worstTrade": -12.2,
+      "bestTrade": 39.8
+    },
+    {
+      "ym": "2024-10",
+      "n": 146,
+      "net": -75.1,
+      "win": 51.4,
+      "worstTrade": -12.2,
+      "bestTrade": 39.8
+    },
+    {
+      "ym": "2024-11",
+      "n": 191,
+      "net": 330.5,
+      "win": 56.5,
+      "worstTrade": -12.2,
+      "bestTrade": 39.8
+    },
+    {
+      "ym": "2024-12",
+      "n": 151,
+      "net": 338.7,
+      "win": 62.9,
+      "worstTrade": -12.2,
+      "bestTrade": 39.8
+    },
+    {
+      "ym": "2025-01",
+      "n": 171,
+      "net": 249.4,
+      "win": 58.5,
+      "worstTrade": -12.2,
+      "bestTrade": 39.8
+    },
+    {
+      "ym": "2025-02",
+      "n": 168,
+      "net": 117.6,
+      "win": 52.4,
+      "worstTrade": -12.2,
+      "bestTrade": 39.8
+    },
+    {
+      "ym": "2025-03",
+      "n": 186,
+      "net": 93.5,
+      "win": 53.2,
+      "worstTrade": -12.2,
+      "bestTrade": 39.8
+    },
+    {
+      "ym": "2025-04",
+      "n": 244,
+      "net": 258.4,
+      "win": 57.8,
+      "worstTrade": -12.2,
+      "bestTrade": 39.8
+    },
+    {
+      "ym": "2025-05",
+      "n": 210,
+      "net": 139.8,
+      "win": 57.6,
+      "worstTrade": -12.2,
+      "bestTrade": 39.8
+    },
+    {
+      "ym": "2025-06",
+      "n": 138,
+      "net": -4.8,
+      "win": 54.3,
+      "worstTrade": -12.2,
+      "bestTrade": 39.8
+    },
+    {
+      "ym": "2025-07",
+      "n": 120,
+      "net": 336.5,
+      "win": 65.0,
+      "worstTrade": -12.2,
+      "bestTrade": 39.8
+    },
+    {
+      "ym": "2025-08",
+      "n": 74,
+      "net": 12.1,
+      "win": 52.7,
+      "worstTrade": -12.2,
+      "bestTrade": 39.8
+    },
+    {
+      "ym": "2025-09",
+      "n": 68,
+      "net": -23.3,
+      "win": 51.5,
+      "worstTrade": -12.2,
+      "bestTrade": 39.8
+    },
+    {
+      "ym": "2025-10",
+      "n": 135,
+      "net": 111.0,
+      "win": 58.5,
+      "worstTrade": -12.2,
+      "bestTrade": 39.8
+    },
+    {
+      "ym": "2025-11",
+      "n": 77,
+      "net": 46.2,
+      "win": 61.0,
+      "worstTrade": -12.2,
+      "bestTrade": 39.8
+    },
+    {
+      "ym": "2025-12",
+      "n": 79,
+      "net": 302.2,
+      "win": 67.1,
+      "worstTrade": -12.2,
+      "bestTrade": 39.8
+    },
+    {
+      "ym": "2026-01",
+      "n": 97,
+      "net": 34.0,
+      "win": 49.5,
+      "worstTrade": -12.2,
+      "bestTrade": 39.8
+    },
+    {
+      "ym": "2026-02",
+      "n": 135,
+      "net": 151.1,
+      "win": 60.0,
+      "worstTrade": -12.2,
+      "bestTrade": 39.8
+    },
+    {
+      "ym": "2026-03",
+      "n": 109,
+      "net": 216.3,
+      "win": 59.6,
+      "worstTrade": -12.2,
+      "bestTrade": 39.8
+    },
+    {
+      "ym": "2026-04",
+      "n": 52,
+      "net": -7.0,
+      "win": 59.6,
+      "worstTrade": -12.2,
+      "bestTrade": 26.7
+    },
+    {
+      "ym": "2026-05",
+      "n": 39,
+      "net": 57.5,
+      "win": 53.8,
+      "worstTrade": -12.2,
+      "bestTrade": 39.8
+    },
+    {
+      "ym": "2026-06",
+      "n": 13,
+      "net": 57.3,
+      "win": 76.9,
+      "worstTrade": -12.2,
+      "bestTrade": 29.2
+    },
+    {
+      "ym": "2026-07",
+      "n": 34,
+      "net": -37.3,
+      "win": 41.2,
+      "worstTrade": -12.2,
+      "bestTrade": 39.8
+    },
+    {
+      "ym": "2026-08",
+      "n": 38,
+      "net": 1.3,
+      "win": 52.6,
+      "worstTrade": -12.2,
+      "bestTrade": 39.8
+    },
+    {
+      "ym": "2026-09",
+      "n": 137,
+      "net": 22.1,
+      "win": 53.3,
+      "worstTrade": -12.2,
+      "bestTrade": 39.8
+    },
+    {
+      "ym": "2026-10",
+      "n": 65,
+      "net": 43.0,
+      "win": 55.4,
+      "worstTrade": -12.2,
+      "bestTrade": 39.8
+    },
+    {
+      "ym": "2026-11",
+      "n": 58,
+      "net": 79.6,
+      "win": 55.2,
+      "worstTrade": -12.2,
+      "bestTrade": 39.8
+    },
+    {
+      "ym": "2026-12",
+      "n": 32,
+      "net": -106.5,
+      "win": 43.8,
+      "worstTrade": -12.2,
+      "bestTrade": 12.0
+    }
+  ],
+  "weakMonths": [
+    {
+      "ym": "2020-01",
+      "net": -11.3,
+      "n": 4,
+      "win": 25.0
+    },
+    {
+      "ym": "2020-02",
+      "net": -69.3,
+      "n": 29,
+      "win": 41.4
+    },
+    {
+      "ym": "2020-03",
+      "net": -245.9,
+      "n": 244,
+      "win": 54.9
+    },
+    {
+      "ym": "2020-08",
+      "net": -66.1,
+      "n": 20,
+      "win": 45.0
+    },
+    {
+      "ym": "2020-11",
+      "net": -60.8,
+      "n": 16,
+      "win": 37.5
+    },
+    {
+      "ym": "2021-03",
+      "net": -87.8,
+      "n": 18,
+      "win": 38.9
+    },
+    {
+      "ym": "2021-05",
+      "net": -24.0,
+      "n": 11,
+      "win": 36.4
+    },
+    {
+      "ym": "2021-08",
+      "net": -32.5,
+      "n": 6,
+      "win": 16.7
+    },
+    {
+      "ym": "2021-09",
+      "net": -20.2,
+      "n": 6,
+      "win": 33.3
+    },
+    {
+      "ym": "2022-01",
+      "net": -22.4,
+      "n": 20,
+      "win": 40.0
+    },
+    {
+      "ym": "2022-04",
+      "net": -110.5,
+      "n": 118,
+      "win": 55.1
+    },
+    {
+      "ym": "2022-08",
+      "net": -143.1,
+      "n": 158,
+      "win": 52.5
+    },
+    {
+      "ym": "2023-11",
+      "net": -218.7,
+      "n": 81,
+      "win": 40.7
+    },
+    {
+      "ym": "2024-05",
+      "net": -191.5,
+      "n": 56,
+      "win": 35.7
+    },
+    {
+      "ym": "2024-07",
+      "net": -212.4,
+      "n": 136,
+      "win": 46.3
+    },
+    {
+      "ym": "2024-09",
+      "net": -91.9,
+      "n": 232,
+      "win": 47.4
+    },
+    {
+      "ym": "2026-07",
+      "net": -37.3,
+      "n": 34,
+      "win": 41.2
+    },
+    {
+      "ym": "2026-12",
+      "net": -106.5,
+      "n": 32,
+      "win": 43.8
+    }
+  ],
+  "seasonalWeak": [
+    {
+      "month": 8,
+      "meanNet": -5.0,
+      "posPct": 42.9
+    },
+    {
+      "month": 5,
+      "meanNet": 18.4,
+      "posPct": 71.4
+    },
+    {
+      "month": 6,
+      "meanNet": 27.9,
+      "posPct": 42.9
+    },
+    {
+      "month": 9,
+      "meanNet": 50.9,
+      "posPct": 42.9
+    }
+  ],
+  "lessons": [
+    "2020-26検証: 月次平均49.3p · 勝月61.9% · EV0.569p",
+    "最悪月-245.9p · 最良360.4p · 総ネット4145.0p/7279本",
+    "季節弱月 8月平均-5.0p · 5月平均18.4p · 6月平均27.9p→守勢寄り",
+    "弱い年 2020(月次-34.7p) · 2021(月次-1.0p) · 2024(月次51.5p)→日次上限を早めに締める",
+    "強い年 2022 · 2023 · 2025は感度アップ可（帯内のみ）"
+  ],
+  "notes": [
+    "Lock unchanged: N70/ATR3/cool40/SL12/TP40/hold30/BE10→+1.",
+    "Full span is for soft learn priors only — core still gated by 2025-01 allowlist.",
+    "GMO principal hours + 0.2p spread."
+  ],
+  "elapsedSec": 2.2
+}

@@ -64,6 +64,19 @@ describe('labLearn', () => {
 
   it('default overlay matches locked standby', () => {
     expect(defaultLabLearn().standbyPips).toBe(LAB_DONCHIAN_SPEC.standbyPips)
+    expect(defaultLabLearn().lessons.some((l) => l.includes('2020-26'))).toBe(
+      true,
+    )
+  })
+
+  it('applies 2020-26 seasonal prior in August (soft day-cap)', () => {
+    // 2026-08-10 15:00 JST = 2026-08-10 06:00 UTC
+    const now = Date.UTC(2026, 7, 10, 6, 0, 0)
+    const o = learnLab({ journal: [], shadow: [], nowMs: now })
+    expect(o.mode).toBe('defend')
+    expect(o.dayLossCap).toBeLessThanOrEqual(64)
+    expect(o.lessons.some((l) => l.includes('季節弱月'))).toBe(true)
+    expect(o.pauseNewSignals).toBe(false)
   })
 
   it('pauses new signals when shadow today hits dayLossCap', () => {

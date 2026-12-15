@@ -21,5 +21,6 @@ describe('labProduct', () => {
     expect(p.some((s) => s.includes('holdout合格'))).toBe(true)
     expect(p.some((s) => s.includes('帯内コア進化'))).toBe(true)
     expect(p.some((s) => s.includes('毎朝チェック'))).toBe(true)
+    expect(p.some((s) => s.includes('2020-26'))).toBe(true)
   })
 })

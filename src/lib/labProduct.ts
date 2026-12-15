@@ -21,6 +21,7 @@ export function labProductPillars(): string[] {
     `holdout合格のみ本番（${LAB_HOLDOUT_FROM}〜 · 月次≥${LAB_HOLDOUT_MIN_MEAN_MONTH}p）· 本番${prod.length}/研究${research.length}`,
     `帯内コア進化 · 再監査OKのみ採用（許可${allow.passedN}/${allow.tried}）· NGはロック復帰`,
     '標準フロー: 平日毎朝チェック / 土日週末レビュー',
+    '2020-26全期間検証をソフト学習に反映（ロック核は不変）',
   ]
 }
 

@@ -10,6 +10,7 @@ import type { LabJournalTrade } from './labJournal'
 import type { LabManualEntry } from './labManual'
 import type { LabSyncMeta } from './labCloudSync'
 import { loadSyncKey } from './labCloudSync'
+import { fullSpanSummaryLine } from './labFullSpanPrior'
 import {
   buildLabWeeklyReport,
   type LabWeeklyReport,
@@ -257,7 +258,8 @@ export function buildWeekendReview(input: {
   const coreSummary = `コア N${input.core.delta.n}/SL${input.core.delta.sl}/TP${input.core.delta.tp} · ${input.core.reasons[0] ?? 'ロック'}`
   const learnSummary = `学習 [${input.learn.mode}] 待機${input.learn.standbyPips}p · 日次上限 ${input.learn.dayLossCap ?? '—'}p`
   const headlines = [
-    ...week.lessons.slice(0, 3),
+    fullSpanSummaryLine(),
+    ...week.lessons.slice(0, 2),
     ...morning.items
       .filter((i) => i.level !== 'ok')
       .map((i) => `${i.label}: ${i.detail}`),

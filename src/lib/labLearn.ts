@@ -11,6 +11,12 @@
 
 import { LAB_DONCHIAN_SPEC, type DonchianSpec } from './labDonchian'
 import {
+  fullSpanSeasonalTighten,
+  fullSpanSeedLessons,
+  fullSpanSuggestsDefend,
+  fullSpanSummaryLine,
+} from './labFullSpanPrior'
+import {
   labJournalStats,
   type LabJournalTrade,
 } from './labJournal'
@@ -58,10 +64,19 @@ export function defaultLabLearn(): LabLearnOverlay {
     resumeHint: null,
     pausedAtDay: null,
     mode: 'normal',
-    lessons: ['ロック仕様を基準に学習中'],
+    lessons: [fullSpanSummaryLine(), 'ロック仕様を基準に学習中'],
     updatedAt: 0,
     tradesLearned: 0,
   }
+}
+
+function jstMonth(nowMs: number): number {
+  const parts = new Intl.DateTimeFormat('en-US', {
+    timeZone: 'Asia/Tokyo',
+    month: 'numeric',
+  }).formatToParts(new Date(nowMs))
+  const m = parts.find((p) => p.type === 'month')?.value
+  return m ? Number(m) : 1
 }
 
 export function loadLabLearn(): LabLearnOverlay {
@@ -112,10 +127,18 @@ export function learnLab(input: LabLearnInput): LabLearnOverlay {
   const shadow = rollupWindows(input.shadow, now)
   const health = strategyHealth(input.shadow, now)
   const trail = lastDaysShadow(input.shadow, RESUME_DAYS, now)
-  const lessons: string[] = []
+  const lessons: string[] = [...fullSpanSeedLessons(2)]
   let mode: LabLearnOverlay['mode'] = 'normal'
   let standbyPips = LAB_DONCHIAN_SPEC.standbyPips
   let dayLossCap = LAB_DONCHIAN_SPEC.dayLossCap
+
+  // 2020–26 seasonal prior (e.g. Aug weak) → soft defend before live bleed.
+  const calMonth = jstMonth(now)
+  if (fullSpanSeasonalTighten(calMonth)) {
+    dayLossCap = Math.min(dayLossCap ?? 96, 64)
+    lessons.push(`2020-26季節弱月(${calMonth}月)→日次上限を先に締める`)
+    mode = 'defend'
+  }
 
   const closed = input.journal
     .filter((t) => t.status === 'closed' && t.netPips != null)
@@ -143,10 +166,21 @@ export function learnLab(input: LabLearnInput): LabLearnOverlay {
   }
 
   // Soft month defend before hard bleed (does not by itself pause announces).
-  if (shadow.month.n >= 8 && shadow.month.netPips <= MONTH_SOFT) {
+  // Also match 2020–26 weak-month fingerprints (low win + flat/neg).
+  const spanDefend = fullSpanSuggestsDefend({
+    monthNet: shadow.month.netPips,
+    winPct: shadow.month.winRate,
+    n: shadow.month.n,
+  })
+  if (
+    (shadow.month.n >= 8 && shadow.month.netPips <= MONTH_SOFT) ||
+    spanDefend
+  ) {
     dayLossCap = Math.min(dayLossCap ?? 96, 64)
     lessons.push(
-      `影の月間${shadow.month.netPips}p≤${MONTH_SOFT}→日次上限を先に締める`,
+      spanDefend && !(shadow.month.netPips <= MONTH_SOFT)
+        ? `2020-26弱月指紋に近い（月${shadow.month.netPips}p）→日次上限を締める`
+        : `影の月間${shadow.month.netPips}p≤${MONTH_SOFT}→日次上限を先に締める`,
     )
     mode = 'defend'
   }
