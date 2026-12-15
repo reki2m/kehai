@@ -26,7 +26,7 @@ SPREAD = {"USDJPY": 0.2, "EURJPY": 0.4, "EURUSD": 0.3, "AUDJPY": 0.5, "GBPJPY": 
 # datetime64[M] counts months since 1970-01
 M_2022_01 = (2022 - 1970) * 12
 M_2025_01 = (2025 - 1970) * 12
-M_END = (2026 - 1970) * 12 + 10  # 2026-11 inclusive
+M_END = (2026 - 1970) * 12 + 11  # 2026-12 inclusive
 
 
 def load_pair(pair: str) -> dict[str, np.ndarray]:
