@@ -2,6 +2,10 @@
 
 import { translateHeadline } from './jaHeadline'
 import { isMarketVoiceHeadline, type CalendarEvent } from './newsFeed'
+import {
+  buildNewsSpeechBriefSync,
+  type NewsSpeechBrief,
+} from './newsSpeechBrief'
 
 let unlocked = false
 let rateVoiceOn = true
@@ -1254,27 +1258,44 @@ export function announceEventWarning(
   }
 }
 
-/** 結果反映時の読み上げ（actual が入ったとき） */
+/** 結果反映時の読み上げ（actual が入ったとき）— 数値＋簡潔な市場影響のみ */
 export function announceEventResult(e: CalendarEvent): void {
   if (!newsVoiceOn) return
   const verdict = resultVerdict(e)
-  speak(
-    `指標結果。${e.country}、${e.title}。${figuresLine(e)}。${verdict}`,
-    { force: true, priority: 1 },
-  )
+  const impact = buildNewsSpeechBriefSync({
+    title: `${e.country} ${e.title} ${verdict} ${figuresLine(e)}`,
+  }).outcome
+  const parts = [
+    `指標結果。${e.country}、${e.title}`,
+    figuresLine(e),
+    verdict.replace(/。$/u, ''),
+    impact,
+  ].filter((p) => p && p.trim())
+  speak(`${parts.join('。')}。`, { force: true, priority: 1 })
 }
 
-/** 最新ヘッドライン（長文は短く）。為替・株・AI。重大はアラーム音→読み上げ。 */
+/** 最新ヘッドライン。全文は読まず、自動要約＋結果影響のみ。重大はアラーム。 */
 export function announceHeadline(
   title: string,
-  opts?: { importance?: number },
+  opts?: {
+    importance?: number
+    summary?: string
+    /** Prebuilt brief from buildNewsSpeechBrief — preferred. */
+    brief?: NewsSpeechBrief
+  },
 ): void {
   if (!newsVoiceOn) return
   if (!isMarketVoiceHeadline(title)) return
   const cleaned = cleanHeadlineForSpeech(title)
-  if (!cleaned) return
-  const short =
-    cleaned.length > 90 ? `${cleaned.slice(0, 88)}、以下略` : cleaned
+  if (!cleaned && !opts?.brief?.fact) return
+  const brief =
+    opts?.brief ??
+    buildNewsSpeechBriefSync({
+      title: cleaned || title,
+      summary: opts?.summary,
+    })
+  const body = brief.line.replace(/、?以下略/g, '').trim()
+  if (!body) return
   const imp = opts?.importance ?? 2
   const major = isMajorNewsImportance(imp)
   if (major) playMajorNewsAlarm(imp)
@@ -1285,7 +1306,7 @@ export function announceHeadline(
     : imp >= 3
       ? '注目ニュース'
       : '最新ニュース'
-  speak(`${tag}。${short}。`, {
+  speak(`${tag}。${body}`, {
     force: true,
     priority: major ? 1 : 2,
     interrupt: major,
