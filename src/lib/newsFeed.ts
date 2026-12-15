@@ -1,5 +1,9 @@
 import { parseFinancialJuiceRss } from './financialJuice'
 import { apiUrl, liveNewsUrl } from './http'
+import {
+  fetchInvestingPrints,
+  mergeInvestingActuals,
+} from './investingCalendar'
 import { sourceLabelJa, translateHeadline } from './jaHeadline'
 import { displayCalendarTitle, translateEventTitle } from './jaNews'
 import { parseForexLiveRss, parseInvestingRss } from './wireFeeds'
@@ -232,12 +236,40 @@ function localizeEvents(events: CalendarEvent[]): CalendarEvent[] {
   }))
 }
 
-export type CalendarSource = 'live-data' | 'ff-live' | 'dev-ff'
+export type CalendarSource =
+  | 'live-data'
+  | 'ff-live'
+  | 'dev-ff'
+  | 'investing'
 
 export interface CalendarBundle {
   events: CalendarEvent[]
   fetchedAt: number | null
   source: CalendarSource
+}
+
+/** Overlay jp.investing.com 結果 onto FF/live rows (FF JSON dropped actuals). */
+async function withInvestingActuals(
+  bundle: CalendarBundle,
+): Promise<CalendarBundle> {
+  try {
+    const prints = await fetchInvestingPrints()
+    if (!prints.some((p) => p.actual)) return bundle
+    const events = mergeInvestingActuals(bundle.events, prints)
+    const filled = events.filter((e) => e.actual).length
+    const before = bundle.events.filter((e) => e.actual).length
+    if (filled <= before) return bundle
+    return {
+      events,
+      fetchedAt: Math.floor(Date.now() / 1000),
+      source:
+        bundle.source === 'live-data' || bundle.source === 'ff-live'
+          ? 'investing'
+          : bundle.source,
+    }
+  } catch {
+    return bundle
+  }
 }
 
 async function loadLiveDataCalendar(): Promise<CalendarBundle | null> {
@@ -289,8 +321,8 @@ async function loadFfLiveCalendar(): Promise<CalendarBundle | null> {
 }
 
 /**
- * Forex Factory calendar via CI live-data, with FF live fallback when the
- * snapshot is missing/empty/stale (so actuals stay fresh after NY close).
+ * Forex Factory schedule via CI live-data / FF live, then merge
+ * jp.investing.com actuals (FF JSON no longer ships 結果).
  */
 export async function fetchCalendarBundle(): Promise<CalendarBundle> {
   const live = await loadLiveDataCalendar()
@@ -299,11 +331,11 @@ export async function fetchCalendarBundle(): Promise<CalendarBundle> {
     live == null ||
     live.fetchedAt == null ||
     nowSec - live.fetchedAt > 90 * 60
-  if (live && !stale) return live
+  if (live && !stale) return withInvestingActuals(live)
 
   const ff = await loadFfLiveCalendar()
-  if (ff) return ff
-  if (live) return live
+  if (ff) return withInvestingActuals(ff)
+  if (live) return withInvestingActuals(live)
   throw new Error('calendar empty')
 }
 

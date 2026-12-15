@@ -29,6 +29,7 @@ interface Props {
 /** Spotlight window: from event time through +3 minutes. */
 const SPOTLIGHT_AFTER_MS = 3 * 60_000
 const SPOTLIGHT_BEFORE_MS = 15_000
+const ACK_LS = 'kehai.calAck.v1'
 
 function fmtHm(tsSec: number): string {
   return new Intl.DateTimeFormat('ja-JP', {
@@ -43,6 +44,29 @@ function impClass(importance: number): string {
   if (importance >= 4) return 'imp-hi'
   if (importance >= 3) return 'imp-mid'
   return 'imp-lo'
+}
+
+function loadAcks(dayKey: string): Set<string> {
+  try {
+    const raw = localStorage.getItem(ACK_LS)
+    if (!raw) return new Set()
+    const parsed = JSON.parse(raw) as { day?: string; ids?: string[] }
+    if (parsed.day !== dayKey || !Array.isArray(parsed.ids)) return new Set()
+    return new Set(parsed.ids)
+  } catch {
+    return new Set()
+  }
+}
+
+function saveAcks(dayKey: string, ids: Set<string>): void {
+  try {
+    localStorage.setItem(
+      ACK_LS,
+      JSON.stringify({ day: dayKey, ids: [...ids] }),
+    )
+  } catch {
+    /* ignore */
+  }
 }
 
 function pickSpotlight(
@@ -92,6 +116,7 @@ function EventRow({
   done,
   selected,
   onSelect,
+  onAck,
   itemRefs,
 }: {
   e: CalendarEvent
@@ -100,6 +125,7 @@ function EventRow({
   done: boolean
   selected: boolean
   onSelect: (id: string) => void
+  onAck: (id: string) => void
   itemRefs: MutableRefObject<Map<string, HTMLLIElement>>
 }) {
   return (
@@ -123,22 +149,33 @@ function EventRow({
         <span className="cal-focus-title">
           {displayCalendarTitle(e)}
         </span>
-        {(e.previous || e.forecast || e.actual) && !selected && (
+        {(e.previous || e.forecast || e.actual) && (
           <span className="cal-focus-meta">
             {e.previous ? `前 ${e.previous}` : ''}
             {e.forecast ? ` · 予 ${e.forecast}` : ''}
-            {e.actual ? ` · 結 ${e.actual}` : ''}
+            {e.actual ? ` · 結 ${e.actual}` : ' · 結 待機'}
           </span>
         )}
       </button>
-      {selected && <ResultFigures e={e} />}
+      {selected && (
+        <div className="cal-focus-detail">
+          <ResultFigures e={e} />
+          <button
+            type="button"
+            className="cal-focus-ack"
+            onClick={() => onAck(e.id)}
+          >
+            確認して一覧から外す
+          </button>
+        </div>
+      )}
     </li>
   )
 }
 
 /**
  * Desk calendar for the NY-close trading day.
- * Click a row to expand 前回/予測/結果. Titles always Japanese.
+ * Click a row to expand 前回/予測/結果. Confirm hides with undo.
  */
 export function CalendarFocusPanel({
   events,
@@ -154,8 +191,16 @@ export function CalendarFocusPanel({
   const itemRefs = useRef<Map<string, HTMLLIElement>>(new Map())
   const lastFocusRef = useRef<string | null>(null)
   const [selectedId, setSelectedId] = useState<string | null>(null)
+  const [acked, setAcked] = useState<Set<string>>(() =>
+    loadAcks(bounds.label),
+  )
 
-  const today = useMemo(() => {
+  useEffect(() => {
+    setAcked(loadAcks(bounds.label))
+    setSelectedId(null)
+  }, [bounds.label])
+
+  const todayAll = useMemo(() => {
     return events
       .filter(
         (e) =>
@@ -168,13 +213,22 @@ export function CalendarFocusPanel({
       )
   }, [events, bounds.startMs, bounds.endMs])
 
+  const today = useMemo(
+    () => todayAll.filter((e) => !acked.has(e.id)),
+    [todayAll, acked],
+  )
+
+  const ackedCount = todayAll.length - today.length
+
   const spotlight = useMemo(
     () => pickSpotlight(today, nowMs),
     [today, nowMs],
   )
 
   const focusId = useMemo(() => {
-    if (selectedId) return selectedId
+    if (selectedId && today.some((e) => e.id === selectedId)) {
+      return selectedId
+    }
     if (spotlight) return spotlight.id
     const next = today.find(
       (e) => e.time * 1000 + SPOTLIGHT_AFTER_MS >= nowMs,
@@ -195,9 +249,21 @@ export function CalendarFocusPanel({
     })
   }, [focusId, today.length])
 
-  useEffect(() => {
-    setSelectedId(null)
-  }, [bounds.label])
+  function ackOne(id: string) {
+    setAcked((prev) => {
+      const next = new Set(prev)
+      next.add(id)
+      saveAcks(bounds.label, next)
+      return next
+    })
+    setSelectedId((cur) => (cur === id ? null : cur))
+  }
+
+  function restoreAcks() {
+    const empty = new Set<string>()
+    saveAcks(bounds.label, empty)
+    setAcked(empty)
+  }
 
   const remainSec = spotlight
     ? Math.max(
@@ -233,11 +299,13 @@ export function CalendarFocusPanel({
       ? Math.max(0, Math.round((nowMs / 1000 - fetchedAt) / 60))
       : null
   const sourceJa =
-    source === 'ff-live' || source === 'dev-ff'
-      ? 'FF最新'
-      : source === 'live-data'
-        ? 'スナップ'
-        : null
+    source === 'investing'
+      ? 'Investing結果'
+      : source === 'ff-live' || source === 'dev-ff'
+        ? 'FF最新'
+        : source === 'live-data'
+          ? 'スナップ'
+          : null
 
   if (fillAnomaly && anomaly) {
     return (
@@ -315,6 +383,15 @@ export function CalendarFocusPanel({
           {sourceJa ? ` · ${sourceJa}` : ''}
           {ageMin != null ? ` · ${ageMin}分前` : ''}
         </p>
+        {ackedCount > 0 && (
+          <button
+            type="button"
+            className="cal-focus-restore"
+            onClick={restoreAcks}
+          >
+            確認済{ackedCount}件を戻す
+          </button>
+        )}
       </header>
 
       {(selected || spotlight) && (
@@ -339,7 +416,11 @@ export function CalendarFocusPanel({
 
       <ul className="cal-focus-list" ref={listRef}>
         {today.length === 0 && !loading && (
-          <li className="cal-focus-empty">本日（NY引け日）の対象指標なし</li>
+          <li className="cal-focus-empty">
+            {ackedCount > 0
+              ? '確認済のみ · 上の「戻す」で再表示'
+              : '本日（NY引け日）の対象指標なし'}
+          </li>
         )}
         {today.map((e) => {
           const live =
@@ -359,6 +440,7 @@ export function CalendarFocusPanel({
               onSelect={(id) =>
                 setSelectedId((cur) => (cur === id ? null : id))
               }
+              onAck={ackOne}
               itemRefs={itemRefs}
             />
           )

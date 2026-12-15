@@ -139,6 +139,148 @@ for (const r of rows) {
 }
 events.sort((a, b) => a.time - b.time || b.importance - a.importance)
 
+/** Overlay jp.investing.com 結果 — FF JSON no longer includes actual. */
+async function mergeInvestingActualsInto(events) {
+  try {
+    const res = await fetch(
+      'https://r.jina.ai/https://jp.investing.com/economic-calendar/',
+      {
+        headers: {
+          'User-Agent': 'Mozilla/5.0 KEHAI-news',
+          Accept: 'text/plain',
+        },
+        signal: AbortSignal.timeout(45_000),
+      },
+    )
+    if (!res.ok) throw new Error(`status ${res.status}`)
+    const md = await res.text()
+    const dateM = md.match(/(\d{4})\s*年\s*(\d{1,2})\s*月\s*(\d{1,2})\s*日/)
+    const rowRe =
+      /\|\s*\d{1,2}:\d{2}\s+[A-Z]{2}\s*\|\s*(\d{1,2}:\d{2})\s*\|\s*([A-Z]{2})\s*\|\s*\[([^\]]+)\]\([^)]+\)\s*(?:結果:\s*([^\s|]*))?\s*(?:予想:\s*([^\s|]*))?\s*(?:前日終値:\s*([^\s|]*))?/g
+    const ccyMap = {
+      US: 'USD',
+      JP: 'JPY',
+      EU: 'EUR',
+      DE: 'EUR',
+      FR: 'EUR',
+      IT: 'EUR',
+      ES: 'EUR',
+      UK: 'GBP',
+      GB: 'GBP',
+      AU: 'AUD',
+    }
+    const empty = new Set(['', '-', '—', '－'])
+    const fig = (v) => {
+      const s = (v ?? '').replace(/\s+/g, '').trim()
+      return !s || empty.has(s) ? undefined : s
+    }
+    const prints = []
+    for (const m of md.matchAll(rowRe)) {
+      const country = ccyMap[m[2]]
+      if (!country) continue
+      prints.push({
+        country,
+        region: m[2],
+        title: m[3].trim(),
+        actual: fig(m[4]),
+        forecast: fig(m[5]),
+        previous: fig(m[6]),
+      })
+    }
+    const norm = (t) =>
+      t
+        .normalize('NFKC')
+        .replace(/[（(][^）)]*[）)]/g, '')
+        .replace(/[・·\s_\-–—]/g, '')
+        .toLowerCase()
+    const topic = (t) => {
+      const s = t.normalize('NFKC')
+      if (/core\s*ppi|コアppi|コア生産者物価/i.test(s)) return 'coreppi'
+      if (/\bppi\b|生産者物価|卸売物価/i.test(s)) return 'ppi'
+      if (/core\s*cpi|コアcpi/i.test(s)) return 'corecpi'
+      if (/\bcpi\b|消費者物価|hicp/i.test(s)) return 'cpi'
+      if (/unemployment|失業率/i.test(s)) return 'unemp'
+      if (/claimant|失業保険/i.test(s)) return 'claims'
+      if (/zew.*current|現在の.*zew|zewの状況/i.test(s)) return 'zewcur'
+      if (/zew/i.test(s)) return 'zew'
+      if (/empire|ニューヨーク連銀/i.test(s)) return 'empire'
+      if (/adp/i.test(s)) return 'adp'
+      if (/retail|小売/i.test(s)) return 'retail'
+      return null
+    }
+    const period = (t) => {
+      const s = t.normalize('NFKC')
+      if (/前年|y\/y|yoy/i.test(s)) return 'yy'
+      if (/前月|m\/m|mom/i.test(s)) return 'mm'
+      return null
+    }
+    const score = (a, b) => {
+      const na = norm(a)
+      const nb = norm(b)
+      if (!na || !nb) return 0
+      const pa = period(a)
+      const pb = period(b)
+      if (pa && pb && pa !== pb) return 0
+      if (na === nb) return 1
+      if (na.includes(nb) || nb.includes(na)) return 0.85
+      const ta = topic(a)
+      const tb = topic(b)
+      if (ta && tb && ta === tb) return 0.72
+      return 0
+    }
+    const used = new Set()
+    let filled = 0
+    for (const e of events) {
+      if (e.kind !== 'calendar' || e.actual) continue
+      let best = -1
+      let bestScore = 0
+      const en = e.id.replace(/^\d+-[A-Z]{3}-/, '')
+      const wantsGerman = /ドイツ|german/i.test(`${e.title} ${en}`)
+      for (let i = 0; i < prints.length; i++) {
+        if (used.has(i)) continue
+        const p = prints[i]
+        if (p.country !== e.country || !p.actual) continue
+        if (p.country === 'EUR') {
+          const blob = `${e.title} ${en} ${p.title}`
+          if (/zew|ifo|wpi|卸売/i.test(blob)) {
+            const printDe = p.region === 'DE' || /ドイツ|german/i.test(p.title)
+            if (wantsGerman !== printDe) continue
+          }
+          const wantsEs = /スペイン|spanish/i.test(`${e.title} ${en}`)
+          const printEs = p.region === 'ES' || /スペイン|spanish/i.test(p.title)
+          if (/cpi|hicp|消費者物価/i.test(blob) && wantsEs !== printEs) continue
+          const wantsFr = /フランス|french/i.test(`${e.title} ${en}`)
+          const printFr = p.region === 'FR' || /フランス|french/i.test(p.title)
+          if (/pmi|cpi|消費者/i.test(blob) && wantsFr !== printFr) continue
+        }
+        const s = Math.max(score(e.title, p.title), score(en, p.title))
+        if (s > bestScore) {
+          bestScore = s
+          best = i
+        }
+      }
+      if (best < 0 || bestScore < 0.6) continue
+      used.add(best)
+      const p = prints[best]
+      e.actual = p.actual
+      if (!e.forecast && p.forecast) e.forecast = p.forecast
+      if (!e.previous && p.previous) e.previous = p.previous
+      filled += 1
+    }
+    console.log(
+      'investing actuals',
+      prints.filter((p) => p.actual).length,
+      'merged',
+      filled,
+      dateM ? dateM[0] : '',
+    )
+  } catch (e) {
+    console.error('investing calendar fail', e.message || e)
+  }
+}
+
+await mergeInvestingActualsInto(events)
+
 let reuters = []
 try {
   const rssRes = await fetch(REUTERS_GNEWS_URL, {

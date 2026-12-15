@@ -2352,6 +2352,36 @@
   color: var(--muted);
 }
 
+.cal-focus-restore {
+  margin: 0.2rem 0 0;
+  padding: 0.15rem 0.45rem;
+  border: 1px solid color-mix(in srgb, var(--line) 70%, transparent);
+  border-radius: 4px;
+  background: color-mix(in srgb, var(--gold) 12%, transparent);
+  color: var(--gold);
+  font: inherit;
+  font-size: 0.62rem;
+  cursor: pointer;
+}
+
+.cal-focus-detail {
+  display: grid;
+  gap: 0.35rem;
+  margin-top: 0.2rem;
+}
+
+.cal-focus-ack {
+  justify-self: start;
+  padding: 0.2rem 0.5rem;
+  border: 1px solid color-mix(in srgb, #38bdf8 45%, var(--line));
+  border-radius: 4px;
+  background: color-mix(in srgb, #38bdf8 14%, transparent);
+  color: #e0f2fe;
+  font: inherit;
+  font-size: 0.62rem;
+  cursor: pointer;
+}
+
 .cal-focus-anomaly {
   position: relative;
 }
