@@ -415,10 +415,15 @@ export interface DiscordLabPayload {
   side: 'BUY' | 'SELL'
   ref: string
   stop: string
+  /** Optional take-profit guide price. */
+  target?: string
   beTrigger: string
   beLock: string
   exitBy: string
   slPips: number
+  tpPips?: number
+  beTrigPips?: number
+  beLockPips?: number
   holdMin: number
   lagSec: number | null
   /** Marks a manual test post. */
@@ -427,28 +432,43 @@ export interface DiscordLabPayload {
 
 export function buildLabContent(p: DiscordLabPayload) {
   const dir = p.side === 'BUY' ? '買い' : '売り'
+  const stopWay = p.side === 'BUY' ? '下' : '上'
+  const tpWay = p.side === 'BUY' ? '上' : '下'
   const tag = p.test ? '（テスト）' : ''
+  const tpPips = p.tpPips ?? 40
+  const beTrig = p.beTrigPips ?? 10
+  const beLock = p.beLockPips ?? 1
+  const fields = [
+    { name: '参考建値', value: p.ref, inline: true },
+    {
+      name: `損切 −${p.slPips}p`,
+      value: `${p.stop}\n建値の${stopWay}に${p.slPips}p`,
+      inline: true,
+    },
+    {
+      name: `利確 +${tpPips}p`,
+      value: `${p.target ?? '—'}\n建値の${tpWay}に${tpPips}p`,
+      inline: true,
+    },
+    {
+      name: `建値ロック +${beTrig}p`,
+      value: `${p.beTrigger} 到達 → 損切を ${p.beLock}（建値+${beLock}p）へ`,
+      inline: false,
+    },
+    { name: `手仕舞い (${p.holdMin}分)`, value: p.exitBy, inline: true },
+    {
+      name: 'データ遅れ',
+      value: p.lagSec == null ? '—' : `${p.lagSec}秒`,
+      inline: true,
+    },
+  ]
   return {
-    content: `🧪 **ラボ ドンチャン逆張り ${dir}${tag}** · 成行で1分以内`,
+    content: `🧪 **ラボ ドンチャン逆張り ${dir}${tag}** · 損切−${p.slPips}p · 利確+${tpPips}p`,
     embeds: [
       {
         title: `USDJPY ${dir} — 成行${tag}`,
         color: p.side === 'BUY' ? 0x3dd68c : 0xf07167,
-        fields: [
-          { name: '参考価格', value: p.ref, inline: true },
-          { name: `損切 (−${p.slPips}p)`, value: p.stop, inline: true },
-          {
-            name: '建値ロック',
-            value: `${p.beTrigger} 到達で 損切→${p.beLock}`,
-            inline: false,
-          },
-          { name: `手仕舞い (${p.holdMin}分)`, value: p.exitBy, inline: true },
-          {
-            name: 'データ遅れ',
-            value: p.lagSec == null ? '—' : `${p.lagSec}秒`,
-            inline: true,
-          },
-        ],
+        fields,
         timestamp: new Date().toISOString(),
       },
     ],

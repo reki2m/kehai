@@ -1552,6 +1552,7 @@ export default function App() {
     announceLabSignal({
       side: 'SELL',
       sl: LAB_DONCHIAN_SPEC.sl,
+      tp: LAB_DONCHIAN_SPEC.tp,
       beTrig: LAB_DONCHIAN_SPEC.beTrig,
       hold: LAB_DONCHIAN_SPEC.hold,
     })
@@ -1559,11 +1560,15 @@ export default function App() {
       {
         side: 'SELL',
         ref: '160.500',
-        stop: '160.660',
+        stop: (160.5 + LAB_DONCHIAN_SPEC.sl * 0.01).toFixed(3),
+        target: (160.5 - LAB_DONCHIAN_SPEC.tp * 0.01).toFixed(3),
         beTrigger: '160.400',
         beLock: '160.490',
-        exitBy: '12:46',
+        exitBy: '12:31',
         slPips: LAB_DONCHIAN_SPEC.sl,
+        tpPips: LAB_DONCHIAN_SPEC.tp,
+        beTrigPips: LAB_DONCHIAN_SPEC.beTrig,
+        beLockPips: LAB_DONCHIAN_SPEC.beLock,
         holdMin: LAB_DONCHIAN_SPEC.hold,
         lagSec: labShadow.liveLagSec,
         test: true,
@@ -1591,6 +1596,7 @@ export default function App() {
       announceLabSignal({
         side: pend.side,
         sl: LAB_DONCHIAN_SPEC.sl,
+        tp: LAB_DONCHIAN_SPEC.tp,
         beTrig: LAB_DONCHIAN_SPEC.beTrig,
         hold: LAB_DONCHIAN_SPEC.hold,
       })
@@ -1605,10 +1611,14 @@ export default function App() {
       side: pend.side,
       ref: card.ref.toFixed(3),
       stop: card.stop.toFixed(3),
+      target: card.target.toFixed(3),
       beTrigger: card.beTrigger.toFixed(3),
       beLock: card.beLockPrice.toFixed(3),
       exitBy: jstHm,
       slPips: LAB_DONCHIAN_SPEC.sl,
+      tpPips: LAB_DONCHIAN_SPEC.tp,
+      beTrigPips: LAB_DONCHIAN_SPEC.beTrig,
+      beLockPips: LAB_DONCHIAN_SPEC.beLock,
       holdMin: LAB_DONCHIAN_SPEC.hold,
       lagSec: labShadow.liveLagSec,
     })
