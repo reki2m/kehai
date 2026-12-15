@@ -29,7 +29,7 @@ export function HistPerformancePanel({ summary, loading }: Props) {
       <div className="hist-perf-head">
         <h2>過去成績</h2>
         <p className="hist-perf-lead">
-          表示ペア · Peak Drive · SL{SIMPLE.slPips}/TP{SIMPLE.tpPips} シミュ
+          表示ペア · 履歴シミュ · SL{SIMPLE.slPips}/TP{SIMPLE.tpPips}
         </p>
       </div>
 

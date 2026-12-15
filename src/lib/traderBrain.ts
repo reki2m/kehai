@@ -87,7 +87,7 @@ function basePolicy(): PeakPolicy {
     autoDisabledSessions: [],
     softAvoidPairs: [],
     mode: 'normal',
-    lesson: 'Peak Drive 基準で待機学習中',
+    lesson: 'ドル円ドンチャン基準で待機学習中',
     updatedAt: Date.now(),
     tradesLearned: 0,
     rollingNet: 0,

@@ -23,7 +23,7 @@ export function RulesPanel({ compact = false }: Props) {
     >
       <h2>ルール</h2>
       <p className="rules-lead">
-        完成形: {LIVE_STRATEGY_LABEL}がライブ通知 · Peakは研究板のみ（通知オフ）·
+        完成形: {LIVE_STRATEGY_LABEL}がライブ · 通貨強弱は監視 ·
         スプレッドGMO想定 · 常勝保証なし
       </p>
       <ol className="rules-list">
@@ -65,15 +65,14 @@ export function RulesPanel({ compact = false }: Props) {
         <li>
           <strong>操作</strong>
           <span>
-            ラボ影のドンチャンサインに従う · Peak机上GOは通知オフ ·
+            ラボ影のドンチャンサインに従う · 他銘柄は監視のみ ·
             決済は途中可 · 取り消しは成績に載せない
           </span>
         </li>
         <li>
           <strong>成績</strong>
           <span>
-            ラボ影が本番ロジック · Peak机上GOの仮想追跡は参考残置 ·
-            実エントリー分は併記
+            ラボ影が本番ロジック · 実エントリー分は併記
           </span>
         </li>
         <li>
@@ -90,7 +89,7 @@ export function RulesPanel({ compact = false }: Props) {
           <strong>関連チャート</strong>
           <span>
             ナス／SOX含む監視は常時 · チャートは関連時のみ ·
-            ピークの下はティック一覧のみ（ボードを覆わない）
+            サイン板の下はティック一覧のみ（ボードを覆わない）
           </span>
         </li>
         <li>
@@ -100,10 +99,9 @@ export function RulesPanel({ compact = false }: Props) {
           </span>
         </li>
         <li>
-          <strong>旧Peak研究板</strong>
+          <strong>通貨強弱</strong>
           <span>
-            5銘柄Peakスキャンは残置だが音声/Discordは出さない（
-            {SIMPLE.slPips}/{SIMPLE.tpPips}基準）
+            縦棒グラフで監視 · クリックで関連チャート · エントリーはドル円のみ
           </span>
         </li>
         {sessions.map((s) => (

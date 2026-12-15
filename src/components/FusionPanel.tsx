@@ -44,7 +44,7 @@ export function FusionPanel({ fusion, loading }: Props) {
             ))}
           </ul>
           <p className="fusion-note">
-            5つANDは検証でPeak Driveに負けたため、エントリーはPeakのまま。ここは合意度の参考。
+            合意度の参考のみ · ライブエントリーはドル円ドンチャン。
           </p>
         </>
       )}

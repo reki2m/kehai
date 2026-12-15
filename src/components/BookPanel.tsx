@@ -63,7 +63,7 @@ export function BookPanel({
                     {s.side === 'BUY' ? '買い' : '売り'}
                   </span>
                   <span className="book-grade">
-                    ピーク {s.grade}
+                    等級 {s.grade}
                   </span>
                 </div>
                 <div className="book-row-meta">
