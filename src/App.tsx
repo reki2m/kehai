@@ -33,6 +33,10 @@ import {
   type LabJournalTrade,
 } from './lib/labJournal'
 import {
+  acceptShadowProposal,
+  syncJournalFromShadow,
+} from './lib/labJournalSync'
+import {
   learnLab,
   loadLabLearn,
   saveLabLearn,
@@ -347,14 +351,27 @@ export default function App() {
   const labAlertedRef = useRef<number | null>(null)
   const labStandbyKeyRef = useRef<string | null>(null)
 
+  // Semi-auto journal: close opens on shadow exit; record when 入った matched.
   useEffect(() => {
-    const next = learnLab({
-      journal: labJournal,
-      shadow: labShadow.trades,
-      nowMs: Date.now(),
+    setLabJournal((prev) => {
+      const r = syncJournalFromShadow(prev, labShadow.trades, labManual)
+      if (!r.changed) return prev
+      saveLabJournal(r.journal)
+      return r.journal
     })
-    setLabLearnState(next)
-    saveLabLearn(next)
+  }, [labShadow.trades, labManual])
+
+  useEffect(() => {
+    setLabLearnState((prev) => {
+      const next = learnLab({
+        journal: labJournal,
+        shadow: labShadow.trades,
+        nowMs: Date.now(),
+        prev,
+      })
+      saveLabLearn(next)
+      return next
+    })
   }, [labJournal, labShadow.trades])
   const [autoRecord, setAutoRecord] = useState<boolean>(() => {
     try {
@@ -3426,6 +3443,13 @@ export default function App() {
                   onJournalClose={(id, exit) => {
                     setLabJournal((prev) => {
                       const next = closeLabJournalTrade(prev, id, exit)
+                      saveLabJournal(next)
+                      return next
+                    })
+                  }}
+                  onAcceptShadow={(s) => {
+                    setLabJournal((prev) => {
+                      const next = acceptShadowProposal(prev, s)
                       saveLabJournal(next)
                       return next
                     })

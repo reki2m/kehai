@@ -33,6 +33,9 @@ function toLedger(t: DonchianTrade): LedgerTrade {
     exitTime: t.exitTime,
     netPips: t.netPips,
     reason: t.reason,
+    signalTime: t.signalTime,
+    entry: t.entry,
+    exit: t.exit,
   }
 }
 

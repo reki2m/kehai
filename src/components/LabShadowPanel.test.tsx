@@ -39,6 +39,7 @@ const base: {
   onAck: () => void
   onJournalEntry: () => void
   onJournalClose: () => void
+  onAcceptShadow: () => void
 } = {
   trades: [],
   snapshotAgeSec: 120,
@@ -51,6 +52,7 @@ const base: {
   onAck: () => {},
   onJournalEntry: () => {},
   onJournalClose: () => {},
+  onAcceptShadow: () => {},
 }
 
 function html(live: DonchianRun | null, nowSec: number, extra: Partial<typeof base> = {}) {

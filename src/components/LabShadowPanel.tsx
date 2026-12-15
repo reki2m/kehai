@@ -14,6 +14,7 @@ import {
   makeLabJournalEntry,
   type LabJournalTrade,
 } from '../lib/labJournal'
+import { listShadowJournalProposals } from '../lib/labJournalSync'
 import type { LabLearnOverlay } from '../lib/labLearn'
 import {
   dailySeries,
@@ -46,6 +47,8 @@ interface Props {
       exit: 'SL' | 'TP' | 'TIME' | 'BE' | 'MANUAL' | 'OTHER'
     },
   ) => void
+  /** One-tap accept a shadow exit into the operator journal. */
+  onAcceptShadow: (t: LedgerTrade) => void
   /** Send a sample voice + Discord alert to verify the setup. */
   onTestAlert?: () => void
 }
@@ -152,6 +155,7 @@ export function LabShadowPanel({
   onAck,
   onJournalEntry,
   onJournalClose,
+  onAcceptShadow,
   onTestAlert,
 }: Props) {
   const [fill, setFill] = useState('')
@@ -161,6 +165,7 @@ export function LabShadowPanel({
   const w = rollupWindows(trades, nowMs)
   const jStats = labJournalStats(journal)
   const openJournal = journal.filter((t) => t.status === 'open')
+  const proposals = listShadowJournalProposals(journal, trades, 6)
   const liveSpec = {
     ...spec,
     standbyPips: learn.standbyPips,
@@ -506,11 +511,29 @@ export function LabShadowPanel({
         </p>
         <p className="lab-note">
           自主学習 [{learn.mode}] {learn.lessons.join(' · ')}
-          {learn.pauseNewSignals ? ' · 新規通知一時停止中' : ''}
+          {learn.pauseNewSignals
+            ? ` · 新規通知一時停止${learn.pauseReason ? `（${learn.pauseReason}）` : ''}`
+            : ''}
+          {learn.resumeHint ? ` · ${learn.resumeHint}` : ''}
         </p>
+        {proposals.length > 0 && (
+          <ul className="lab-recent" aria-label="影からの記録候補">
+            {proposals.map((s) => (
+              <li key={s.id} className={s.netPips >= 0 ? 'up' : 'down'}>
+                <span>
+                  影 {s.side === 'BUY' ? '買' : '売'} {s.reason}{' '}
+                  {signed(s.netPips)}p
+                </span>
+                <button type="button" onClick={() => onAcceptShadow(s)}>
+                  影どおり記録
+                </button>
+              </li>
+            ))}
+          </ul>
+        )}
         <div className="lab-manual-box">
           <p className="lab-note">
-            時間切れ後でも手動で入っていれば必ず記録（学習に使います）
+            「入った」済みは影の決済で自動記録。未記録の影は上の候補から1タップ。時間切れ後の手動も可。
           </p>
           <form
             className="lab-ack"

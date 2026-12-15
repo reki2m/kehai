@@ -1,7 +1,11 @@
 import { describe, expect, it } from 'vitest'
 import { LAB_DONCHIAN_SPEC } from './labDonchian'
 import { applyLabLearn, defaultLabLearn, learnLab } from './labLearn'
-import { makeLabJournalEntry, closeLabJournalTrade, upsertLabJournal } from './labJournal'
+import {
+  closeLabJournalTrade,
+  makeLabJournalEntry,
+  upsertLabJournal,
+} from './labJournal'
 import type { LedgerTrade } from './shadowLedger'
 
 function closedLate(net: number, i: number) {
@@ -20,19 +24,37 @@ function closedLate(net: number, i: number) {
   let list = upsertLabJournal([], t)
   list = closeLabJournalTrade(list, t.id, {
     exitTime: t.entryTime + 100,
-    exitPrice: 150 + (net + 0.2) * 0.01, // BUY: gross = net+0.2
+    exitPrice: 150 + (net + 0.2) * 0.01,
     exit: 'MANUAL',
   })
   return list[0]!
 }
 
+function shadowTrade(
+  exitSec: number,
+  net: number,
+  i: number,
+): LedgerTrade {
+  return {
+    id: `s${i}`,
+    source: 'lab-donchian',
+    pairId: 'USDJPY',
+    side: 'BUY',
+    entryTime: exitSec - 60,
+    exitTime: exitSec,
+    netPips: net,
+    reason: 'SL',
+  }
+}
+
 describe('labLearn', () => {
   it('keeps locked core and can tighten dayLossCap when manual EV is bad', () => {
     const journal = Array.from({ length: 10 }, (_, i) => closedLate(-3, i))
-    const shadow: LedgerTrade[] = []
-    const o = learnLab({ journal, shadow, nowMs: Date.now() })
+    const o = learnLab({ journal, shadow: [], nowMs: Date.now() })
     expect(o.pauseNewSignals).toBe(true)
     expect(o.mode).toBe('defend')
+    expect(o.pauseReason).toMatch(/手動EV/)
+    expect(o.resumeHint).toBeTruthy()
     const spec = applyLabLearn(LAB_DONCHIAN_SPEC, o)
     expect(spec.n).toBe(LAB_DONCHIAN_SPEC.n)
     expect(spec.sl).toBe(LAB_DONCHIAN_SPEC.sl)
@@ -45,21 +67,55 @@ describe('labLearn', () => {
   })
 
   it('pauses new signals when shadow today hits dayLossCap', () => {
-    const now = Date.UTC(2026, 11, 15, 6, 0, 0) // JST 15:00
+    const now = Date.UTC(2026, 11, 15, 6, 0, 0)
     const exitBase = Math.floor(now / 1000) - 1800
-    const shadow: LedgerTrade[] = Array.from({ length: 8 }, (_, i) => ({
-      id: `s${i}`,
-      source: 'lab-donchian' as const,
-      pairId: 'USDJPY',
-      side: 'BUY' as const,
-      entryTime: exitBase + i * 60 - 60,
-      exitTime: exitBase + i * 60,
-      netPips: -12.2,
-      reason: 'SL',
-    }))
+    const shadow = Array.from({ length: 8 }, (_, i) =>
+      shadowTrade(exitBase + i * 60, -12.2, i),
+    )
     const o = learnLab({ journal: [], shadow, nowMs: now })
     expect(o.pauseNewSignals).toBe(true)
     expect(o.mode).toBe('defend')
-    expect(o.lessons.some((l) => l.includes('本日影'))).toBe(true)
+    expect(o.pauseReason).toMatch(/日次上限/)
+    expect(o.resumeHint).toMatch(/JST翌日/)
+  })
+
+  it('soft-defends at month −50 without requiring −80', () => {
+    const now = Date.UTC(2026, 11, 15, 6, 0, 0)
+    const exitBase = Math.floor(now / 1000) - 86400 * 5
+    const shadow = Array.from({ length: 12 }, (_, i) =>
+      shadowTrade(exitBase + i * 3600, -5, i),
+    )
+    const o = learnLab({ journal: [], shadow, nowMs: now })
+    expect(o.mode).toBe('defend')
+    expect(o.dayLossCap).toBeLessThanOrEqual(64)
+    expect(o.lessons.some((l) => l.includes('先に締める'))).toBe(true)
+  })
+
+  it('resumes pause when last 3 JST days are net positive', () => {
+    const now = Date.UTC(2026, 11, 15, 6, 0, 0)
+    const nowSec = Math.floor(now / 1000)
+    // Bad journal EV would pause, but 3-day shadow recovery clears it.
+    const journal = Array.from({ length: 10 }, (_, i) => closedLate(-3, i))
+    const shadow: LedgerTrade[] = []
+    for (let d = 0; d < 3; d++) {
+      for (let i = 0; i < 3; i++) {
+        shadow.push(
+          shadowTrade(nowSec - d * 86400 - i * 600, 4, d * 10 + i),
+        )
+      }
+    }
+    const o = learnLab({
+      journal,
+      shadow,
+      nowMs: now,
+      prev: {
+        ...defaultLabLearn(),
+        pauseNewSignals: true,
+        pausedAtDay: '2026-12-14',
+        pauseReason: '手動EV',
+      },
+    })
+    expect(o.pauseNewSignals).toBe(false)
+    expect(o.lessons.some((l) => l.includes('通知再開'))).toBe(true)
   })
 })
