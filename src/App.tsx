@@ -11,6 +11,7 @@ import { FusionPanel } from './components/FusionPanel'
 import { LearnPanel } from './components/LearnPanel'
 import { DayReportPanel } from './components/DayReportPanel'
 import { LabShadowPanel } from './components/LabShadowPanel'
+import { LabFleetPanel } from './components/LabFleetPanel'
 import { getDeskPairProfile } from './lib/deskPairProfiles'
 import { SystemReportPanel } from './components/SystemReportPanel'
 import { useLabShadow } from './hooks/useLabShadow'
@@ -3521,8 +3522,9 @@ export default function App() {
             {deskMode === 'lab' && (
               <>
                 <p className="lab-banner">
-                  完成形 · ドル円ドンチャン · 全履歴＋学習＋クラウド同期
+                  完成形 · holdout合格のみラボ掲載 · ドル円ドンチャンがライブ
                 </p>
+                <LabFleetPanel />
                 <LabShadowPanel
                   trades={labShadow.trades}
                   live={labShadow.live}
