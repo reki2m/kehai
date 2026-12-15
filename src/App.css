@@ -6503,6 +6503,44 @@
   }
 }
 
+.lab-desk-score {
+  margin: 0.45rem 0 0.35rem;
+  padding: 0.4rem 0.5rem;
+  border: 1px solid rgba(125, 211, 252, 0.32);
+  background: rgba(15, 23, 42, 0.34);
+}
+
+.lab-desk-score-line {
+  margin: 0 0 0.3rem;
+}
+
+.lab-desk-score-cols {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0.45rem;
+}
+
+.lab-desk-score-cols ul {
+  list-style: none;
+  margin: 0.15rem 0 0;
+  padding: 0;
+  display: grid;
+  gap: 0.12rem;
+  font-size: 0.68rem;
+  color: var(--muted);
+}
+
+.lab-desk-score-cols li {
+  padding: 0.08rem 0;
+  border-top: 1px solid rgba(148, 163, 184, 0.12);
+}
+
+@media (max-width: 520px) {
+  .lab-desk-score-cols {
+    grid-template-columns: 1fr;
+  }
+}
+
 .lab-fullspan {
   margin: 0.45rem 0 0.55rem;
   padding: 0.45rem 0.5rem;

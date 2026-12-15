@@ -21,7 +21,7 @@ interface Props {
   onKeyChange: (key: string | null) => void
 }
 
-/** Compact cloud / file sync controls for lab journal+learn+core. */
+/** Local-first journal/learn/core backup. Cloud Upstash is optional. */
 export function LabCloudSyncBar({
   busy,
   status,
@@ -33,66 +33,16 @@ export function LabCloudSyncBar({
 }: Props) {
   const [key, setKey] = useState(() => loadSyncKey() ?? '')
   const [showKey, setShowKey] = useState(false)
+  const [showCloud, setShowCloud] = useState(false)
   const fileRef = useRef<HTMLInputElement>(null)
 
   return (
-    <div className="lab-cloud" aria-label="ラボクラウド同期">
+    <div className="lab-cloud" aria-label="ラボバックアップ">
       <p className="lab-note">
-        クラウド同期 · ジャーナル / 学習 / コア進化
-        {meta.lastPullAt
-          ? ` · 取得 ${new Date(meta.lastPullAt).toLocaleString('ja-JP', { timeZone: 'Asia/Tokyo' })}`
-          : ''}
-        {meta.lastPushAt
-          ? ` · 送信 ${new Date(meta.lastPushAt).toLocaleString('ja-JP', { timeZone: 'Asia/Tokyo' })}`
-          : ''}
-      </p>
-      <p className="lab-note">
-        必須設定なし（2020-26学習はアプリ同梱）· 端末またぎだけ同期キー ·
-        クラウド本線はサーバの Upstash · GMO発注はサーバのプロキシURL
+        ローカル運用でOK · バックアップはファイル書き出しが本線（Upstashクラウドは任意）·
+        2020-26学習priorはリポジトリ同梱
       </p>
       <div className="lab-ack lab-cloud-row">
-        <input
-          type={showKey ? 'text' : 'password'}
-          value={key}
-          placeholder="同期キー（端末間で同じ鍵）"
-          aria-label="同期キー"
-          onChange={(e) => setKey(e.target.value.trim())}
-          autoComplete="off"
-        />
-        <button
-          type="button"
-          onClick={() => {
-            saveSyncKey(key || null)
-            onKeyChange(key || null)
-          }}
-        >
-          鍵を保存
-        </button>
-        <button
-          type="button"
-          onClick={() => {
-            const k = generateSyncKey()
-            setKey(k)
-            saveSyncKey(k)
-            onKeyChange(k)
-            setShowKey(true)
-          }}
-        >
-          新規キー
-        </button>
-        <button type="button" onClick={() => setShowKey((v) => !v)}>
-          {showKey ? '隠す' : '表示'}
-        </button>
-      </div>
-      {key ? (
-        <p className="lab-note">キー {maskSyncKey(key)} · 他端末に同じキーを貼る</p>
-      ) : (
-        <p className="lab-note">キー未設定 · 新規キーか、他端末のキーを貼って保存</p>
-      )}
-      <div className="lab-ack lab-cloud-row">
-        <button type="button" disabled={busy || !key} onClick={onSyncNow}>
-          {busy ? '同期中…' : '今すぐ同期'}
-        </button>
         <button
           type="button"
           onClick={() => downloadLabCloudBundle(onExportBundle())}
@@ -120,14 +70,71 @@ export function LabCloudSyncBar({
             })
           }}
         />
+        <button type="button" onClick={() => setShowCloud((v) => !v)}>
+          {showCloud ? 'クラウド設定を隠す' : 'クラウド同期（任意）'}
+        </button>
       </div>
-      {status && <p className="lab-note">{status}</p>}
-      {meta.lastError && (
-        <p className="lab-note down">前回エラー: {meta.lastError}</p>
+      {showCloud && (
+        <>
+          <p className="lab-note">
+            端末またぎのクラウド本線は Vercel の Upstash が必要。無くてもファイルで十分。
+            {meta.lastPullAt
+              ? ` · 取得 ${new Date(meta.lastPullAt).toLocaleString('ja-JP', { timeZone: 'Asia/Tokyo' })}`
+              : ''}
+            {meta.lastPushAt
+              ? ` · 送信 ${new Date(meta.lastPushAt).toLocaleString('ja-JP', { timeZone: 'Asia/Tokyo' })}`
+              : ''}
+          </p>
+          <div className="lab-ack lab-cloud-row">
+            <input
+              type={showKey ? 'text' : 'password'}
+              value={key}
+              placeholder="同期キー（任意）"
+              aria-label="同期キー"
+              onChange={(e) => setKey(e.target.value.trim())}
+              autoComplete="off"
+            />
+            <button
+              type="button"
+              onClick={() => {
+                saveSyncKey(key || null)
+                onKeyChange(key || null)
+              }}
+            >
+              鍵を保存
+            </button>
+            <button
+              type="button"
+              onClick={() => {
+                const k = generateSyncKey()
+                setKey(k)
+                saveSyncKey(k)
+                onKeyChange(k)
+                setShowKey(true)
+              }}
+            >
+              新規キー
+            </button>
+            <button type="button" onClick={() => setShowKey((v) => !v)}>
+              {showKey ? '隠す' : '表示'}
+            </button>
+            <button type="button" disabled={busy || !key} onClick={onSyncNow}>
+              {busy ? '同期中…' : '今すぐ同期'}
+            </button>
+          </div>
+          {key ? (
+            <p className="lab-note">
+              キー {maskSyncKey(key)} · Upstash未設定なら同期は失敗し、ファイルを使ってください
+            </p>
+          ) : (
+            <p className="lab-note">キー未設定 · クラウドを使うときだけ発行</p>
+          )}
+        </>
       )}
-      <p className="lab-note">
-        クラウドには Vercel の UPSTASH_REDIS_REST_URL / TOKEN が必要。未設定時はファイル同期で端末間を引き継げます。
-      </p>
+      {status && <p className="lab-note">{status}</p>}
+      {meta.lastError && showCloud && (
+        <p className="lab-note down">前回クラウドエラー: {meta.lastError}</p>
+      )}
     </div>
   )
 }

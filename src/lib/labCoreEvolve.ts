@@ -10,12 +10,25 @@ import {
 } from './labDonchian'
 import { adoptAuditedCore } from './labCoreAllowlist'
 import {
+  fullSpanSeasonalTighten,
+  fullSpanSuggestsDefend,
+} from './labFullSpanPrior'
+import {
   holdoutSuggestsExpand,
   holdoutSuggestsSelective,
 } from './labHoldoutPrior'
 import { labJournalStats, type LabJournalTrade } from './labJournal'
 import type { LedgerTrade } from './shadowLedger'
 import { rollupWindows } from './shadowLedger'
+
+function jstMonth(nowMs: number): number {
+  const parts = new Intl.DateTimeFormat('en-US', {
+    timeZone: 'Asia/Tokyo',
+    month: 'numeric',
+  }).formatToParts(new Date(nowMs))
+  const m = parts.find((p) => p.type === 'month')?.value
+  return m ? Number(m) : 1
+}
 
 /** Hard bands — never leave this box (anti-overfit). */
 export const CORE_BANDS = {
@@ -121,21 +134,37 @@ export function proposeLabCore(input: {
   const reasons: string[] = []
   let { n, atrMin, cool, sl, tp, hold } = prev
 
+  const winPct = j.winRate ?? shadow.month.winRate
+  const sampleN = Math.max(j.closedN, shadow.month.n)
+  const spanDefend = fullSpanSuggestsDefend({
+    monthNet: shadow.month.netPips,
+    winPct,
+    n: sampleN,
+  })
   const selective = holdoutSuggestsSelective({
     monthNet: shadow.month.netPips,
-    winPct: j.winRate ?? shadow.month.winRate,
-    n: Math.max(j.closedN, shadow.month.n),
+    winPct,
+    n: sampleN,
   })
   const expand = holdoutSuggestsExpand({
     monthNet: shadow.month.netPips,
-    winPct: j.winRate ?? shadow.month.winRate,
+    winPct,
     n: shadow.month.n,
   })
+  const calMonth = jstMonth(now)
+  const seasonal = fullSpanSeasonalTighten(calMonth)
 
   if (selective) {
     cool = Math.min(CORE_BANDS.cool.max, cool + CORE_BANDS.cool.step)
     atrMin = Math.min(CORE_BANDS.atrMin.max, atrMin + CORE_BANDS.atrMin.step)
-    reasons.push('弱い月パターン→cool/ATRを帯内で＋')
+    reasons.push(
+      spanDefend
+        ? '2020-26弱月指紋→cool/ATRを帯内で＋'
+        : '弱い月パターン→cool/ATRを帯内で＋',
+    )
+  } else if (seasonal) {
+    cool = Math.min(CORE_BANDS.cool.max, cool + CORE_BANDS.cool.step)
+    reasons.push(`2020-26季節弱月(${calMonth}月)→coolを帯内で＋`)
   } else if (expand) {
     atrMin = Math.max(CORE_BANDS.atrMin.min, atrMin - CORE_BANDS.atrMin.step)
     cool = Math.max(CORE_BANDS.cool.min, cool - CORE_BANDS.cool.step)

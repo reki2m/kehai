@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import {
   USDJPY_FULL_SPAN_PRIOR,
+  assertFullSpanPriorIntegrity,
   fullSpanSeasonalTighten,
   fullSpanSeedLessons,
   fullSpanSuggestsDefend,
@@ -31,5 +32,9 @@ describe('labFullSpanPrior', () => {
     expect(
       fullSpanSuggestsDefend({ monthNet: 80, winPct: 60, n: 20 }),
     ).toBe(false)
+  })
+
+  it('passes prior integrity for soft learn wiring', () => {
+    expect(assertFullSpanPriorIntegrity()).toEqual({ ok: true, reason: 'ok' })
   })
 })

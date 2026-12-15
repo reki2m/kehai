@@ -23,6 +23,7 @@ import { labRitualMode } from '../lib/labRitual'
 import { LabCloudSyncBar } from './LabCloudSyncBar'
 import { LabWeeklyReportPanel } from './LabWeeklyReportPanel'
 import { LabBrokerBox } from './LabBrokerBox'
+import { LabDeskScorePanel } from './LabDeskScorePanel'
 import { LabFullSpanPanel } from './LabFullSpanPanel'
 import { LabRitualPanel } from './LabRitualPanel'
 import {
@@ -272,6 +273,7 @@ export function LabShadowPanel({
         onKeyChange={onSyncKeyChange}
       />
 
+      <LabDeskScorePanel />
       <LabFullSpanPanel nowMs={nowMs} />
 
       {liveLagSec != null && liveLagSec > 15 && (

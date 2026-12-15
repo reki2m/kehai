@@ -24,8 +24,8 @@ function px(n: number): string {
 }
 
 /**
- * GMO board + confirm-required market order via server proxy.
- * Auto-order is hard-off.
+ * Optional GMO board + confirm-required market order via server proxy.
+ * Without proxy env, stays as manual-trade guidance (not an error).
  */
 export function LabBrokerBox({
   side,
@@ -39,6 +39,7 @@ export function LabBrokerBox({
   const [busy, setBusy] = useState(false)
   const [status, setStatus] = useState<string | null>(null)
   const [confirmOpen, setConfirmOpen] = useState(false)
+  const [expanded, setExpanded] = useState(false)
 
   useEffect(() => {
     let cancelled = false
@@ -61,18 +62,41 @@ export function LabBrokerBox({
     target,
     signalTime,
   })
+  const connected = board?.source === 'proxy'
+
+  if (!connected) {
+    return (
+      <div className="lab-broker" aria-label="GMO手動ガイド">
+        <p className="lab-note">
+          GMOアプリ発注は未接続（任意・無くてOK）· 手動でGMO成行 → 「入った」で記録
+        </p>
+        <p className="lab-note">
+          目安 損切 {px(stop)} · 利確 {px(target)} · 自動発注オフ固定
+        </p>
+        {!expanded ? (
+          <div className="lab-ack">
+            <button type="button" onClick={() => setExpanded(true)}>
+              プロキシ発注について
+            </button>
+          </div>
+        ) : (
+          <p className="lab-note">
+            {board?.message ??
+              '使うときだけ Vercel に GMO_BROKER_PROXY_URL を足せば接続できます。今は手動で十分です。'}
+          </p>
+        )}
+      </div>
+    )
+  }
 
   return (
     <div className="lab-broker" aria-label="GMOプロキシ発注">
       <p className="lab-note">
-        GMOプロキシ · 自動発注 {LAB_AUTO_ORDER ? 'ON' : 'オフ固定'} ·
+        GMOプロキシ接続中 · 自動発注 {LAB_AUTO_ORDER ? 'ON' : 'オフ固定'} ·
         APIキーはサーバのみ
       </p>
       <p className="lab-note">
-        気配{' '}
-        {board?.source === 'proxy'
-          ? `Bid ${px(board.bid)} / Ask ${px(board.ask)}（${board.spreadPips}p）`
-          : board?.message ?? '未接続'}
+        気配 Bid {px(board.bid)} / Ask {px(board.ask)}（{board.spreadPips}p）
       </p>
       {!confirmOpen ? (
         <div className="lab-ack">
