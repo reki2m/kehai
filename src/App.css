@@ -1242,7 +1242,7 @@
   flex: 1 1 auto;
   min-height: 0;
   width: 100%;
-  max-width: 15.5rem;
+  max-width: 16.5rem;
   border: 1px solid var(--line);
   background: rgba(6, 16, 20, 0.72);
   padding: 0.18rem 0.28rem 0.22rem;
@@ -1252,118 +1252,97 @@
 }
 
 .desk-strength-sub {
-  margin: 0.35rem 0 0.1rem !important;
+  margin: 0.25rem 0 0.08rem !important;
 }
 
 .desk-strength-meter {
   flex: 1 1 auto;
   min-height: 0;
   width: 100%;
-  max-width: 15.5rem;
+  max-width: 16.5rem;
   border: 1px solid var(--line);
   background: rgba(6, 16, 20, 0.72);
   padding: 0.18rem 0.28rem 0.22rem;
   display: flex;
   flex-direction: column;
-  gap: 0.12rem;
+  gap: 0.1rem;
 }
 
-.dsm-axis {
-  display: grid;
-  grid-template-columns: 1fr auto 1fr;
-  font-size: 0.52rem;
-  color: var(--muted);
-  padding: 0 2.6rem 0 2.1rem;
-}
-
-.dsm-axis span:first-child {
-  text-align: left;
-}
-
-.dsm-axis span:last-child {
-  text-align: right;
-}
-
-.dsm-bars {
-  list-style: none;
-  margin: 0;
-  padding: 0;
-  display: flex;
-  flex-direction: column;
-  gap: 0.12rem;
-  min-height: 0;
-  overflow: auto;
-}
-
-.dsm-row {
+.dsm-chart-wrap {
   width: 100%;
-  display: grid;
-  grid-template-columns: 2.1rem minmax(0, 1fr) 2.4rem;
-  gap: 0.2rem;
-  align-items: center;
-  margin: 0;
-  padding: 0.1rem 0;
-  border: 0;
-  background: transparent;
-  color: inherit;
-  font: inherit;
-  cursor: pointer;
+  min-height: 7.2rem;
+  margin: 0.05rem 0 0.1rem;
 }
 
-.dsm-label {
-  font-size: 0.68rem;
-  text-align: left;
+.dsm-chart {
+  display: block;
+  width: 100%;
+  height: auto;
+  overflow: visible;
 }
 
-.dsm-score {
-  font-size: 0.62rem;
+.dsm-plot {
+  fill: color-mix(in srgb, var(--line) 18%, transparent);
+  stroke: color-mix(in srgb, var(--line) 70%, transparent);
+  stroke-width: 0.75;
+}
+
+.dsm-zero-line {
+  stroke: color-mix(in srgb, var(--text) 55%, transparent);
+  stroke-width: 1;
+}
+
+.dsm-grid {
+  stroke: color-mix(in srgb, var(--line) 55%, transparent);
+  stroke-width: 0.5;
+  stroke-dasharray: 2 2;
+}
+
+.dsm-tick,
+.dsm-axis-tag {
+  fill: var(--muted);
+  font-size: 7px;
   font-variant-numeric: tabular-nums;
-  text-align: right;
-  color: var(--muted);
 }
 
-.dsm-track {
-  position: relative;
-  height: 0.55rem;
-  border-radius: 1px;
-  background: color-mix(in srgb, var(--line) 55%, transparent);
-  overflow: hidden;
+.dsm-col-label {
+  fill: var(--text);
+  font-size: 8px;
 }
 
-.dsm-zero {
-  position: absolute;
-  left: 50%;
-  top: 0;
-  bottom: 0;
-  width: 1px;
-  background: color-mix(in srgb, var(--text) 45%, transparent);
-  transform: translateX(-50%);
-  z-index: 1;
+.dsm-col-score {
+  font-size: 7.5px;
+  font-variant-numeric: tabular-nums;
 }
 
-.dsm-fill {
-  position: absolute;
-  top: 0;
-  bottom: 0;
-  width: 0;
+.dsm-col-score.is-strong {
+  fill: #5eead4;
 }
 
-.dsm-fill.right {
-  left: 50%;
-  background: color-mix(in srgb, #5eead4 75%, transparent);
+.dsm-col-score.is-weak {
+  fill: #fca5a5;
 }
 
-.dsm-fill.left {
-  right: 50%;
-  background: color-mix(in srgb, #fca5a5 75%, transparent);
+.dsm-bar {
+  cursor: pointer;
+  transition: opacity 0.12s ease;
 }
 
-.dsm-row.is-strong .dsm-label {
-  color: #5eead4;
+.dsm-bar.is-strong {
+  fill: color-mix(in srgb, #5eead4 82%, #0f766e);
 }
 
-.dsm-row.is-weak .dsm-label {
-  color: #fca5a5;
+.dsm-bar.is-weak {
+  fill: color-mix(in srgb, #fca5a5 82%, #9f1239);
+}
+
+.dsm-col:hover .dsm-bar {
+  opacity: 0.88;
+}
+
+.dsm-hit {
+  fill: transparent;
+  cursor: pointer;
 }
 
 .dsm-pairs {
