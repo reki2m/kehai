@@ -198,7 +198,7 @@ function parseCalendarRows(rows: FfRow[]): CalendarEvent[] {
   const out: CalendarEvent[] = []
   for (const r of rows) {
     const country = (r.country ?? '').toUpperCase()
-    if (!['USD', 'JPY', 'EUR', 'GBP'].includes(country)) continue
+    if (!['USD', 'JPY', 'EUR', 'GBP', 'AUD'].includes(country)) continue
     const impact = (r.impact ?? 'Low') as NewsImpact
     if (impact === 'Holiday') continue
     const title = r.title ?? ''
@@ -232,19 +232,85 @@ function localizeEvents(events: CalendarEvent[]): CalendarEvent[] {
   }))
 }
 
-/** Forex Factory calendar (USD/JPY focus) via faireconomy mirror / CI snapshot. */
-export async function fetchCalendarEvents(): Promise<CalendarEvent[]> {
-  if (!import.meta.env.DEV) {
+export type CalendarSource = 'live-data' | 'ff-live' | 'dev-ff'
+
+export interface CalendarBundle {
+  events: CalendarEvent[]
+  fetchedAt: number | null
+  source: CalendarSource
+}
+
+async function loadLiveDataCalendar(): Promise<CalendarBundle | null> {
+  try {
     const res = await fetch(liveNewsUrl('calendar'))
-    if (!res.ok) throw new Error(`calendar snapshot ${res.status}`)
-    const data = (await res.json()) as { events?: CalendarEvent[] }
-    if (!data.events?.length) throw new Error('calendar empty')
-    return localizeEvents(data.events)
+    if (!res.ok) return null
+    const data = (await res.json()) as {
+      events?: CalendarEvent[]
+      fetchedAt?: number
+    }
+    if (!data.events?.length) return null
+    return {
+      events: localizeEvents(data.events),
+      fetchedAt:
+        typeof data.fetchedAt === 'number' ? data.fetchedAt : null,
+      source: 'live-data',
+    }
+  } catch {
+    return null
   }
-  const res = await fetch(apiUrl('/api/ff/ff_calendar_thisweek.json'))
-  if (!res.ok) throw new Error(`calendar ${res.status}`)
-  const rows = (await res.json()) as FfRow[]
-  return parseCalendarRows(rows)
+}
+
+async function loadFfLiveCalendar(): Promise<CalendarBundle | null> {
+  const urls = import.meta.env.DEV
+    ? [apiUrl('/api/ff/ff_calendar_thisweek.json')]
+    : [
+        'https://nfs.faireconomy.media/ff_calendar_thisweek.json',
+        apiUrl('/api/ff/ff_calendar_thisweek.json'),
+      ]
+  for (const url of urls) {
+    try {
+      const res = await fetch(url, {
+        signal: AbortSignal.timeout(10_000),
+      })
+      if (!res.ok) continue
+      const rows = (await res.json()) as FfRow[]
+      const events = parseCalendarRows(rows)
+      if (!events.length) continue
+      return {
+        events,
+        fetchedAt: Math.floor(Date.now() / 1000),
+        source: import.meta.env.DEV ? 'dev-ff' : 'ff-live',
+      }
+    } catch {
+      /* try next */
+    }
+  }
+  return null
+}
+
+/**
+ * Forex Factory calendar via CI live-data, with FF live fallback when the
+ * snapshot is missing/empty/stale (so actuals stay fresh after NY close).
+ */
+export async function fetchCalendarBundle(): Promise<CalendarBundle> {
+  const live = await loadLiveDataCalendar()
+  const nowSec = Math.floor(Date.now() / 1000)
+  const stale =
+    live == null ||
+    live.fetchedAt == null ||
+    nowSec - live.fetchedAt > 90 * 60
+  if (live && !stale) return live
+
+  const ff = await loadFfLiveCalendar()
+  if (ff) return ff
+  if (live) return live
+  throw new Error('calendar empty')
+}
+
+/** Forex Factory calendar (desk currencies) via live-data / FF fallback. */
+export async function fetchCalendarEvents(): Promise<CalendarEvent[]> {
+  const b = await fetchCalendarBundle()
+  return b.events
 }
 
 /** Events due within leadSec that meet minImportance (default 3). */

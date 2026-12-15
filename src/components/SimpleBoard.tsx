@@ -1,4 +1,5 @@
 import { SIMPLE, type SimpleSignal } from '../lib/simpleSignal'
+import { LAB_DONCHIAN_SPEC } from '../lib/labDonchian'
 import type { PairMeta } from '../lib/pairs'
 import { unitLabel } from '../lib/pairs'
 
@@ -251,35 +252,37 @@ export function SimpleBoard({
         )}
 
         <p className="simple-risk">
-          リスク SL{signal.slPips}/TP{signal.tpPips} {unitLabel(pair)}
-          （ATR連動 · 基準ATR2→12/24）
+          {pair.id === 'USDJPY' ? (
+            <>
+              リスク SL{LAB_DONCHIAN_SPEC.sl}/TP{LAB_DONCHIAN_SPEC.tp}{' '}
+              {unitLabel(pair)}
+              （ドンチャンロック · hold{LAB_DONCHIAN_SPEC.hold} · BE+
+              {LAB_DONCHIAN_SPEC.beTrig}/+{LAB_DONCHIAN_SPEC.beLock}）
+            </>
+          ) : (
+            <>監視のみ · ライブエントリーはドル円ドンチャン</>
+          )}
           {signal.sessionLabel ? ` · ${signal.sessionLabel}` : ''}
         </p>
-        <p className="simple-meta">
-          スプレッド見積 {signal.spreadPips.toFixed(2)}p · SSL{' '}
-          {signal.sslSide === 'buy'
-            ? '買い側'
-            : signal.sslSide === 'sell'
-              ? '売り側'
-              : '—'}
-          {signal.utFlip ? ' · UTフリップ' : ''}
-          {signal.trailDistancePips != null
-            ? ` · UTまで ${signal.trailDistancePips.toFixed(1)}p`
-            : ''}
-        </p>
+        {pair.id === 'USDJPY' && (
+          <p className="simple-meta">
+            スプレッド見積 {LAB_DONCHIAN_SPEC.spreadPips.toFixed(2)}p · N
+            {LAB_DONCHIAN_SPEC.n} · ATR≥{LAB_DONCHIAN_SPEC.atrMin} · cool
+            {LAB_DONCHIAN_SPEC.cool}
+            {LAB_DONCHIAN_SPEC.dayLossCap != null
+              ? ` · 日次−${LAB_DONCHIAN_SPEC.dayLossCap}p停止`
+              : ''}
+          </p>
+        )}
 
         <ol className="simple-howto">
           <li>
-            Heavy {SIMPLE.lots}枚固定 · 本数制限なし · 日次約+
-            {SIMPLE.verified.dailyPips}p · EV +{SIMPLE.verified.evPips}p
+            ライブはドル円ドンチャン固定 · SL{LAB_DONCHIAN_SPEC.sl}/TP
+            {LAB_DONCHIAN_SPEC.tp} · hold{LAB_DONCHIAN_SPEC.hold}分
           </li>
           <li>
-            HTFオフ · WT+DI+RSI · ADX≥{SIMPLE.adxMin} · cool
-            {SIMPLE.entryCooldownBars} · SL{SIMPLE.slPips}/TP
-            {SIMPLE.tpPips} · hold{SIMPLE.maxHoldBars} · BE+
-            {SIMPLE.beTriggerPips}/+{SIMPLE.beLockPips} · 日次−
-            {SIMPLE.dailyLossCapPips}p（約
-            {(SIMPLE.dailyLossCapPips * SIMPLE.yenPerPip) / 10000}万円）停止
+            接近≤{LAB_DONCHIAN_SPEC.standbyPips}pで待機 · 日次−
+            {LAB_DONCHIAN_SPEC.dayLossCap ?? '—'}pで停止 · 枚数は運用裁量
           </li>
           <li>買い値・売り値はチャート上余白に表示</li>
           <li>建玉中は上部に±pips · 切ったらリセット</li>

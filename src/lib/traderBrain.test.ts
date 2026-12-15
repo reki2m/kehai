@@ -30,11 +30,13 @@ describe('learn risk governor', () => {
     const next = learn(
       {
         stats: stats([closed(5, 1), closed(-3, 2)]),
-        atrPips: 1.8,
+        atrPips: 3.2,
       },
       defaultBrain(),
     )
     expect(next.policy.mode).toBe('normal')
+    expect(next.policy.slPips).toBe(12)
+    expect(next.policy.tpPips).toBe(40)
     expect(
       Object.prototype.hasOwnProperty.call(next.policy, 'maxTradesPerDay'),
     ).toBe(false)
@@ -45,7 +47,7 @@ describe('learn risk governor', () => {
     const next = learn(
       {
         stats: stats(losses),
-        atrPips: 1.8,
+        atrPips: 3.2,
       },
       defaultBrain(),
     )

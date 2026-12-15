@@ -216,9 +216,15 @@ export function subscribeBiquoteTicksMany(
   let stopped = false
   let conn: HubConnection | null = null
 
+  // Skip SignalR when a prior negotiate failed this session (CORS / blocked).
+  // REST poll remains the live path — avoids console spam from reconnect loops.
+  const hubDisabledKey = 'kehai-biquote-hub-off'
+  if (typeof sessionStorage !== 'undefined' && sessionStorage.getItem(hubDisabledKey)) {
+    return () => {}
+  }
+
   const connection = new HubConnectionBuilder()
     .withUrl(`${BASE}/hubs/tick`)
-    .withAutomaticReconnect([0, 1000, 2000, 5000, 10000])
     .configureLogging(LogLevel.None)
     .build()
 
@@ -255,6 +261,11 @@ export function subscribeBiquoteTicksMany(
         }
       }
     } catch {
+      try {
+        sessionStorage.setItem(hubDisabledKey, '1')
+      } catch {
+        /* ignore */
+      }
       /* REST poll remains the fallback */
     }
   })()

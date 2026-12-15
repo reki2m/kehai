@@ -1,10 +1,10 @@
 import { useEffect, useRef, useState } from 'react'
 import {
-  LAB_DONCHIAN_SPEC,
   runDonchian,
   type DonchianRun,
   type DonchianTrade,
 } from '../lib/labDonchian'
+import { getLabActiveSpec } from '../lib/labActiveSpec'
 import { fetchLiveCandles, fetchSnapshotM1 } from '../lib/liveRates'
 import type { Candle } from '../lib/marketData'
 import {
@@ -33,6 +33,9 @@ function toLedger(t: DonchianTrade): LedgerTrade {
     exitTime: t.exitTime,
     netPips: t.netPips,
     reason: t.reason,
+    signalTime: t.signalTime,
+    entry: t.entry,
+    exit: t.exit,
   }
 }
 
@@ -76,8 +79,9 @@ export function useLabShadow(): LabShadowState {
         const nowSec = Math.floor(Date.now() / 1000)
         const snap = completed(await fetchSnapshotM1('USDJPY'), nowSec)
         if (cancelled) return
-        if (snap.length > WARMUP_BARS + LAB_DONCHIAN_SPEC.n) {
-          const run = runDonchian(snap, LAB_DONCHIAN_SPEC)
+        const spec = getLabActiveSpec()
+        if (snap.length > WARMUP_BARS + spec.n) {
+          const run = runDonchian(snap, spec)
           const from = snap[WARMUP_BARS]!.time
           const incoming = run.trades
             .filter((t) => t.entryTime >= from)
@@ -105,8 +109,9 @@ export function useLabShadow(): LabShadowState {
         const lv = await fetchLiveCandles('USDJPY', '1m')
         if (cancelled) return
         const done = completed(lv.candles, nowSec)
-        if (done.length > LAB_DONCHIAN_SPEC.n + 20) {
-          setLive(runDonchian(done, LAB_DONCHIAN_SPEC))
+        const spec = getLabActiveSpec()
+        if (done.length > spec.n + 20) {
+          setLive(runDonchian(done, spec))
           setLiveLag(Math.max(0, nowSec - (done[done.length - 1]!.time + 60)))
         }
         setLiveSource(lv.source)

@@ -25,6 +25,10 @@ export interface LedgerTrade {
   exitTime: number
   netPips: number
   reason: string
+  /** Optional enrich for journal sync (lab shadow). */
+  signalTime?: number
+  entry?: number
+  exit?: number
 }
 
 export interface PerfRollup {

@@ -11,6 +11,41 @@ import { FusionPanel } from './components/FusionPanel'
 import { LearnPanel } from './components/LearnPanel'
 import { DayReportPanel } from './components/DayReportPanel'
 import { LabShadowPanel } from './components/LabShadowPanel'
+import { LabFleetPanel } from './components/LabFleetPanel'
+import { labProductBanner } from './lib/labProduct'
+import {
+  closeLabJournalTrade,
+  loadLabJournal,
+  saveLabJournal,
+  upsertLabJournal,
+  type LabJournalTrade,
+} from './lib/labJournal'
+import {
+  acceptShadowProposal,
+  syncJournalFromShadow,
+} from './lib/labJournalSync'
+import {
+  learnLab,
+  loadLabLearn,
+  saveLabLearn,
+  type LabLearnOverlay,
+} from './lib/labLearn'
+import { applyCoreDelta, evolveLabCore } from './lib/labCoreEvolve'
+import {
+  loadLabCore,
+  saveLabCore,
+  type LabCoreState,
+} from './lib/labCoreStore'
+import { setLabActiveSpec } from './lib/labActiveSpec'
+import {
+  buildLabCloudBundle,
+  loadSyncKey,
+  loadSyncMeta,
+  saveSyncMeta,
+  syncLabCloudRoundTrip,
+  type LabCloudBundle,
+  type LabSyncMeta,
+} from './lib/labCloudSync'
 import { getDeskPairProfile } from './lib/deskPairProfiles'
 import { SystemReportPanel } from './components/SystemReportPanel'
 import { useLabShadow } from './hooks/useLabShadow'
@@ -84,12 +119,13 @@ import {
 import type { Candle } from './lib/marketData'
 import {
   eventsDueSoon,
-  fetchCalendarEvents,
+  fetchCalendarBundle,
   fetchHeadlines,
   isMarketVoiceHeadline,
   type CalendarEvent,
   type Headline,
 } from './lib/newsFeed'
+import { crossedNyClose } from './lib/nyDeskDay'
 import {
   fetchOfficialXHeadlines,
   fetchSquawkXHeadlines,
@@ -284,6 +320,8 @@ export default function App() {
   const [, setLiveError] = useState<string | null>(null)
   const [liveLoading, setLiveLoading] = useState(false)
   const [events, setEvents] = useState<CalendarEvent[]>([])
+  const [calFetchedAt, setCalFetchedAt] = useState<number | null>(null)
+  const [calSource, setCalSource] = useState<string | null>(null)
   const [headlines, setHeadlines] = useState<Headline[]>([])
   const [newsLoading, setNewsLoading] = useState(false)
   const [newsError, setNewsError] = useState<string | null>(null)
@@ -336,6 +374,126 @@ export default function App() {
   const [labManual, setLabManual] = useState<LabManualEntry[]>(() =>
     loadLabManual(),
   )
+  const [labJournal, setLabJournal] = useState<LabJournalTrade[]>(() =>
+    loadLabJournal(),
+  )
+  const [labLearnState, setLabLearnState] = useState<LabLearnOverlay>(() =>
+    loadLabLearn(),
+  )
+  const [labCore, setLabCore] = useState<LabCoreState>(() => loadLabCore())
+  const [labSyncBusy, setLabSyncBusy] = useState(false)
+  const [labSyncStatus, setLabSyncStatus] = useState<string | null>(null)
+  const [labSyncMeta, setLabSyncMeta] = useState<LabSyncMeta>(() =>
+    loadSyncMeta(),
+  )
+  const labSyncBootRef = useRef(false)
+
+  useEffect(() => {
+    setLabJournal((prev) => {
+      const r = syncJournalFromShadow(prev, labShadow.trades, labManual)
+      if (!r.changed) return prev
+      saveLabJournal(r.journal)
+      return r.journal
+    })
+  }, [labShadow.trades, labManual])
+
+  useEffect(() => {
+    setLabLearnState((prev) => {
+      const next = learnLab({
+        journal: labJournal,
+        shadow: labShadow.trades,
+        nowMs: Date.now(),
+        prev,
+      })
+      saveLabLearn(next)
+      return next
+    })
+    setLabCore((prev) => {
+      const evolved = evolveLabCore({
+        journal: labJournal,
+        shadow: labShadow.trades,
+        prev: prev.delta,
+        nowMs: Date.now(),
+      })
+      const next: LabCoreState = {
+        delta: evolved.delta,
+        updatedAt: Date.now(),
+        reasons: evolved.reasons,
+      }
+      saveLabCore(next)
+      return next
+    })
+  }, [labJournal, labShadow.trades])
+
+  useEffect(() => {
+    setLabActiveSpec({
+      ...applyCoreDelta(LAB_DONCHIAN_SPEC, labCore.delta),
+      standbyPips: labLearnState.standbyPips,
+      dayLossCap: labLearnState.dayLossCap,
+    })
+  }, [labCore, labLearnState])
+
+  const applyLabBundle = (bundle: LabCloudBundle) => {
+    saveLabJournal(bundle.journal)
+    setLabJournal(bundle.journal)
+    saveLabLearn(bundle.learn)
+    setLabLearnState(bundle.learn)
+    saveLabCore(bundle.core)
+    setLabCore(bundle.core)
+    setLabActiveSpec(applyCoreDelta(LAB_DONCHIAN_SPEC, bundle.core.delta))
+  }
+
+  const exportLabBundle = (): LabCloudBundle =>
+    buildLabCloudBundle({
+      journal: labJournal,
+      learn: labLearnState,
+      core: labCore,
+    })
+
+  const runLabCloudSync = async (reason: string) => {
+    const key = loadSyncKey()
+    if (!key) {
+      setLabSyncStatus('同期キー未設定（新規キーか他端末のキーを保存）')
+      return
+    }
+    setLabSyncBusy(true)
+    setLabSyncStatus(`${reason}…`)
+    const local = exportLabBundle()
+    const r = await syncLabCloudRoundTrip({ syncKey: key, local })
+    if (!r.ok) {
+      const meta = {
+        ...loadSyncMeta(),
+        lastError: r.reason,
+      }
+      saveSyncMeta(meta)
+      setLabSyncMeta(meta)
+      setLabSyncStatus(r.reason)
+      setLabSyncBusy(false)
+      return
+    }
+    applyLabBundle(r.merged)
+    const now = Date.now()
+    const meta: LabSyncMeta = {
+      ...loadSyncMeta(),
+      lastPullAt: now,
+      lastPushAt: now,
+      lastError: null,
+    }
+    saveSyncMeta(meta)
+    setLabSyncMeta(meta)
+    setLabSyncStatus(
+      `同期完了 · 履歴${r.merged.journal.length}本 · ${new Date(now).toLocaleString('ja-JP', { timeZone: 'Asia/Tokyo' })} JST`,
+    )
+    setLabSyncBusy(false)
+  }
+
+  useEffect(() => {
+    if (labSyncBootRef.current) return
+    labSyncBootRef.current = true
+    if (!loadSyncKey()) return
+    void runLabCloudSync('起動同期')
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [])
   const labAlertedRef = useRef<number | null>(null)
   const labStandbyKeyRef = useRef<string | null>(null)
   const [autoRecord, setAutoRecord] = useState<boolean>(() => {
@@ -692,12 +850,16 @@ export default function App() {
     async function boostFetch() {
       try {
         const [cal, head, xposts] = await Promise.all([
-          fetchCalendarEvents().catch(() => null),
+          fetchCalendarBundle().catch(() => null),
           fetchHeadlines().catch(() => null),
           fetchXHeadlines().catch(() => null),
         ])
         if (cancelled) return
-        if (cal) setEvents(cal)
+        if (cal) {
+          setEvents(applyStatPrints(cal.events, headlinesRef.current))
+          setCalFetchedAt(cal.fetchedAt)
+          setCalSource(cal.source)
+        }
         if (head || xposts) {
           setHeadlines((prev) => {
             const rss = head ?? prev.filter((h) => !h.source?.startsWith('X'))
@@ -868,9 +1030,11 @@ export default function App() {
         setNewsError(null)
       }
       try {
-        const cal = await fetchCalendarEvents()
+        const cal = await fetchCalendarBundle()
         if (cancelled) return
-        setEvents(applyStatPrints(cal, headlinesRef.current))
+        setEvents(applyStatPrints(cal.events, headlinesRef.current))
+        setCalFetchedAt(cal.fetchedAt)
+        setCalSource(cal.source)
       } catch (e) {
         if (cancelled) return
         setNewsError(e instanceof Error ? e.message : 'ニュース取得失敗')
@@ -946,8 +1110,14 @@ export default function App() {
     const officialId = window.setInterval(() => void loadOfficial(), 1_000)
     // Squawk wires, on their own timer so a slow RSS fetch cannot hold them.
     const squawkId = window.setInterval(() => void loadSquawk(), 5_000)
-    // Calendar actuals / speeches: poll ~45s (CI live-data is ~1m).
-    const calId = window.setInterval(() => void loadCalendar(false), 45_000)
+    // Calendar actuals: poll ~45s; force refresh when NY equity close rolls the day.
+    let lastCalClock = Date.now()
+    const calId = window.setInterval(() => {
+      const now = Date.now()
+      const rolled = crossedNyClose(lastCalClock, now)
+      lastCalClock = now
+      void loadCalendar(rolled)
+    }, 45_000)
     return () => {
       cancelled = true
       window.clearInterval(headId)
@@ -3365,6 +3535,8 @@ export default function App() {
               events={events}
               nowMs={freshClock}
               loading={newsLoading}
+              fetchedAt={calFetchedAt}
+              source={calSource}
               anomaly={deskAnomaly}
               onDismissAnomaly={dismissAnomaly}
             />
@@ -3386,7 +3558,8 @@ export default function App() {
             />
             {deskMode === 'lab' && (
               <>
-                <p className="lab-banner">ラボ · 監視のみ · エントリーに使わない</p>
+                <p className="lab-banner">{labProductBanner()}</p>
+                <LabFleetPanel />
                 <LabShadowPanel
                   trades={labShadow.trades}
                   live={labShadow.live}
@@ -3396,6 +3569,12 @@ export default function App() {
                   error={labShadow.error}
                   nowMs={freshClock}
                   manual={labManual}
+                  journal={labJournal}
+                  learn={labLearnState}
+                  core={labCore}
+                  syncBusy={labSyncBusy}
+                  syncStatus={labSyncStatus}
+                  syncMeta={labSyncMeta}
                   onTestAlert={() => void testLabAlert()}
                   onAck={(entry) => {
                     setLabManual((prev) => {
@@ -3406,6 +3585,40 @@ export default function App() {
                       saveLabManual(next)
                       return next
                     })
+                  }}
+                  onJournalEntry={(t) => {
+                    setLabJournal((prev) => {
+                      const next = upsertLabJournal(prev, t)
+                      saveLabJournal(next)
+                      return next
+                    })
+                  }}
+                  onJournalClose={(id, exit) => {
+                    setLabJournal((prev) => {
+                      const next = closeLabJournalTrade(prev, id, exit)
+                      saveLabJournal(next)
+                      return next
+                    })
+                  }}
+                  onAcceptShadow={(s) => {
+                    setLabJournal((prev) => {
+                      const next = acceptShadowProposal(prev, s)
+                      saveLabJournal(next)
+                      return next
+                    })
+                  }}
+                  onSyncNow={() => void runLabCloudSync('手動同期')}
+                  onImportBundle={(b) => {
+                    applyLabBundle(b)
+                    setLabSyncStatus(`ファイル読込 · 履歴${b.journal.length}本`)
+                  }}
+                  onExportBundle={exportLabBundle}
+                  onSyncKeyChange={() => {
+                    setLabSyncStatus(
+                      loadSyncKey()
+                        ? '同期キーを保存しました · 「今すぐ同期」で送受信'
+                        : '同期キーを削除しました',
+                    )
                   }}
                 />
                 <FusionPanel fusion={fusion} />

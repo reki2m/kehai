@@ -482,5 +482,6 @@ export function displayCalendarCountry(country: string): string {
   if (c === 'JPY' || c === 'JP') return '日'
   if (c === 'EUR' || c === 'EU' || c === 'EZ') return '欧'
   if (c === 'GBP' || c === 'UK' || c === 'GB') return '英'
+  if (c === 'AUD' || c === 'AU') return '豪'
   return country
 }
