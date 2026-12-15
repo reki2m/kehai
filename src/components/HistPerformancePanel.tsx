@@ -1,5 +1,5 @@
 import type { HistTradeSummary } from '../lib/histTrades'
-import { SIMPLE } from '../lib/simpleSignal'
+import { LAB_DONCHIAN_SPEC } from '../lib/labDonchian'
 
 interface Props {
   summary: HistTradeSummary | null
@@ -29,25 +29,23 @@ export function HistPerformancePanel({ summary, loading }: Props) {
       <div className="hist-perf-head">
         <h2>過去成績</h2>
         <p className="hist-perf-lead">
-          表示ペア · 履歴シミュ · SL{SIMPLE.slPips}/TP{SIMPLE.tpPips}
+          表示ペア · 履歴シミュ · ラボ Donchian N{LAB_DONCHIAN_SPEC.n} · SL
+          {LAB_DONCHIAN_SPEC.sl}/TP{LAB_DONCHIAN_SPEC.tp}
         </p>
       </div>
 
       <div className="hist-perf-verified">
-        <span>Drive {SIMPLE.verified.period}</span>
-        <span>{SIMPLE.verified.tradesPerDay.toFixed(1)}回/日</span>
-        <span className="up">日次約{fmtPips(SIMPLE.verified.dailyPips)}</span>
-        <span className="up">EV {fmtPips(SIMPLE.verified.evPips)}</span>
+        <span>ラボ影 holdout</span>
+        <span>N{LAB_DONCHIAN_SPEC.n}</span>
+        <span className="up">SL{LAB_DONCHIAN_SPEC.sl}</span>
+        <span className="up">TP{LAB_DONCHIAN_SPEC.tp}</span>
       </div>
       <div className="hist-perf-verified book">
+        <span>ATR≥{LAB_DONCHIAN_SPEC.atrMin}</span>
+        <span>cool{LAB_DONCHIAN_SPEC.cool}</span>
+        <span>hold{LAB_DONCHIAN_SPEC.hold}分</span>
         <span>
-          ベース {SIMPLE.baseline.tradesPerDay}回 / 日次
-          {fmtPips(SIMPLE.baseline.dailyPips)}
-        </span>
-        <span className="up">Driveが上回り</span>
-        <span>HTFオフ · WT維持</span>
-        <span>
-          SL{SIMPLE.slPips}/TP{SIMPLE.tpPips}
+          BE+{LAB_DONCHIAN_SPEC.beTrig}/+{LAB_DONCHIAN_SPEC.beLock}
         </span>
       </div>
 

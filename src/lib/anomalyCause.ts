@@ -11,6 +11,7 @@ import type { ContextLink } from './contextWatch'
 import type { CalendarEvent, Headline } from './newsFeed'
 import type { ShockHit } from './shockDetect'
 import { getPair, type PairId } from './pairs'
+import { translateHeadline } from './jaHeadline'
 import { translateEventTitle } from './jaNews'
 
 /** How long we keep re-checking news after a hit (target: answer within 60s). */
@@ -136,7 +137,13 @@ const DRIVER_HEAD_RE: Partial<Record<PairId, RegExp>> = {
 }
 
 function cleanHead(title: string): string {
-  return title.replace(/^Reuters ·\s*/i, '').trim()
+  const stripped = title
+    .replace(
+      /^(Reuters|FJ|ForexLive|Investing|FirstSquawk|DeItaone|LiveSquawk|FXStreet|InvestingLive|トランプ|ベッセント|ロイター|ブルームバーグ|日経)\s*·\s*/i,
+      '',
+    )
+    .trim()
+  return translateHeadline(stripped)
 }
 
 function pickBoostHeadline(

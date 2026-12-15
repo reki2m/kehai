@@ -127,6 +127,7 @@ import {
 } from './lib/newsFeed'
 import { crossedNyClose } from './lib/nyDeskDay'
 import {
+  areOfficialXCooling,
   fetchOfficialXHeadlines,
   fetchSquawkXHeadlines,
   fetchXHeadlines,
@@ -324,7 +325,7 @@ export default function App() {
   const [calFetchedAt, setCalFetchedAt] = useState<number | null>(null)
   const [calSource, setCalSource] = useState<string | null>(null)
   const [headlines, setHeadlines] = useState<Headline[]>([])
-  const [newsLoading, setNewsLoading] = useState(false)
+  const [newsLoading, setNewsLoading] = useState(true)
   const [newsError, setNewsError] = useState<string | null>(null)
   const [voiceOn, setVoiceOn] = useState(false)
   const [rateVoice, setRateVoice] = useState(true)
@@ -1026,10 +1027,7 @@ export default function App() {
   useEffect(() => {
     let cancelled = false
     async function loadCalendar(initial = false) {
-      if (initial) {
-        setNewsLoading(true)
-        setNewsError(null)
-      }
+      if (initial) setNewsError(null)
       try {
         const cal = await fetchCalendarBundle()
         if (cancelled) return
@@ -1039,39 +1037,48 @@ export default function App() {
       } catch (e) {
         if (cancelled) return
         setNewsError(e instanceof Error ? e.message : 'ニュース取得失敗')
-      } finally {
-        if (!cancelled && initial) setNewsLoading(false)
       }
     }
     const rssRef: { current: Headline[] } = { current: [] }
     const xRef: { current: Headline[] } = { current: [] }
     let headInflight = false
-    async function loadHeadlines() {
+    async function loadHeadlines(initial = false) {
       if (headInflight) return
       headInflight = true
       try {
-        const [rss, xposts] = await Promise.all([
-          fetchHeadlines().catch(() => null),
-          fetchXHeadlines().catch(() => null),
-        ])
+        // Paint RSS/live snapshot first — do not wait on flaky FxEmbed.
+        const rss = await fetchHeadlines().catch(() => null)
         if (cancelled) return
-        if (rss) rssRef.current = rss
+        if (rss) {
+          rssRef.current = rss
+          const early = mergeDeskHeadlines(xRef.current, rss)
+          if (early.length) {
+            headlinesRef.current = early
+            setHeadlines(early)
+            setNewsError(null)
+            if (initial) setNewsLoading(false)
+          }
+        }
+        const xposts = await fetchXHeadlines().catch(() => null)
+        if (cancelled) return
         if (xposts) xRef.current = xposts
         const merged = mergeDeskHeadlines(xRef.current, rssRef.current)
         if (merged.length) {
           headlinesRef.current = merged
           setHeadlines(merged)
           setNewsError(null)
-          return
+        } else if (!rssRef.current.length) {
+          setNewsError((prev) => prev ?? 'ヘッドライン取得失敗')
         }
-        setNewsError((prev) => prev ?? 'ヘッドライン取得失敗')
       } finally {
         headInflight = false
+        if (initial && !cancelled) setNewsLoading(false)
       }
     }
     let officialInflight = false
     async function loadOfficial() {
       if (officialInflight) return
+      if (areOfficialXCooling()) return
       officialInflight = true
       try {
         const xposts = await fetchOfficialXHeadlines().catch(() => null)
@@ -1102,11 +1109,11 @@ export default function App() {
       }
     }
     void loadCalendar(true)
-    void loadHeadlines()
+    void loadHeadlines(true)
     void loadOfficial()
     void loadSquawk()
     // Reuters / Bloomberg / Nikkei plus RSS: every 5s.
-    const headId = window.setInterval(() => void loadHeadlines(), 5_000)
+    const headId = window.setInterval(() => void loadHeadlines(false), 5_000)
     // Trump / Bessent: every 1s, so a new post is on the band inside 5s.
     const officialId = window.setInterval(() => void loadOfficial(), 1_000)
     // Squawk wires, on their own timer so a slow RSS fetch cannot hold them.

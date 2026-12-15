@@ -24,6 +24,20 @@ describe('translateEventTitle', () => {
     expect(translateEventTitle('Italian Quarterly Unemployment Rate')).toBe(
       'イタリア四半期失業率',
     )
+    expect(translateEventTitle('Average Earnings Index 3m/y')).toBe(
+      '平均賃金指数 3カ月前年比',
+    )
+    expect(translateEventTitle('Claimant Count Change')).toBe(
+      '失業保険申請件数変化',
+    )
+    expect(translateEventTitle('HMRC Payrolls Change')).toBe(
+      'HMRC給与雇用者数変化',
+    )
+    expect(translateEventTitle('ZEW Economic Sentiment')).toBe('ZEW景況感指数')
+    expect(translateEventTitle('German ZEW Economic Sentiment')).toBe(
+      'ドイツZEW景況感指数',
+    )
+    expect(translateEventTitle('Capacity Utilization Rate')).toBe('設備稼働率')
   })
 
   it('localizes governor and designate speech rows', () => {

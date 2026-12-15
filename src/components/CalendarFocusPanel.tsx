@@ -10,11 +10,16 @@ import {
   type DeskAnomaly,
 } from '../lib/anomalyCause'
 import type { CalendarEvent } from '../lib/newsFeed'
+import { translateHeadline } from '../lib/jaHeadline'
 import {
   displayCalendarCountry,
   displayCalendarTitle,
 } from '../lib/jaNews'
 import { nyDeskDayBounds } from '../lib/nyDeskDay'
+
+function jaCauseLine(s: string): string {
+  return translateHeadline(s)
+}
 
 interface Props {
   events: CalendarEvent[]
@@ -344,11 +349,13 @@ export function CalendarFocusPanel({
               : `${anomaly.pips.toFixed(0)}p`}{' '}
             / {anomaly.label}
           </p>
-          <p className="cal-anomaly-summary">{anomaly.cause.summary}</p>
+          <p className="cal-anomaly-summary">
+            {jaCauseLine(anomaly.cause.summary)}
+          </p>
           {anomaly.cause.details.length > 0 && (
             <ul className="cal-anomaly-details">
               {anomaly.cause.details.map((d) => (
-                <li key={d}>{d}</li>
+                <li key={d}>{jaCauseLine(d)}</li>
               ))}
             </ul>
           )}

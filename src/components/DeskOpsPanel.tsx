@@ -1,7 +1,7 @@
 import type { FreshStatus } from '../lib/liveFreshness'
 import { formatAgeSec } from '../lib/liveFreshness'
+import { LAB_DONCHIAN_SPEC } from '../lib/labDonchian'
 import type { SlipStatus } from '../lib/slipGuard'
-import { SIMPLE } from '../lib/simpleSignal'
 
 interface Check {
   id: string
@@ -70,8 +70,9 @@ export function DeskOpsPanel({
         （GMO通常帯 · ドル円は0.2）
       </p>
       <p className="desk-ops-exit">
-        出口ロック hold{SIMPLE.maxHoldBars} · BE+{SIMPLE.beTriggerPips}/+
-        {SIMPLE.beLockPips} · SL{SIMPLE.slPips}/TP{SIMPLE.tpPips}（再探索済み）
+        ラボ出口 hold{LAB_DONCHIAN_SPEC.hold}分 · BE+{LAB_DONCHIAN_SPEC.beTrig}/+
+        {LAB_DONCHIAN_SPEC.beLock} · SL{LAB_DONCHIAN_SPEC.sl}/TP
+        {LAB_DONCHIAN_SPEC.tp}（ドンチャン固定）
       </p>
       <ul className="desk-ops-list">
         {CHECKS.map((c) => (

@@ -159,7 +159,7 @@ export const X_ACCOUNTS: XAccount[] = [
   // Analysts / reporters
   {
     handle: 'NickTimiraos',
-    path: 'NickTimiraos',
+    path: 'id:59603406',
     label: 'Timiraos',
     kind: 'wire',
     slots: 1,
@@ -382,8 +382,8 @@ async function pullPath(
   }
   if (res.status === 204) return 'ok'
   if (!res.ok) {
-    // 404/5xx: back off 45–90s; keep last cached posts.
-    const wait = res.status >= 500 ? 90_000 : 45_000
+    // 404/5xx: long cooldown so VIP 1s polls do not flood the console.
+    const wait = res.status >= 500 ? 180_000 : 120_000
     pathCooldownUntil.set(coolKey, Date.now() + wait)
     return 'miss'
   }
@@ -412,9 +412,29 @@ async function pullAccount(
 ): Promise<void> {
   const first = await pullPath(account, account.path, fresh, count)
   if (first === 'ok') return
+  // Numeric id paths are authoritative — do not double-hit the handle on 404.
+  if (account.path.startsWith('id:')) return
   if (account.path !== account.handle) {
     await pullPath(account, account.handle, fresh, count)
   }
+}
+
+/** True when every path for this account is in soft backoff. */
+export function isXAccountCooling(handle: string): boolean {
+  const now = Date.now()
+  const account = X_ACCOUNTS.find((a) => a.handle === handle)
+  if (!account) return false
+  const paths = new Set([account.path])
+  if (!account.path.startsWith('id:')) paths.add(account.handle)
+  return [...paths].every(
+    (path) => (pathCooldownUntil.get(`${handle}:${path}`) ?? 0) > now,
+  )
+}
+
+/** Skip VIP 1s poll when both officials are cooling. */
+export function areOfficialXCooling(): boolean {
+  const vips = X_ACCOUNTS.filter((a) => a.kind === 'vip')
+  return vips.length > 0 && vips.every((a) => isXAccountCooling(a.handle))
 }
 
 function cachedHeadlines(): Headline[] {

@@ -4,12 +4,22 @@
  */
 
 import { newsBlackout } from './filters'
+import { translateHeadline } from './jaHeadline'
 import {
   scoreHeadlineImportance,
   type CalendarEvent,
   type Headline,
 } from './newsFeed'
 import type { ShockHit } from './shockDetect'
+
+function jaHead(title: string): string {
+  return translateHeadline(
+    title.replace(
+      /^(Reuters|FJ|ForexLive|Investing|FirstSquawk|DeItaone|LiveSquawk|FXStreet|InvestingLive|トランプ|ベッセント|ロイター|ブルームバーグ|日経)\s*·\s*/i,
+      '',
+    ),
+  )
+}
 
 export interface ShockCauseReport {
   /** トップ表示用の一行要約 */
@@ -154,7 +164,7 @@ export function investigateShockCause(opts: {
 
   const freshHead = rankedHeads[0]?.h
   if (freshHead) {
-    const title = freshHead.title.replace(/^Reuters ·\s*/i, '')
+    const title = jaHead(freshHead.title)
     details.push(`関連ニュース: ${title}`)
     if (confidence === 'low') {
       confidence = rankedHeads[0]!.score >= 7 ? 'high' : 'medium'
@@ -165,9 +175,7 @@ export function investigateShockCause(opts: {
     }
   }
   if (rankedHeads[1]) {
-    details.push(
-      `次点ニュース: ${rankedHeads[1].h.title.replace(/^Reuters ·\s*/i, '')}`,
-    )
+    details.push(`次点ニュース: ${jaHead(rankedHeads[1].h.title)}`)
   }
 
   details.push(
