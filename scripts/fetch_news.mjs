@@ -113,7 +113,7 @@ const rows = await calRes.json()
 const events = []
 for (const r of rows) {
   const country = (r.country ?? '').toUpperCase()
-  if (!['USD', 'JPY', 'EUR', 'GBP'].includes(country)) continue
+  if (!['USD', 'JPY', 'EUR', 'GBP', 'AUD'].includes(country)) continue
   const impact = r.impact ?? 'Low'
   if (impact === 'Holiday') continue
   const titleEn = r.title ?? ''

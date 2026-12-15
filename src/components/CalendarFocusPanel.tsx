@@ -1,9 +1,18 @@
-import { useEffect, useMemo, useRef } from 'react'
+import {
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+  type MutableRefObject,
+} from 'react'
 import {
   huntRemainSec,
   type DeskAnomaly,
 } from '../lib/anomalyCause'
-import type { CalendarEvent } from '../lib/newsFeed'
+import {
+  isJstMorningBand,
+  type CalendarEvent,
+} from '../lib/newsFeed'
 import {
   displayCalendarCountry,
   displayCalendarTitle,
@@ -13,6 +22,10 @@ interface Props {
   events: CalendarEvent[]
   nowMs: number
   loading?: boolean
+  /** Unix sec when the calendar snapshot was fetched. */
+  fetchedAt?: number | null
+  /** live-data / ff-live / … */
+  source?: string | null
   anomaly?: DeskAnomaly | null
   onDismissAnomaly?: () => void
 }
@@ -39,6 +52,14 @@ function fmtHm(tsSec: number): string {
     minute: '2-digit',
     hour12: false,
   }).format(new Date(tsSec * 1000))
+}
+
+function fmtFetched(fetchedAt: number | null | undefined, nowMs: number): string {
+  if (fetchedAt == null) return ''
+  const ageMin = Math.max(0, Math.round((nowMs / 1000 - fetchedAt) / 60))
+  if (ageMin <= 2) return 'たった今更新'
+  if (ageMin < 60) return `${ageMin}分前更新`
+  return `${Math.round(ageMin / 60)}時間前更新`
 }
 
 function impClass(importance: number): string {
@@ -68,27 +89,86 @@ function pickSpotlight(
   return scored[0]?.e ?? null
 }
 
-function pickFocusId(
-  today: CalendarEvent[],
-  spotlight: CalendarEvent | null,
-  nowMs: number,
-): string | null {
-  if (spotlight) return spotlight.id
-  const next = today.find(
-    (e) => e.time * 1000 + SPOTLIGHT_AFTER_MS >= nowMs,
+function ResultFigures({ e }: { e: CalendarEvent }) {
+  return (
+    <div className="cal-spotlight-figures cal-result-figures">
+      <div className="cal-fig">
+        <span>前回</span>
+        <strong>{e.previous ?? '—'}</strong>
+      </div>
+      <div className="cal-fig">
+        <span>予測</span>
+        <strong>{e.forecast ?? '—'}</strong>
+      </div>
+      <div className="cal-fig actual">
+        <span>結果</span>
+        <strong>{e.actual ?? '待機'}</strong>
+      </div>
+    </div>
   )
-  if (next) return next.id
-  return today[today.length - 1]?.id ?? null
+}
+
+function EventRow({
+  e,
+  live,
+  isFocus,
+  done,
+  selected,
+  onSelect,
+  itemRefs,
+}: {
+  e: CalendarEvent
+  live: boolean
+  isFocus: boolean
+  done: boolean
+  selected: boolean
+  onSelect: (id: string) => void
+  itemRefs: MutableRefObject<Map<string, HTMLLIElement>>
+}) {
+  return (
+    <li
+      ref={(node) => {
+        if (node) itemRefs.current.set(e.id, node)
+        else itemRefs.current.delete(e.id)
+      }}
+      className={`cal-focus-item ${impClass(e.importance)}${live ? ' is-live' : ''}${isFocus ? ' is-focus' : ''}${done ? ' is-done' : ''}${selected ? ' is-selected' : ''}`}
+    >
+      <button
+        type="button"
+        className="cal-focus-hit"
+        onClick={() => onSelect(e.id)}
+        aria-expanded={selected}
+      >
+        <span className="cal-focus-time">{fmtHm(e.time)}</span>
+        <span className="cal-focus-ccy">
+          {displayCalendarCountry(e.country)}
+        </span>
+        <span className="cal-focus-title">
+          {displayCalendarTitle(e)}
+        </span>
+        {(e.previous || e.forecast || e.actual) && !selected && (
+          <span className="cal-focus-meta">
+            {e.previous ? `前 ${e.previous}` : ''}
+            {e.forecast ? ` · 予 ${e.forecast}` : ''}
+            {e.actual ? ` · 結 ${e.actual}` : ''}
+          </span>
+        )}
+      </button>
+      {selected && <ResultFigures e={e} />}
+    </li>
+  )
 }
 
 /**
- * Today's calendar — temporarily replaced by anomaly hunt
- * (countdown + reason) while a non-indicator shock/related/mover is live.
+ * Today's calendar (JST) — morning 7–8 band first; click a row for results.
+ * Temporarily replaced by anomaly hunt while a non-indicator shock is live.
  */
 export function CalendarFocusPanel({
   events,
   nowMs,
   loading,
+  fetchedAt = null,
+  source = null,
   anomaly,
   onDismissAnomaly,
 }: Props) {
@@ -97,12 +177,13 @@ export function CalendarFocusPanel({
   const listRef = useRef<HTMLUListElement>(null)
   const itemRefs = useRef<Map<string, HTMLLIElement>>(new Map())
   const lastFocusRef = useRef<string | null>(null)
+  const [selectedId, setSelectedId] = useState<string | null>(null)
 
   const today = useMemo(() => {
     return events
       .filter(
         (e) =>
-          e.kind === 'calendar' &&
+          (e.kind === 'calendar' || e.kind === 'speech') &&
           e.time * 1000 >= dayStart &&
           e.time * 1000 < dayEnd,
       )
@@ -111,15 +192,29 @@ export function CalendarFocusPanel({
       )
   }, [events, dayStart, dayEnd])
 
+  const morning = useMemo(
+    () => today.filter((e) => isJstMorningBand(e.time)),
+    [today],
+  )
+  const rest = useMemo(
+    () => today.filter((e) => !isJstMorningBand(e.time)),
+    [today],
+  )
+
   const spotlight = useMemo(
     () => pickSpotlight(events, nowMs),
     [events, nowMs],
   )
 
-  const focusId = useMemo(
-    () => pickFocusId(today, spotlight, nowMs),
-    [today, spotlight, nowMs],
-  )
+  const focusId = useMemo(() => {
+    if (selectedId) return selectedId
+    if (spotlight) return spotlight.id
+    const next = today.find(
+      (e) => e.time * 1000 + SPOTLIGHT_AFTER_MS >= nowMs,
+    )
+    if (next) return next.id
+    return morning[0]?.id ?? today[0]?.id ?? null
+  }, [selectedId, spotlight, today, morning, nowMs])
 
   useEffect(() => {
     if (!focusId || focusId === lastFocusRef.current) return
@@ -147,6 +242,12 @@ export function CalendarFocusPanel({
       ? today.find((e) => e.id === focusId)
       : null
 
+  const selected =
+    (selectedId && today.find((e) => e.id === selectedId)) ||
+    spotlight ||
+    null
+
+  const ageLabel = fmtFetched(fetchedAt, nowMs)
   const fillAnomaly =
     anomaly != null &&
     anomaly.cause.showPopup &&
@@ -221,6 +322,31 @@ export function CalendarFocusPanel({
     )
   }
 
+  function renderList(list: CalendarEvent[]) {
+    return list.map((e) => {
+      const live =
+        spotlight?.id === e.id ||
+        (nowMs >= e.time * 1000 - SPOTLIGHT_BEFORE_MS &&
+          nowMs <= e.time * 1000 + SPOTLIGHT_AFTER_MS)
+      const isFocus = focusId === e.id
+      const done = e.time * 1000 + SPOTLIGHT_AFTER_MS < nowMs
+      return (
+        <EventRow
+          key={e.id}
+          e={e}
+          live={live}
+          isFocus={isFocus}
+          done={done}
+          selected={selectedId === e.id}
+          onSelect={(id) =>
+            setSelectedId((prev) => (prev === id ? null : id))
+          }
+          itemRefs={itemRefs}
+        />
+      )
+    })
+  }
+
   return (
     <aside className="cal-focus" aria-label="本日の経済指標">
       <header className="cal-focus-head">
@@ -231,79 +357,54 @@ export function CalendarFocusPanel({
             : spotlight
               ? `発表中 · あと${remainSec}秒`
               : nextUp
-                ? `次 ${fmtHm(nextUp.time)}`
-                : `${today.length}件 · FF無料`}
+                ? `次 ${fmtHm(nextUp.time)} JST`
+                : `${today.length}件 · 日本時間`}
+          {ageLabel ? ` · ${ageLabel}` : ''}
+          {source === 'ff-live' ? ' · 直接取得' : ''}
         </p>
       </header>
 
-      {spotlight && (
+      {(selected || spotlight) && (
         <div
-          className={`cal-spotlight ${impClass(spotlight.importance)}`}
+          className={`cal-spotlight ${impClass((selected ?? spotlight)!.importance)}`}
           role="status"
         >
           <div className="cal-spotlight-top">
-            <span className="cal-spotlight-time">{fmtHm(spotlight.time)}</span>
+            <span className="cal-spotlight-time">
+              {fmtHm((selected ?? spotlight)!.time)}
+            </span>
             <span className="cal-spotlight-ccy">
-              {displayCalendarCountry(spotlight.country)}
+              {displayCalendarCountry((selected ?? spotlight)!.country)}
             </span>
             <span className="cal-spotlight-title">
-              {displayCalendarTitle(spotlight)}
+              {displayCalendarTitle((selected ?? spotlight)!)}
             </span>
           </div>
-          <div className="cal-spotlight-figures">
-            <div className="cal-fig">
-              <span>前回</span>
-              <strong>{spotlight.previous ?? '—'}</strong>
-            </div>
-            <div className="cal-fig">
-              <span>予測</span>
-              <strong>{spotlight.forecast ?? '—'}</strong>
-            </div>
-            <div className="cal-fig actual">
-              <span>結果</span>
-              <strong>{spotlight.actual ?? '待機'}</strong>
-            </div>
-          </div>
+          <ResultFigures e={(selected ?? spotlight)!} />
+          <p className="cal-focus-lead">
+            行をクリックで結果を切替 · もう一度で閉じる
+          </p>
         </div>
       )}
 
       <ul className="cal-focus-list" ref={listRef}>
         {today.length === 0 && !loading && (
-          <li className="cal-focus-empty">本日の対象指標なし</li>
+          <li className="cal-focus-empty">
+            本日の対象指標なし（取得不通のときは直接取得に切替）
+          </li>
         )}
-        {today.map((e) => {
-          const live =
-            spotlight?.id === e.id ||
-            (nowMs >= e.time * 1000 - SPOTLIGHT_BEFORE_MS &&
-              nowMs <= e.time * 1000 + SPOTLIGHT_AFTER_MS)
-          const isFocus = focusId === e.id
-          const done = e.time * 1000 + SPOTLIGHT_AFTER_MS < nowMs
-          return (
-            <li
-              key={e.id}
-              ref={(node) => {
-                if (node) itemRefs.current.set(e.id, node)
-                else itemRefs.current.delete(e.id)
-              }}
-              className={`cal-focus-item ${impClass(e.importance)}${live ? ' is-live' : ''}${isFocus ? ' is-focus' : ''}${done ? ' is-done' : ''}`}
-            >
-              <span className="cal-focus-time">{fmtHm(e.time)}</span>
-              <span className="cal-focus-ccy">
-                {displayCalendarCountry(e.country)}
-              </span>
-              <span className="cal-focus-title">
-                {displayCalendarTitle(e)}
-              </span>
-              {(e.previous || e.forecast || e.actual) && (
-                <span className="cal-focus-meta">
-                  {e.previous ? `前 ${e.previous}` : ''}
-                  {e.forecast ? ` · 予 ${e.forecast}` : ''}
-                  {e.actual ? ` · 結 ${e.actual}` : ''}
-                </span>
-              )}
-            </li>
-          )
-        })}
+        {morning.length > 0 && (
+          <li className="cal-focus-section" aria-hidden>
+            朝 7–8時（日本時間）· {morning.length}件
+          </li>
+        )}
+        {renderList(morning)}
+        {rest.length > 0 && morning.length > 0 && (
+          <li className="cal-focus-section" aria-hidden>
+            それ以降 · {rest.length}件
+          </li>
+        )}
+        {renderList(rest)}
       </ul>
     </aside>
   )

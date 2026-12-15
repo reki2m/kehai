@@ -116,7 +116,7 @@ import {
 import type { Candle } from './lib/marketData'
 import {
   eventsDueSoon,
-  fetchCalendarEvents,
+  fetchCalendarBundle,
   fetchHeadlines,
   isMarketVoiceHeadline,
   type CalendarEvent,
@@ -316,6 +316,10 @@ export default function App() {
   const [, setLiveError] = useState<string | null>(null)
   const [liveLoading, setLiveLoading] = useState(false)
   const [events, setEvents] = useState<CalendarEvent[]>([])
+  const [calendarFetchedAt, setCalendarFetchedAt] = useState<number | null>(
+    null,
+  )
+  const [calendarSource, setCalendarSource] = useState<string | null>(null)
   const [headlines, setHeadlines] = useState<Headline[]>([])
   const [newsLoading, setNewsLoading] = useState(false)
   const [newsError, setNewsError] = useState<string | null>(null)
@@ -843,12 +847,16 @@ export default function App() {
     async function boostFetch() {
       try {
         const [cal, head, xposts] = await Promise.all([
-          fetchCalendarEvents().catch(() => null),
+          fetchCalendarBundle().catch(() => null),
           fetchHeadlines().catch(() => null),
           fetchXHeadlines().catch(() => null),
         ])
         if (cancelled) return
-        if (cal) setEvents(cal)
+        if (cal) {
+          setEvents(cal.events)
+          setCalendarFetchedAt(cal.fetchedAt)
+          setCalendarSource(cal.source)
+        }
         if (head || xposts) {
           setHeadlines((prev) => {
             const rss = head ?? prev.filter((h) => !h.source?.startsWith('X'))
@@ -1019,9 +1027,11 @@ export default function App() {
         setNewsError(null)
       }
       try {
-        const cal = await fetchCalendarEvents()
+        const cal = await fetchCalendarBundle()
         if (cancelled) return
-        setEvents(applyStatPrints(cal, headlinesRef.current))
+        setEvents(applyStatPrints(cal.events, headlinesRef.current))
+        setCalendarFetchedAt(cal.fetchedAt)
+        setCalendarSource(cal.source)
       } catch (e) {
         if (cancelled) return
         setNewsError(e instanceof Error ? e.message : 'ニュース取得失敗')
@@ -3492,6 +3502,8 @@ export default function App() {
               events={events}
               nowMs={freshClock}
               loading={newsLoading}
+              fetchedAt={calendarFetchedAt}
+              source={calendarSource}
               anomaly={deskAnomaly}
               onDismissAnomaly={dismissAnomaly}
             />
