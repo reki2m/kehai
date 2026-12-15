@@ -21,6 +21,7 @@ import type { LabCloudBundle, LabSyncMeta } from '../lib/labCloudSync'
 import { buildLabWeeklyReport } from '../lib/labWeeklyReport'
 import { LabCloudSyncBar } from './LabCloudSyncBar'
 import { LabWeeklyReportPanel } from './LabWeeklyReportPanel'
+import { LabBrokerBox } from './LabBrokerBox'
 import {
   dailySeries,
   jstKeyFromSec,
@@ -307,6 +308,43 @@ export function LabShadowPanel({
               損切 {px(card.stop)}（−{spec.sl}p）· 利確 {px(card.target)}（+{spec.tp}p）·
               手仕舞い {hhmm(card.exitBy)}（{spec.hold}分）
             </p>
+            <LabBrokerBox
+              side={pending.side}
+              refPrice={card.ref}
+              stop={card.stop}
+              target={card.target}
+              signalTime={pending.time}
+              onFilled={(fillPrice) => {
+                const ackAt = Math.floor(Date.now() / 1000)
+                const pxFill =
+                  fillPrice != null && fillPrice > 0 ? fillPrice : pending.refPrice
+                onAck({
+                  id: `${pending.time}`,
+                  signalTime: pending.time,
+                  side: pending.side,
+                  refPrice: pending.refPrice,
+                  actionableAt,
+                  ackAt,
+                  fillPrice: fillPrice != null && fillPrice > 0 ? fillPrice : null,
+                  pip: spec.pip,
+                })
+                onJournalEntry(
+                  makeLabJournalEntry({
+                    side: pending.side,
+                    signalTime: pending.time,
+                    actionableAt,
+                    entryTime: ackAt,
+                    entryPrice: pxFill,
+                    exitBy: card.exitBy,
+                    holdMin: liveSpec.hold,
+                    slPips: liveSpec.sl,
+                    tpPips: liveSpec.tp,
+                    pip: liveSpec.pip,
+                    note: 'GMOプロキシ発注',
+                  }),
+                )
+              }}
+            />
             {acked ? (
               <p className="lab-note up">入った記録済み</p>
             ) : (
@@ -351,7 +389,7 @@ export function LabShadowPanel({
                   onChange={(e) => setFill(e.target.value)}
                   aria-label="約定価格"
                 />
-                <button type="submit">入った</button>
+                <button type="submit">入った（手動記録）</button>
               </form>
             )}
           </div>
