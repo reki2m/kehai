@@ -55,6 +55,8 @@ describe('labRitual', () => {
       nowMs: now,
     })
     expect(r.items).toHaveLength(4)
+    expect(r.items.find((i) => i.id === 'sync')?.level).toBe('ok')
+    expect(r.items.find((i) => i.id === 'sync')?.detail).toMatch(/ローカル/)
     expect(r.items.find((i) => i.id === 'lag')?.level).toBe('ng')
     expect(r.items.find((i) => i.id === 'defend')?.level).toBe('ng')
     expect(r.items.find((i) => i.id === 'dayCap')?.level).toBe('ng')

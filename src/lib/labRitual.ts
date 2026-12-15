@@ -91,20 +91,21 @@ export function buildMorningChecklist(input: {
   const key = typeof localStorage !== 'undefined' ? loadSyncKey() : null
   const items: RitualCheckItem[] = []
 
-  // Sync
+  // Sync — local-only is fine (no Upstash / no sync key required).
   if (!key) {
     items.push({
       id: 'sync',
       label: '同期',
-      level: 'warn',
-      detail: '同期キー未設定 · 新規キーかファイル同期を用意',
+      level: 'ok',
+      detail: 'ローカル運用（クラウド未使用でOK）',
     })
   } else if (input.syncMeta.lastError) {
+    // Cloud errors are soft when file export still works.
     items.push({
       id: 'sync',
       label: '同期',
-      level: 'ng',
-      detail: `前回エラー: ${input.syncMeta.lastError}`,
+      level: 'warn',
+      detail: `クラウド不通: ${input.syncMeta.lastError} · ファイル同期で可`,
     })
   } else if (
     input.syncMeta.lastPullAt != null &&
@@ -120,8 +121,8 @@ export function buildMorningChecklist(input: {
     items.push({
       id: 'sync',
       label: '同期',
-      level: 'warn',
-      detail: '本日未同期 · 「今すぐ同期」を実行',
+      level: 'ok',
+      detail: 'キーあり · 任意で「今すぐ同期」またはファイル書き出し',
     })
   }
 

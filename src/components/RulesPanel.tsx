@@ -76,7 +76,7 @@ export function RulesPanel({ compact = false }: Props) {
         <li>
           <strong>操作</strong>
           <span>
-            平日は毎朝チェック → 同期 → サイン · GMO発注は確認必須（自動
+            平日は毎朝チェック → サイン · GMOは手動成行が本線（プロキシは任意・自動
             {LAB_AUTO_ORDER ? 'ON' : 'オフ'}）· Peak通知オフ
           </span>
         </li>
