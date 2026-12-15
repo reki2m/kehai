@@ -725,6 +725,7 @@ export function LabShadowPanel({
         {liveSpec.cool} · 損切{liveSpec.sl}/利確{liveSpec.tp} · 保有{liveSpec.hold}分 ·
         学習中の日次上限 {liveSpec.dayLossCap ?? '—'}p · 待機帯 {liveSpec.standbyPips}p ·
         コア理由: {core.reasons.join(' · ') || 'ロック'} ·
+        帯内進化はholdout再監査合格のみ採用（NGはロック復帰）·
         holdout 2025-01〜 ≈ +90p/月（最悪≈−106）
         {snapshotAgeSec != null
           ? ` · 集計データ ${Math.round(snapshotAgeSec / 60)}分遅れ`

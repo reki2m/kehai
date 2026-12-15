@@ -1,13 +1,14 @@
 /**
  * Bounded core evolution for lab Donchian.
- * Baseline LAB_DONCHIAN_SPEC stays the research lock; live may drift inside bands
- * only when journal + shadow + 2025+ holdout priors agree.
+ * Propose inside CORE_BANDS, then adopt only if 2025-01+ holdout re-audit
+ * allowlisted; otherwise revert to lock (N70/SL12/TP40…).
  */
 
 import {
   LAB_DONCHIAN_SPEC,
   type DonchianSpec,
 } from './labDonchian'
+import { adoptAuditedCore } from './labCoreAllowlist'
 import {
   holdoutSuggestsExpand,
   holdoutSuggestsSelective,
@@ -41,6 +42,8 @@ export interface LabCoreEvolveResult {
   delta: LabCoreDelta
   spec: DonchianSpec
   changed: boolean
+  /** True when candidate passed holdout allowlist (or stayed on audited lock). */
+  audited: boolean
   reasons: string[]
 }
 
@@ -92,18 +95,27 @@ export function applyCoreDelta(
   }
 }
 
-/**
- * Evolve core inside bands from live evidence + holdout priors.
- * One step per call — never jumps to band edge in a single update.
- */
-export function evolveLabCore(input: {
+function normalize(raw: LabCoreDelta): LabCoreDelta {
+  const spec = applyCoreDelta(LAB_DONCHIAN_SPEC, raw)
+  return {
+    n: spec.n,
+    atrMin: spec.atrMin,
+    cool: spec.cool,
+    sl: spec.sl,
+    tp: spec.tp,
+    hold: spec.hold,
+  }
+}
+
+/** Propose a one-step move inside bands (not yet audited). */
+export function proposeLabCore(input: {
   journal: readonly LabJournalTrade[]
   shadow: readonly LedgerTrade[]
   prev?: LabCoreDelta | null
   nowMs?: number
-}): LabCoreEvolveResult {
+}): { candidate: LabCoreDelta; reasons: string[] } {
   const now = input.nowMs ?? Date.now()
-  const prev = input.prev ?? baselineCoreDelta()
+  const prev = normalize(input.prev ?? baselineCoreDelta())
   const j = labJournalStats(input.journal, 30)
   const shadow = rollupWindows(input.shadow, now)
   const reasons: string[] = []
@@ -123,47 +135,61 @@ export function evolveLabCore(input: {
   if (selective) {
     cool = Math.min(CORE_BANDS.cool.max, cool + CORE_BANDS.cool.step)
     atrMin = Math.min(CORE_BANDS.atrMin.max, atrMin + CORE_BANDS.atrMin.step)
-    reasons.push('holdout型の弱い月パターン→選択性アップ（cool/ATR）')
+    reasons.push('弱い月パターン→cool/ATRを帯内で＋')
   } else if (expand) {
     atrMin = Math.max(CORE_BANDS.atrMin.min, atrMin - CORE_BANDS.atrMin.step)
     cool = Math.max(CORE_BANDS.cool.min, cool - CORE_BANDS.cool.step)
-    reasons.push('holdout型の強い月→感度を少し戻す')
+    reasons.push('強い月→感度を帯内で戻す')
   }
 
   if (j.closedN >= 10 && j.avgNet != null && j.avgNet <= -2.5) {
     sl = Math.max(CORE_BANDS.sl.min, sl - CORE_BANDS.sl.step)
-    reasons.push('手動EV悪化→損切を1p締める（帯内）')
+    reasons.push('手動EV悪化→SLを帯内で−1')
   } else if (j.closedN >= 10 && j.avgNet != null && j.avgNet >= 2) {
     tp = Math.min(CORE_BANDS.tp.max, tp + CORE_BANDS.tp.step)
-    reasons.push('手動EV好調→利確を1p広げる（帯内）')
+    reasons.push('手動EV好調→TPを帯内で＋1')
   }
 
   if (shadow.month.n >= 20 && shadow.month.winRate < 45) {
     n = Math.min(CORE_BANDS.n.max, n + CORE_BANDS.n.step)
-    reasons.push('影の勝率低下→Nを長くしてノイズ低減')
+    reasons.push('影の勝率低下→Nを帯内で長く')
   } else if (shadow.month.n >= 20 && shadow.month.winRate >= 60 && expand) {
     n = Math.max(CORE_BANDS.n.min, n - CORE_BANDS.n.step)
-    reasons.push('影の勝率高く拡大局面→Nを少し短く')
+    reasons.push('影好調→Nを帯内で短く')
   }
 
-  // Mean-revert toward lock when evidence is thin.
   if (j.closedN < 5 && shadow.month.n < 10) {
     const base = baselineCoreDelta()
     n = Math.round((n + base.n) / 2 / CORE_BANDS.n.step) * CORE_BANDS.n.step
-    cool = Math.round((cool + base.cool) / 2 / CORE_BANDS.cool.step) * CORE_BANDS.cool.step
-    reasons.push('サンプル不足→ロック寄りへ緩やか復帰')
+    cool =
+      Math.round((cool + base.cool) / 2 / CORE_BANDS.cool.step) *
+      CORE_BANDS.cool.step
+    reasons.push('サンプル不足→ロック寄り提案')
   }
 
-  const raw: LabCoreDelta = { n, atrMin, cool, sl, tp, hold }
-  const spec = applyCoreDelta(LAB_DONCHIAN_SPEC, raw)
-  const delta: LabCoreDelta = {
-    n: spec.n,
-    atrMin: spec.atrMin,
-    cool: spec.cool,
-    sl: spec.sl,
-    tp: spec.tp,
-    hold: spec.hold,
+  if (reasons.length === 0) {
+    reasons.push('提案なし · 現行コアを再監査')
   }
+
+  return {
+    candidate: normalize({ n, atrMin, cool, sl, tp, hold }),
+    reasons,
+  }
+}
+
+/**
+ * Evolve core inside bands, then adopt only if holdout-audited.
+ * Failed audit → hard revert to lock.
+ */
+export function evolveLabCore(input: {
+  journal: readonly LabJournalTrade[]
+  shadow: readonly LedgerTrade[]
+  prev?: LabCoreDelta | null
+  nowMs?: number
+}): LabCoreEvolveResult {
+  const { candidate, reasons } = proposeLabCore(input)
+  const verdict = adoptAuditedCore(candidate)
+  const delta = verdict.delta
   const base = baselineCoreDelta()
   const changed =
     delta.n !== base.n ||
@@ -173,14 +199,16 @@ export function evolveLabCore(input: {
     delta.tp !== base.tp ||
     delta.hold !== base.hold
 
-  if (!changed && reasons.length === 0) {
-    reasons.push('コアはロック値を維持（帯内進化なし）')
+  const outReasons = [...reasons.slice(0, 3), verdict.reason]
+  if (!verdict.adopted) {
+    outReasons.push('ロック N70/SL12/TP40 を維持')
   }
 
   return {
     delta,
-    spec,
+    spec: applyCoreDelta(LAB_DONCHIAN_SPEC, delta),
     changed,
-    reasons: reasons.slice(0, 4),
+    audited: verdict.audited,
+    reasons: outReasons.slice(0, 5),
   }
 }

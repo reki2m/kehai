@@ -5,11 +5,12 @@ import {
   applyCoreDelta,
   baselineCoreDelta,
   evolveLabCore,
+  proposeLabCore,
 } from './labCoreEvolve'
 import type { LedgerTrade } from './shadowLedger'
 
 describe('labCoreEvolve', () => {
-  it('keeps result inside bands', () => {
+  it('keeps proposals inside bands and only adopts audited cores', () => {
     const now = Date.UTC(2026, 11, 15, 6, 0, 0)
     const shadow: LedgerTrade[] = Array.from({ length: 20 }, (_, i) => ({
       id: `t${i}`,
@@ -21,11 +22,20 @@ describe('labCoreEvolve', () => {
       netPips: -8,
       reason: 'SL',
     }))
+    const proposed = proposeLabCore({ journal: [], shadow, nowMs: now })
+    expect(proposed.candidate.n).toBeGreaterThanOrEqual(CORE_BANDS.n.min)
+    expect(proposed.candidate.n).toBeLessThanOrEqual(CORE_BANDS.n.max)
+
     const r = evolveLabCore({ journal: [], shadow, nowMs: now })
-    expect(r.spec.n).toBeGreaterThanOrEqual(CORE_BANDS.n.min)
-    expect(r.spec.n).toBeLessThanOrEqual(CORE_BANDS.n.max)
+    // Final core must be allowlisted (adopted candidate or reverted lock).
+    expect(r.audited).toBe(true)
     expect(r.spec.sl).toBeGreaterThanOrEqual(CORE_BANDS.sl.min)
     expect(r.spec.tp).toBeLessThanOrEqual(CORE_BANDS.tp.max)
+    expect(
+      r.reasons.some(
+        (x) => x.includes('holdout') || x.includes('監査') || x.includes('ロック'),
+      ),
+    ).toBe(true)
   })
 
   it('baseline apply is identity on lock', () => {
