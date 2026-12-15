@@ -3265,6 +3265,110 @@
   color: var(--muted);
 }
 
+/* ===== 自立トレーダー: ラボドンチャン状態 ===== */
+.learn-lab-card {
+  margin: 0.5rem 0 0;
+  padding: 0.5rem 0.55rem 0.55rem;
+  border: 1px solid color-mix(in srgb, var(--sea) 40%, var(--line));
+  background: linear-gradient(
+    180deg,
+    color-mix(in srgb, var(--sea) 10%, transparent),
+    transparent 70%
+  );
+}
+
+.learn-lab-card.ph-go,
+.learn-lab-card.ph-hold {
+  border-color: color-mix(in srgb, #5eead4 45%, var(--line));
+}
+
+.learn-lab-card.ph-standby {
+  border-color: color-mix(in srgb, #e8c47c 50%, var(--line));
+}
+
+.learn-lab-card.ph-gate {
+  border-color: color-mix(in srgb, #f0a8a8 45%, var(--line));
+}
+
+.learn-lab-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0.35rem 0.55rem;
+  font-size: 0.78rem;
+}
+
+.learn-lab-tag {
+  font-size: 0.58rem;
+  letter-spacing: 0.06em;
+  color: var(--muted);
+  border: 1px solid var(--line);
+  padding: 0.05rem 0.28rem;
+}
+
+.learn-lab-head em {
+  font-style: normal;
+  font-size: 0.58rem;
+  color: var(--muted);
+}
+
+.learn-lab-pips {
+  margin: 0.25rem 0 0;
+  font-size: 1.15rem;
+  font-weight: 650;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: 0.02em;
+}
+
+.learn-lab-pips.up {
+  color: #5eead4;
+}
+
+.learn-lab-pips.down {
+  color: #fca5a5;
+}
+
+.learn-lab-detail {
+  margin: 0.15rem 0 0;
+  font-size: 0.68rem;
+  line-height: 1.4;
+  color: var(--muted);
+}
+
+.learn-lab-levels {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 0.25rem;
+  margin: 0.4rem 0 0;
+}
+
+.learn-lab-levels div {
+  margin: 0;
+  padding: 0.2rem 0.25rem;
+  border: 1px solid color-mix(in srgb, var(--line) 70%, transparent);
+  background: rgba(6, 16, 20, 0.35);
+}
+
+.learn-lab-levels dt {
+  margin: 0;
+  font-size: 0.55rem;
+  color: var(--muted);
+}
+
+.learn-lab-levels dd {
+  margin: 0.05rem 0 0;
+  font-size: 0.72rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.learn-lab-levels .stop dd {
+  color: #fca5a5;
+}
+
+.learn-lab-levels .take dd {
+  color: #5eead4;
+}
+
 /* ===== 自立トレーダー: 現在のエントリーサイン ===== */
 .entry-board {
   --eb-accent: #8b93a1;

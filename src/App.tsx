@@ -3255,6 +3255,8 @@ export default function App() {
                 journal={journal}
                 week={weekRoll}
                 board={entryBoard}
+                labLive={labShadow.live}
+                labLagSec={labShadow.liveLagSec}
                 autoRecord={autoRecord}
                 onToggleAuto={toggleAutoRecord}
                 onSelectPair={selectBoardPair}
