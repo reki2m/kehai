@@ -2762,8 +2762,8 @@ export default function App() {
             </button>
           </div>
           <p className="tagline">
-            自立トレーダー · {modeLabel(brain.policy.mode)} · SL
-            {brain.policy.slPips}/TP{brain.policy.tpPips}
+            自立トレーダー · {modeLabel(brain.policy.mode)} · ドル円ドンチャン
+            SL{LAB_DONCHIAN_SPEC.sl}/TP{LAB_DONCHIAN_SPEC.tp}
           </p>
           <div className="controls" role="toolbar" aria-label="設定">
           <label className="control">
