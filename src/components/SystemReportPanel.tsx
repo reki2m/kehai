@@ -27,7 +27,7 @@ function Cell({ r }: { r: PerfRollup }) {
   )
 }
 
-/** 成績: ラボ影（ドル円ドンチャン）が本線 · 実エントリーは参考併記. */
+/** 本日の成績内訳: ラボ影のみ（ドル円ドンチャン）. */
 export function SystemReportPanel({
   lab,
   actualToday,
@@ -37,10 +37,10 @@ export function SystemReportPanel({
   const l = rollupWindows(lab, nowMs)
 
   return (
-    <section className="sys-report" aria-label="成績">
-      <h3>成績</h3>
+    <section className="sys-report" aria-label="ラボ影の成績">
+      <h3>ラボ影</h3>
       <p className="sys-lead">
-        日本時間 {l.dayKey} · ラボ影（ドル円ドンチャン）· GMOスプレッド控除後
+        日本時間 {l.dayKey} · ドル円ドンチャン · GMOスプレッド控除後
       </p>
       <table className="sys-table">
         <thead>
@@ -53,7 +53,7 @@ export function SystemReportPanel({
         </thead>
         <tbody>
           <tr>
-            <th>ラボ ドンチャン</th>
+            <th>ドンチャン</th>
             <Cell r={l.today} />
             <Cell r={l.month} />
             <Cell r={l.all} />
@@ -61,8 +61,8 @@ export function SystemReportPanel({
         </tbody>
       </table>
       <p className="sys-note">
-        実エントリー分（本日）: {signed(actualToday)} · {actualTrades}本 ｜
-        旧デスクGO追跡は撤去 · ラボは直近5日分を再計算して保存
+        実エントリー（本日）: {signed(actualToday)} · {actualTrades}本 ·
+        影は直近5日分を再計算
       </p>
     </section>
   )

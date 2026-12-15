@@ -108,7 +108,7 @@ export function LearnPanel({
       )}
 
       <p className="learn-lead">
-        Peak シグナルは固定 · 学習は休場・日次上限・BE のリスク制御のみ（常勝ではない）
+        ラボドンチャンは固定 · 学習は休場・日次上限・BE のリスク制御のみ（常勝ではない）
       </p>
       <p className="learn-lesson">{p.lesson}</p>
 
@@ -174,7 +174,7 @@ export function LearnPanel({
             ? (p.softAvoidPairs ?? []).join(' · ')
             : 'なし（弱い銘柄は推奨ダウン）'}
         </li>
-        <li>デスク本数目安: 5×1.6≈8（連動GOは1本・上限~10）</li>
+        <li>デスク本数目安: 上限~10（ドル円のみ）</li>
         <li>SL/TP: ATR連動（基準ATR2→12/24 · 8–16）</li>
       </ul>
       <p className="learn-hint">{MODE_HINT[p.mode]}</p>
