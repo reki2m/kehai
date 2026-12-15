@@ -79,7 +79,9 @@ export function SimpleBoard({
       {/* Status pin: WAIT/BUY/SELL must stay visible — never clipped by the rail. */}
       <div className={`simple-hero tone-${tone}`}>
         <p className="simple-kicker">
-          {pair.label} · ピークドライブ ヘビー50
+          {pair.id === 'USDJPY'
+            ? `${pair.label} · ラボ・ドンチャン`
+            : `${pair.label} · 監視のみ`}
         </p>
         <div className="simple-action-row" aria-label="売値・サイン・買値">
           <div className="simple-quote-flank bid">
@@ -135,7 +137,7 @@ export function SimpleBoard({
             </div>
             <p className="entry-progress-note">
               {signal.progress.enterReady
-                ? '100% · ピーク条件が揃った · エントリー可'
+                ? '100% · 条件が揃った · エントリー可'
                 : signal.progress.leading
                   ? `${signal.progress.leading === 'BUY' ? '買い' : '売り'}寄り · 残り ${
                       (signal.progress.leading === 'BUY'
@@ -176,7 +178,7 @@ export function SimpleBoard({
         )}
         {showGrade && (
           <p className={`simple-grade grade-${signal.grade.toLowerCase()}`}>
-            {signal.prime ? 'ピーク' : '標準'} {signal.grade}
+            {signal.prime ? '強' : '標準'} {signal.grade}
             <span className="simple-grade-score"> · {signal.quality}</span>
           </p>
         )}
