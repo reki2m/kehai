@@ -23,6 +23,7 @@ import { labRitualMode } from '../lib/labRitual'
 import { LabCloudSyncBar } from './LabCloudSyncBar'
 import { LabWeeklyReportPanel } from './LabWeeklyReportPanel'
 import { LabBrokerBox } from './LabBrokerBox'
+import { LabFullSpanPanel } from './LabFullSpanPanel'
 import { LabRitualPanel } from './LabRitualPanel'
 import {
   dailySeries,
@@ -270,6 +271,8 @@ export function LabShadowPanel({
         onExportBundle={onExportBundle}
         onKeyChange={onSyncKeyChange}
       />
+
+      <LabFullSpanPanel nowMs={nowMs} />
 
       {liveLagSec != null && liveLagSec > 15 && (
         <p className="lab-warn" role="alert">
