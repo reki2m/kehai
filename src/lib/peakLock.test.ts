@@ -9,7 +9,7 @@ describe('Peak Drive exit lock', () => {
     expect(SIMPLE.maxHoldBars).toBe(75)
     expect(SIMPLE.beTriggerPips).toBe(12)
     expect(SIMPLE.beLockPips).toBe(2)
-    expect(SIMPLE.maxLossPips).toBe(12)
+    expect(SIMPLE.maxLossPips).toBe(16)
     expect(SIMPLE.adxMin).toBe(24)
     expect(SIMPLE.requireHtf).toBe(false)
   })

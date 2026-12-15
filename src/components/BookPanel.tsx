@@ -1,7 +1,6 @@
 import type { BookScanResult, BookSignal } from '../lib/peakBook'
 import { expectedBookPace } from '../lib/peakBook'
 import { getPair, type PairId } from '../lib/pairs'
-import { SIMPLE } from '../lib/simpleSignal'
 
 interface Props {
   book: BookScanResult | null
@@ -29,14 +28,13 @@ export function BookPanel({
       <div className="book-head">
         <h2>他ペア</h2>
         <p className="book-lead">
-          参考スキャン · 本命は単ペアDrive（約{SIMPLE.verified.tradesPerDay}
-          回/日 · +{SIMPLE.verified.dailyPips}p）
+          参考スキャン · 本命はドル円ドンチャン影（監視のみ）
         </p>
       </div>
 
       <div className="book-verified">
-        <span>単ペア日次約+{SIMPLE.verified.dailyPips}p</span>
-        <span className="up">約{pace.tradesPerDay}回/日</span>
+        <span>ドル円エントリーのみ</span>
+        <span className="up">約{pace.tradesPerDay}回/日スキャン</span>
         <span>{pace.pairs}FX監視</span>
       </div>
 
