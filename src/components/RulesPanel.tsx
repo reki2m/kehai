@@ -113,8 +113,8 @@ export function RulesPanel({ compact = false }: Props) {
         <li>
           <strong>5銘柄デスク</strong>
           <span>
-            通貨強弱・銘柄モメンタムは監視 · ライブエントリーはドル円ドンチャンのみ ·
-            旧Peak 1–5板は撤去
+            通貨強弱グラフで監視 · ライブエントリーはドル円ドンチャンのみ ·
+            旧Peak 1–5板は撤去済み
           </span>
         </li>
         {sessions.map((s) => (

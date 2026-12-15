@@ -17,9 +17,18 @@ function signed(n: number, digits = 2): string {
   return `${n > 0 ? '+' : ''}${n.toFixed(digits)}`
 }
 
+/** Map pairId → related currencies for click-through from the meter. */
+const PAIR_BY_CCY: Record<string, PairId[]> = {
+  USD: ['USDJPY', 'EURUSD'],
+  EUR: ['EURJPY', 'EURUSD'],
+  JPY: ['USDJPY', 'EURJPY', 'AUDJPY', 'GBPJPY'],
+  AUD: ['AUDJPY'],
+  GBP: ['GBPJPY'],
+}
+
 /**
- * Replaces retired Peak 1–5 board: currency strength + pair momentum.
- * Chart select only — live entry stays USDJPY Donchian.
+ * Currency strength meter (graph) — replaces the retired Peak 1–5 board.
+ * Bidirectional bars around zero; pair chips below for chart select.
  */
 export function DeskStrengthPanel({
   currencies,
@@ -28,74 +37,90 @@ export function DeskStrengthPanel({
   onSelect,
   loading,
 }: Props) {
+  const maxAbs = Math.max(
+    0.01,
+    ...currencies.map((c) => Math.abs(c.score)),
+  )
+
+  function pickPairForCcy(ccy: string) {
+    const ids = PAIR_BY_CCY[ccy] ?? []
+    const ranked = pairs
+      .filter((p) => ids.includes(p.pairId) && !p.error)
+      .sort((a, b) => Math.abs(b.score) - Math.abs(a.score))
+    const hit = ranked[0] ?? pairs.find((p) => ids.includes(p.pairId))
+    if (hit) onSelect(hit.pairId)
+  }
+
   return (
-    <section className="desk-picks desk-strength" aria-label="通貨強弱">
-      <div className="desk-picks-head">
+    <section className="desk-strength-meter" aria-label="通貨強弱グラフ">
+      <header className="desk-picks-head">
         <h2>通貨強弱</h2>
         <p className="desk-picks-lead">
           {loading && currencies.length === 0
             ? '計測中…'
-            : '強→弱 · ライブエントリーはドル円ドンチャンのみ · 他は監視'}
+            : 'グラフ · 強→右 / 弱→左 · クリックで関連チャート'}
         </p>
+      </header>
+
+      <div className="dsm-axis" aria-hidden>
+        <span>弱</span>
+        <span>0</span>
+        <span>強</span>
       </div>
 
-      <ol className="desk-picks-list desk-ccy-list" aria-label="通貨ランキング">
-        {currencies.map((c, i) => (
-          <li key={c.ccy}>
-            <div
-              className={`desk-pick-row desk-ccy-row${c.score > 0.15 ? ' is-best' : ''}${c.score < -0.15 ? ' is-error' : ''}`}
-            >
-              <span className="desk-pick-rank">{i + 1}</span>
-              <span className="desk-pick-name">{c.label}</span>
-              <span
-                className={`desk-pick-action ${c.score >= 0 ? 'buy' : 'sell'}`}
-              >
-                {c.score >= 0 ? '強い' : '弱い'}
-              </span>
-              <span className="desk-pick-score">{signed(c.score)}</span>
-            </div>
-          </li>
-        ))}
-      </ol>
-
-      <p className="desk-picks-lead desk-strength-sub">銘柄モメンタム（クリックでチャート）</p>
-      <ol className="desk-picks-list" aria-label="銘柄モメンタム">
-        {pairs.map((row, i) => {
-          const active = activeId === row.pairId
+      <ul className="dsm-bars" aria-label="通貨強弱メーター">
+        {currencies.map((c) => {
+          const pct = Math.min(100, (Math.abs(c.score) / maxAbs) * 100)
+          const strong = c.score >= 0
           return (
-            <li key={row.pairId}>
+            <li key={c.ccy}>
               <button
                 type="button"
-                className={`desk-pick-row${active ? ' is-active' : ''}${row.error ? ' is-error' : ''}`}
-                onClick={() => onSelect(row.pairId)}
-                title={row.error ?? `15分 ${signed(row.chg15, 1)}p · 60分 ${signed(row.chg60, 1)}p`}
+                className={`dsm-row${strong ? ' is-strong' : ' is-weak'}`}
+                onClick={() => pickPairForCcy(c.ccy)}
+                title={`${c.label} ${signed(c.score)} · 関連チャートへ`}
               >
-                <span className="desk-pick-rank">{i + 1}</span>
-                <span className="desk-pick-name">
-                  {row.label}
-                  {active && <em className="desk-pick-badge on">表示</em>}
-                  {row.pairId === 'USDJPY' && (
-                    <em className="desk-pick-badge">エントリー</em>
-                  )}
+                <span className="dsm-label">{c.label}</span>
+                <span className="dsm-track">
+                  <span className="dsm-zero" />
+                  <span
+                    className={`dsm-fill ${strong ? 'right' : 'left'}`}
+                    style={{ width: `${pct}%` }}
+                  />
                 </span>
-                <span
-                  className={`desk-pick-action ${row.score >= 0 ? 'buy' : 'sell'}`}
-                >
-                  {row.error ? '—' : row.score >= 0 ? '上昇' : '下落'}
-                </span>
-                <span className="desk-pick-score">
-                  {row.error
-                    ? row.error
-                    : `${signed(row.score)} · ATR${row.atrPips > 0 ? row.atrPips.toFixed(0) : '—'}`}
-                </span>
+                <span className="dsm-score">{signed(c.score)}</span>
               </button>
             </li>
           )
         })}
-      </ol>
-      {pairs.length === 0 && !loading && (
-        <p className="desk-picks-empty">デスク銘柄データ待ち</p>
+      </ul>
+
+      {currencies.length === 0 && !loading && (
+        <p className="desk-picks-empty">強弱データ待ち</p>
       )}
+
+      <p className="desk-picks-lead desk-strength-sub">銘柄（監視 · ドル円のみエントリー）</p>
+      <div className="dsm-pairs" aria-label="銘柄チップ">
+        {pairs.map((row) => {
+          const active = activeId === row.pairId
+          return (
+            <button
+              key={row.pairId}
+              type="button"
+              className={`dsm-chip${active ? ' is-active' : ''}${row.score >= 0 ? ' up' : ' down'}`}
+              onClick={() => onSelect(row.pairId)}
+              title={
+                row.error ??
+                `15分 ${signed(row.chg15, 1)}p · 60分 ${signed(row.chg60, 1)}p`
+              }
+            >
+              <strong>{row.label}</strong>
+              <span>{row.error ? '—' : signed(row.score, 1)}</span>
+              {row.pairId === 'USDJPY' && <em>入</em>}
+            </button>
+          )
+        })}
+      </div>
     </section>
   )
 }
