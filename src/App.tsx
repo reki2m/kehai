@@ -26,6 +26,19 @@ import {
   type LabManualEntry,
 } from './lib/labManual'
 import {
+  closeLabJournalTrade,
+  loadLabJournal,
+  saveLabJournal,
+  upsertLabJournal,
+  type LabJournalTrade,
+} from './lib/labJournal'
+import {
+  learnLab,
+  loadLabLearn,
+  saveLabLearn,
+  type LabLearnOverlay,
+} from './lib/labLearn'
+import {
   loadSigLedger,
   rollupWindows,
   saveSigLedger,
@@ -325,8 +338,24 @@ export default function App() {
   const [labManual, setLabManual] = useState<LabManualEntry[]>(() =>
     loadLabManual(),
   )
+  const [labJournal, setLabJournal] = useState<LabJournalTrade[]>(() =>
+    loadLabJournal(),
+  )
+  const [labLearnState, setLabLearnState] = useState<LabLearnOverlay>(() =>
+    loadLabLearn(),
+  )
   const labAlertedRef = useRef<number | null>(null)
   const labStandbyKeyRef = useRef<string | null>(null)
+
+  useEffect(() => {
+    const next = learnLab({
+      journal: labJournal,
+      shadow: labShadow.trades,
+      nowMs: Date.now(),
+    })
+    setLabLearnState(next)
+    saveLabLearn(next)
+  }, [labJournal, labShadow.trades])
   const [autoRecord, setAutoRecord] = useState<boolean>(() => {
     try {
       return localStorage.getItem('kehai-auto-record') !== '0'
@@ -1587,10 +1616,11 @@ export default function App() {
     const pend = labShadow.live?.pending
     if (!pend) return
     if (labAlertedRef.current === pend.time) return
+    if (labLearnState.pauseNewSignals) return
     const nowSec = Math.floor(Date.now() / 1000)
     const lag = nowSec - (pend.time + 60)
-    labAlertedRef.current = pend.time
     if (lag > 90) return // 古いサインは鳴らさない
+    labAlertedRef.current = pend.time
     const card = labOrderCard(pend.side, pend.refPrice, pend.time + 60)
     if (voiceOn) {
       announceLabSignal({
@@ -1622,13 +1652,17 @@ export default function App() {
       holdMin: LAB_DONCHIAN_SPEC.hold,
       lagSec: labShadow.liveLagSec,
     })
-  }, [labShadow.live?.pending, labShadow.liveLagSec, voiceOn])
+  }, [labShadow.live?.pending, labShadow.liveLagSec, voiceOn, labLearnState.pauseNewSignals])
 
   // ラボ待機: チャネル接近時のみ変化で1回（サイン中・保有中は出さない）。
   useEffect(() => {
     const live = labShadow.live
     if (!live || !voiceOn) return
-    const sb = labStandby(live, LAB_DONCHIAN_SPEC)
+    if (labLearnState.pauseNewSignals) return
+    const sb = labStandby(
+      live,
+      { ...LAB_DONCHIAN_SPEC, standbyPips: labLearnState.standbyPips },
+    )
     if (!sb) {
       labStandbyKeyRef.current = null
       return
@@ -1639,7 +1673,7 @@ export default function App() {
     if (labStandbyKeyRef.current?.startsWith(`${sideKey}:`)) return
     labStandbyKeyRef.current = key
     announceLabStandby({ side: sb.side, remainPips: sb.remainPips })
-  }, [labShadow.live, voiceOn])
+  }, [labShadow.live, voiceOn, labLearnState.pauseNewSignals, labLearnState.standbyPips])
 
   // Drop dismissals once the underlying action is gone / changed.
   useEffect(() => {
@@ -3357,7 +3391,9 @@ export default function App() {
             />
             {deskMode === 'lab' && (
               <>
-                <p className="lab-banner">ラボ · 監視のみ · エントリーに使わない</p>
+                <p className="lab-banner">
+                  完成形 · ドル円ドンチャン · 全履歴＋自主学習（時間切れ後の建玉も記録）
+                </p>
                 <LabShadowPanel
                   trades={labShadow.trades}
                   live={labShadow.live}
@@ -3367,6 +3403,8 @@ export default function App() {
                   error={labShadow.error}
                   nowMs={freshClock}
                   manual={labManual}
+                  journal={labJournal}
+                  learn={labLearnState}
                   onTestAlert={() => void testLabAlert()}
                   onAck={(entry) => {
                     setLabManual((prev) => {
@@ -3375,6 +3413,20 @@ export default function App() {
                         entry,
                       ]
                       saveLabManual(next)
+                      return next
+                    })
+                  }}
+                  onJournalEntry={(t) => {
+                    setLabJournal((prev) => {
+                      const next = upsertLabJournal(prev, t)
+                      saveLabJournal(next)
+                      return next
+                    })
+                  }}
+                  onJournalClose={(id, exit) => {
+                    setLabJournal((prev) => {
+                      const next = closeLabJournalTrade(prev, id, exit)
+                      saveLabJournal(next)
                       return next
                     })
                   }}

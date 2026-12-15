@@ -10,6 +10,12 @@ import {
   type LabManualEntry,
 } from '../lib/labManual'
 import {
+  labJournalStats,
+  makeLabJournalEntry,
+  type LabJournalTrade,
+} from '../lib/labJournal'
+import type { LabLearnOverlay } from '../lib/labLearn'
+import {
   dailySeries,
   jstKeyFromSec,
   netAtCost,
@@ -28,7 +34,18 @@ interface Props {
   error: string | null
   nowMs: number
   manual: LabManualEntry[]
+  journal: LabJournalTrade[]
+  learn: LabLearnOverlay
   onAck: (e: LabManualEntry) => void
+  onJournalEntry: (t: LabJournalTrade) => void
+  onJournalClose: (
+    id: string,
+    exit: {
+      exitTime: number
+      exitPrice: number
+      exit: 'SL' | 'TP' | 'TIME' | 'BE' | 'MANUAL' | 'OTHER'
+    },
+  ) => void
   /** Send a sample voice + Discord alert to verify the setup. */
   onTestAlert?: () => void
 }
@@ -130,11 +147,25 @@ export function LabShadowPanel({
   error,
   nowMs,
   manual,
+  journal,
+  learn,
   onAck,
+  onJournalEntry,
+  onJournalClose,
   onTestAlert,
 }: Props) {
   const [fill, setFill] = useState('')
+  const [manualSide, setManualSide] = useState<'BUY' | 'SELL'>('BUY')
+  const [manualPx, setManualPx] = useState('')
+  const [closePx, setClosePx] = useState('')
   const w = rollupWindows(trades, nowMs)
+  const jStats = labJournalStats(journal)
+  const openJournal = journal.filter((t) => t.status === 'open')
+  const liveSpec = {
+    ...spec,
+    standbyPips: learn.standbyPips,
+    dayLossCap: learn.dayLossCap,
+  }
   const health = strategyHealth(trades, nowMs)
   const series = dailySeries(trades, 7, nowMs)
   const maxAbs = Math.max(5, ...series.map((d) => Math.abs(d.net)))
@@ -144,7 +175,7 @@ export function LabShadowPanel({
   const pending = live?.pending ?? null
   const st = live?.status ?? null
   const standby =
-    live && !pending && !open ? labStandby(live, spec) : null
+    live && !pending && !open ? labStandby(live, liveSpec) : null
   const phase = pending ? 'signal' : open ? 'hold' : standby ? 'standby' : 'wait'
   const side = (pending?.side ?? open?.side ?? standby?.side) as
     | 'BUY'
@@ -169,7 +200,7 @@ export function LabShadowPanel({
       <header className="lab-shadow-head">
         <span className="eb-lamp" aria-hidden />
         <h3>ドンチャン逆張り · ドル円</h3>
-        <em>ラボ · 影の検証</em>
+        <em>ライブ · 全履歴＋学習</em>
         {onTestAlert && (
           <button
             type="button"
@@ -251,16 +282,32 @@ export function LabShadowPanel({
                 onSubmit={(ev) => {
                   ev.preventDefault()
                   const v = Number(fill.replace(/,/g, ''))
+                  const ackAt = Math.floor(Date.now() / 1000)
+                  const fillPrice = Number.isFinite(v) && v > 0 ? v : pending.refPrice
                   onAck({
                     id: `${pending.time}`,
                     signalTime: pending.time,
                     side: pending.side,
                     refPrice: pending.refPrice,
                     actionableAt,
-                    ackAt: Math.floor(Date.now() / 1000),
+                    ackAt,
                     fillPrice: Number.isFinite(v) && v > 0 ? v : null,
                     pip: spec.pip,
                   })
+                  onJournalEntry(
+                    makeLabJournalEntry({
+                      side: pending.side,
+                      signalTime: pending.time,
+                      actionableAt,
+                      entryTime: ackAt,
+                      entryPrice: fillPrice,
+                      exitBy: card.exitBy,
+                      holdMin: liveSpec.hold,
+                      slPips: liveSpec.sl,
+                      tpPips: liveSpec.tp,
+                      pip: liveSpec.pip,
+                    }),
+                  )
                   setFill('')
                 }}
               >
@@ -343,7 +390,8 @@ export function LabShadowPanel({
           </p>
           {standby && (
             <p className="lab-note">
-              チャネル接近中 · まだ入らない（帯 ≤{spec.standbyPips}p）· ブレイク確定で成行案内
+              チャネル接近中 · まだ入らない（帯 ≤{liveSpec.standbyPips}p）·
+              ブレイク確定で成行案内
             </p>
           )}
           {st && (
@@ -448,18 +496,123 @@ export function LabShadowPanel({
         </ul>
       )}
 
+      <div className="lab-journal">
+        <p className="lab-note">
+          全履歴 {jStats.n}本 · 未決済 {jStats.openN} · 遅延 {jStats.lateN} ·
+          時間切れ後 {jStats.afterTimeUpN}
+          {jStats.winRate != null
+            ? ` · 直近勝率 ${jStats.winRate}% / ネット ${signed(jStats.netPips)}p`
+            : ''}
+        </p>
+        <p className="lab-note">
+          自主学習 [{learn.mode}] {learn.lessons.join(' · ')}
+          {learn.pauseNewSignals ? ' · 新規通知一時停止中' : ''}
+        </p>
+        <div className="lab-manual-box">
+          <p className="lab-note">
+            時間切れ後でも手動で入っていれば必ず記録（学習に使います）
+          </p>
+          <form
+            className="lab-ack"
+            onSubmit={(ev) => {
+              ev.preventDefault()
+              const v = Number(manualPx.replace(/,/g, ''))
+              if (!Number.isFinite(v) || v <= 0) return
+              const nowSec = Math.floor(Date.now() / 1000)
+              const signalTime = pending?.time ?? open?.signalTime ?? nowSec
+              const actionableAt = pending
+                ? pending.time + 60
+                : open
+                  ? open.entryTime
+                  : nowSec
+              const exitBy =
+                open != null
+                  ? open.entryTime + liveSpec.hold * 60
+                  : labOrderCard(manualSide, v, actionableAt, liveSpec).exitBy
+              onJournalEntry(
+                makeLabJournalEntry({
+                  side: manualSide,
+                  signalTime,
+                  actionableAt,
+                  entryTime: nowSec,
+                  entryPrice: v,
+                  exitBy,
+                  holdMin: liveSpec.hold,
+                  slPips: liveSpec.sl,
+                  tpPips: liveSpec.tp,
+                  pip: liveSpec.pip,
+                }),
+              )
+              setManualPx('')
+            }}
+          >
+            <select
+              aria-label="手動サイド"
+              value={manualSide}
+              onChange={(e) => setManualSide(e.target.value as 'BUY' | 'SELL')}
+            >
+              <option value="BUY">買い</option>
+              <option value="SELL">売り</option>
+            </select>
+            <input
+              inputMode="decimal"
+              placeholder="約定価格"
+              value={manualPx}
+              onChange={(e) => setManualPx(e.target.value)}
+              aria-label="手動約定価格"
+            />
+            <button type="submit">手動エントリー記録</button>
+          </form>
+        </div>
+        {openJournal.length > 0 && (
+          <ul className="lab-recent" aria-label="未決済ジャーナル">
+            {openJournal.map((t) => (
+              <li key={t.id}>
+                <span>
+                  {t.side === 'BUY' ? '買' : '売'} {px(t.entryPrice)}
+                  {t.afterTimeUp ? ' · 時間切れ後' : t.lateEntry ? ' · 遅延' : ''}
+                </span>
+                <form
+                  className="lab-ack"
+                  onSubmit={(ev) => {
+                    ev.preventDefault()
+                    const v = Number(closePx.replace(/,/g, ''))
+                    if (!Number.isFinite(v) || v <= 0) return
+                    onJournalClose(t.id, {
+                      exitTime: Math.floor(Date.now() / 1000),
+                      exitPrice: v,
+                      exit: 'MANUAL',
+                    })
+                    setClosePx('')
+                  }}
+                >
+                  <input
+                    inputMode="decimal"
+                    placeholder="決済価格"
+                    value={closePx}
+                    onChange={(e) => setClosePx(e.target.value)}
+                    aria-label="決済価格"
+                  />
+                  <button type="submit">決済記録</button>
+                </form>
+              </li>
+            ))}
+          </ul>
+        )}
+      </div>
+
       {(() => {
         const st = labManualStats(manual)
         if (st.n === 0) {
           return (
             <p className="lab-note">
-              手動の実測: 「入った」を押すと反応時間と約定のずれを記録します（目標: 60秒以内）
+              反応時間: 「入った」/手動記録で計測（目標60秒以内）。時間切れ後の建玉も履歴に残す。
             </p>
           )
         }
         return (
           <p className="lab-note">
-            手動の実測（直近{st.n}回）: 平均 {st.avgReactSec}秒 · 60秒以内 {st.within60}% ·
+            反応時間（直近{st.n}回）: 平均 {st.avgReactSec}秒 · 60秒以内 {st.within60}% ·
             120秒以内 {st.within120}%
             {st.avgSlip != null ? ` · 約定ずれ 平均 ${st.avgSlip > 0 ? '+' : ''}${st.avgSlip}p（${st.slipN}件）` : ''}
           </p>
@@ -468,9 +621,9 @@ export function LabShadowPanel({
 
       <p className="lab-note">
         前提: GMO {spec.spreadPips}p/回 · N{spec.n}/ATR≥{spec.atrMin}/cool{spec.cool} ·
-        SL{spec.sl}/TP{spec.tp} · +{spec.beTrig}pで建値+{spec.beLock}pへ · 保有{spec.hold}分 ·
-        日次−{spec.dayLossCap}pで停止 · ロック研究（holdout 2025–26）≈ +96p/月 · 最悪月 ≈ −37p ·
-        ≈5.0本/日 · 全期間DD ≈ 580p（1万通貨あたり 最悪月 −0.4万円・最大DD −5.8万円）
+        損切{spec.sl}/利確{spec.tp} · +{spec.beTrig}pで建値+{spec.beLock}p · 保有{spec.hold}分 ·
+        学習中の日次上限 {liveSpec.dayLossCap ?? '—'}p · 待機帯 {liveSpec.standbyPips}p ·
+        holdout 2025-01〜 ≈ +90p/月（最悪≈−106 · 2026-12途中）
         {snapshotAgeSec != null
           ? ` · 集計データ ${Math.round(snapshotAgeSec / 60)}分遅れ`
           : ''}
