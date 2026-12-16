@@ -72,8 +72,19 @@ function base(partial: Partial<SimpleSignal> & Pick<SimpleSignal, 'action' | 'la
     utKey: 0,
     utAtr: 0,
     sslLen: 0,
+    holdExitBy: null,
+    holdMin: null,
     ...partial,
   }
+}
+
+function hhmmJst(sec: number): string {
+  return new Intl.DateTimeFormat('ja-JP', {
+    timeZone: 'Asia/Tokyo',
+    hour: '2-digit',
+    minute: '2-digit',
+    hour12: false,
+  }).format(new Date(sec * 1000))
 }
 
 /** Board-facing signal for USDJPY lab Donchian (never Peak). */
@@ -91,10 +102,14 @@ export function labBoardSignal(
 
   if (live.open) {
     const side = live.open.side
+    const holdExitBy = live.open.entryTime + spec.hold * 60
     return base({
       action: side,
       label: side === 'BUY' ? '買い保有' : '売り保有',
-      reason: `影ポジ · 残${live.open.barsLeft}本 · ${live.open.beArmed ? 'BE済' : 'BE未'} · ${live.open.floatingPips >= 0 ? '+' : ''}${live.open.floatingPips}p`,
+      reason:
+        `影ポジ · 残${live.open.barsLeft}本 · ${live.open.beArmed ? 'BE済' : 'BE未'} · ` +
+        `${live.open.floatingPips >= 0 ? '+' : ''}${live.open.floatingPips}p · ` +
+        `${hhmmJst(holdExitBy)}まで（${spec.hold}分）`,
       entryPrice: live.open.entry,
       stopPrice: live.open.stop,
       takeProfitPrice: live.open.target,
@@ -104,6 +119,8 @@ export function labBoardSignal(
       prime: true,
       slPips: spec.sl,
       tpPips: spec.tp,
+      holdExitBy,
+      holdMin: spec.hold,
     })
   }
 

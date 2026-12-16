@@ -25,6 +25,24 @@ interface Props {
   spreadLabel?: string
   barElapsedSec?: number | null
   barSeconds?: number | null
+  /** Wall clock for hold countdown (ms). */
+  nowMs?: number
+}
+
+function formatMmSs(sec: number): string {
+  const s = Math.max(0, Math.floor(sec))
+  const m = Math.floor(s / 60)
+  const r = s % 60
+  return `${m}:${r.toString().padStart(2, '0')}`
+}
+
+function hhmmJst(sec: number): string {
+  return new Intl.DateTimeFormat('ja-JP', {
+    timeZone: 'Asia/Tokyo',
+    hour: '2-digit',
+    minute: '2-digit',
+    hour12: false,
+  }).format(new Date(sec * 1000))
 }
 
 export function SimpleBoard({
@@ -40,6 +58,7 @@ export function SimpleBoard({
   spreadLabel,
   barElapsedSec = null,
   barSeconds = null,
+  nowMs = Date.now(),
 }: Props) {
   const tone =
     signal.action === 'BUY' || signal.action === 'READY_BUY'
@@ -75,6 +94,26 @@ export function SimpleBoard({
     : 0
   const remain = showBar ? Math.max(0, barSeconds! - elapsed) : 0
 
+  const holdMin = signal.holdMin
+  const holdExitBy = signal.holdExitBy
+  const showHoldTimer =
+    holdExitBy != null &&
+    holdMin != null &&
+    holdMin > 0 &&
+    (signal.label === '買い保有' ||
+      signal.label === '売り保有' ||
+      inPosition)
+  const holdTotalSec = showHoldTimer ? holdMin! * 60 : 0
+  const holdRemainSec = showHoldTimer
+    ? Math.max(0, holdExitBy! - Math.floor(nowMs / 1000))
+    : 0
+  const holdDone = showHoldTimer && holdRemainSec <= 0
+  const holdUrgent = showHoldTimer && !holdDone && holdRemainSec <= 60
+  const holdPct =
+    holdTotalSec > 0
+      ? Math.max(0, Math.min(100, (holdRemainSec / holdTotalSec) * 100))
+      : 0
+
   return (
     <aside className="simple-board" aria-label="売買サイン">
       {/* Status pin: WAIT/BUY/SELL must stay visible — never clipped by the rail. */}
@@ -97,6 +136,26 @@ export function SimpleBoard({
             <strong className="simple-quote-num">{ask}</strong>
           </div>
         </div>
+        {showHoldTimer && (
+          <div
+            className={`lab-timer${holdUrgent ? ' urgent' : ''}${holdDone ? ' done' : ''}`}
+            role="timer"
+            aria-label={`保有タイマー（${holdMin}分） 残り${formatMmSs(holdRemainSec)}`}
+          >
+            <div className="lab-timer-head">
+              <span>保有タイマー（{holdMin}分）</span>
+              <strong>{holdDone ? '時間切れ' : formatMmSs(holdRemainSec)}</strong>
+            </div>
+            <div className="lab-timer-bar" aria-hidden>
+              <i style={{ width: `${holdPct}%` }} />
+            </div>
+            {!holdDone && (
+              <p className="lab-timer-until">
+                まで {hhmmJst(holdExitBy!)} 手仕舞い
+              </p>
+            )}
+          </div>
+        )}
         {(changeText || spreadLabel || showBar) && (
           <p className="simple-quote-meta">
             {changeText != null && (
