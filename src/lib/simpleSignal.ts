@@ -265,6 +265,10 @@ export interface SimpleSignal {
   utKey: number
   utAtr: number
   sslLen: number
+  /** Lab hold flatten deadline (unix sec). Null when not in a timed hold. */
+  holdExitBy: number | null
+  /** Lab max hold minutes (e.g. 30). */
+  holdMin: number | null
 }
 
 function last<T>(arr: T[]): T | undefined {
@@ -360,6 +364,8 @@ export function evaluateSimple(
     utKey: 2,
     utAtr: 7,
     sslLen: 10,
+    holdExitBy: null,
+    holdMin: null,
     ...partial,
   })
 

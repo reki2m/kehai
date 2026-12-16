@@ -68,6 +68,8 @@ function stubSig(
     utKey: 2,
     utAtr: 7,
     sslLen: 10,
+    holdExitBy: null,
+    holdMin: null,
     ...partial,
     label: partial.label ?? partial.action,
   }

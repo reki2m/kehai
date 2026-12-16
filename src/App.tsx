@@ -3364,6 +3364,7 @@ export default function App() {
                 (freshClock / 1000) %
                   (TIMEFRAMES.find((t) => t.id === timeframe)?.seconds ?? 60),
               )}
+              nowMs={freshClock}
               openLevels={
                 openLevels
                   ? {
