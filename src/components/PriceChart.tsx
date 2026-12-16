@@ -782,6 +782,7 @@ export function PriceChart({
     if (key === markersKey.current) return
     markersKey.current = key
     const markers: SeriesMarker<Time>[] = visible.map((s) => {
+      const lab = s.track === 'lab'
       const recommended =
         s.prime === true || s.grade === 'S' || s.grade === 'A'
       if (s.side === 'BUY') {
@@ -789,18 +790,18 @@ export function PriceChart({
           time: s.time as UTCTimestamp,
           position: 'belowBar' as const,
           shape: 'arrowUp' as const,
-          color: recommended ? '#FFE566' : '#C4B87A',
-          text: recommended ? '買い★' : '買い',
-          size: recommended ? 2 : 1,
+          color: lab ? '#5EEAD4' : recommended ? '#FFE566' : '#C4B87A',
+          text: lab ? '影買' : recommended ? '買い★' : '買い',
+          size: recommended || lab ? 2 : 1,
         }
       }
       return {
         time: s.time as UTCTimestamp,
         position: 'aboveBar' as const,
         shape: 'arrowDown' as const,
-        color: recommended ? '#FF4D9A' : '#C47A9A',
-        text: recommended ? '売り★' : '売り',
-        size: recommended ? 2 : 1,
+        color: lab ? '#FB7185' : recommended ? '#FF4D9A' : '#C47A9A',
+        text: lab ? '影売' : recommended ? '売り★' : '売り',
+        size: recommended || lab ? 2 : 1,
       }
     })
     markersApi.current.setMarkers(markers)

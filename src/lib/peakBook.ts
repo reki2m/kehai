@@ -4,7 +4,7 @@
  */
 
 import { DESK_CORE_IDS } from './deskCore'
-import { evaluateSimple, SIMPLE } from './simpleSignal'
+import { evaluateSimple, SIMPLE, type EntryTrack } from './simpleSignal'
 import { fetchLiveCandles } from './liveRates'
 import { getPair, type PairId } from './pairs'
 import type { FxSession } from './apex'
@@ -18,7 +18,7 @@ export interface BookSignal {
   side: 'BUY' | 'SELL'
   grade: string
   prime: boolean
-  track: 'honmei' | 'day' | null
+  track: EntryTrack | null
   sizeHint: number
   quality: number
   entryPrice: number | null

@@ -55,6 +55,8 @@ import {
   labStandby,
   labOrderCard,
 } from './lib/labDonchian'
+import { labChartMarkers } from './lib/labChartMarkers'
+import { getLabActiveSpec } from './lib/labActiveSpec'
 import {
   loadLabManual,
   saveLabManual,
@@ -1298,6 +1300,15 @@ export default function App() {
     // candles read intentionally; invalidate on bar time / length only
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [archiveSignals, lastCandleTime, pair, candles.length])
+
+  /** Live chart arrows = lab Donchian only (Peak 買い★ confuses vs 影). */
+  const chartSignals = useMemo(() => {
+    if (pairId !== 'USDJPY' || timeframe !== '1m') return []
+    const nowSec = Math.floor(Date.now() / 1000)
+    const done = candles.filter((c) => c.time + 60 <= nowSec)
+    return labChartMarkers(done, getLabActiveSpec(), 48)
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [pairId, timeframe, lastCandleTime, candles.length, labCore.delta])
 
   const histPerf = useMemo(() => {
     if (candles.length < 80 || histSignals.length === 0) return null
@@ -3519,7 +3530,7 @@ export default function App() {
                       utAtr: raw.utAtr,
                       sslLen: raw.sslLen,
                     }}
-                    histSignals={histSignals}
+                    histSignals={chartSignals}
                     openLevels={
                       openLevels
                         ? {
