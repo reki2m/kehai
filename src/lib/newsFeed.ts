@@ -1,5 +1,11 @@
 import { parseFinancialJuiceRss } from './financialJuice'
-import { apiUrl, liveNewsUrl } from './http'
+import {
+  apiUrl,
+  LIVE_DATA_RAW,
+  liveNewsUrl,
+  pagesNewsUrl,
+  rss2jsonUrl,
+} from './http'
 import {
   fetchInvestingPrints,
   mergeInvestingActuals,
@@ -442,16 +448,165 @@ function mergeHeadlines(groups: Headline[][]): Headline[] {
   return out.slice(0, 40)
 }
 
+type Rss2JsonItem = {
+  title?: string
+  link?: string
+  pubDate?: string
+  description?: string
+}
+
+/** Parse rss2json API payload into desk headlines. */
+export function parseRss2JsonItems(
+  data: { status?: string; items?: Rss2JsonItem[] },
+  source: string,
+  limit: number,
+): Headline[] {
+  if (data.status !== 'ok' || !Array.isArray(data.items)) return []
+  const out: Headline[] = []
+  for (const it of data.items.slice(0, limit)) {
+    const rawTitle = (it.title ?? '').trim()
+    const title = cleanHeadlineTitle(rawTitle, source)
+    if (!title) continue
+    const t = Date.parse(it.pubDate ?? '')
+    const time = Number.isFinite(t) ? Math.floor(t / 1000) : Math.floor(Date.now() / 1000)
+    let summary = it.description ? stripHtml(it.description) : undefined
+    if (summary) {
+      summary = summary.replace(/\s+/g, ' ').trim().slice(0, 480)
+    }
+    const display =
+      source === 'Reuters'
+        ? `Reuters · ${title}`
+        : source === 'FJ'
+          ? title.startsWith('FJ')
+            ? title
+            : `FJ · ${title}`
+          : source === 'ForexLive'
+            ? title.startsWith('ForexLive')
+              ? title
+              : `ForexLive · ${title}`
+            : source === 'Investing'
+              ? title.startsWith('Investing')
+                ? title
+                : `Investing · ${title}`
+              : title
+    out.push({
+      id: `${source}-${time}-${title.slice(0, 40)}`,
+      time,
+      title: display,
+      link: it.link || undefined,
+      kind: 'headline',
+      source,
+      summary: summary && summary !== title ? summary : undefined,
+      importance: scoreHeadlineImportance(display),
+    })
+  }
+  return out
+}
+
+async function fetchRss2JsonFeed(
+  feedUrl: string,
+  source: string,
+  limit: number,
+): Promise<Headline[]> {
+  const res = await fetch(rss2jsonUrl(feedUrl), {
+    signal: AbortSignal.timeout(8_000),
+  })
+  if (!res.ok) return []
+  const data = (await res.json()) as {
+    status?: string
+    items?: Rss2JsonItem[]
+  }
+  return parseRss2JsonItems(data, source, limit)
+}
+
+let liveWireCache: { at: number; items: Headline[] } | null = null
+const LIVE_WIRE_TTL_MS = 45_000
+
+/** Browser live wires when CI live-data cron stalls (GitHub delays * * * * *). */
+async function fetchLiveWiresCached(): Promise<Headline[]> {
+  if (
+    liveWireCache &&
+    Date.now() - liveWireCache.at < LIVE_WIRE_TTL_MS &&
+    liveWireCache.items.length
+  ) {
+    return liveWireCache.items
+  }
+  const [fj, forexLive, investingJp, investingEco] = await Promise.all([
+    fetchRss2JsonFeed(
+      'https://www.financialjuice.com/feed.ashx',
+      'FJ',
+      16,
+    ).catch(() => [] as Headline[]),
+    fetchRss2JsonFeed(
+      'https://www.forexlive.com/feed/news',
+      'ForexLive',
+      14,
+    ).catch(() => [] as Headline[]),
+    fetchRss2JsonFeed(
+      'https://jp.investing.com/rss/news_1.rss',
+      'Investing',
+      12,
+    ).catch(() => [] as Headline[]),
+    fetchRss2JsonFeed(
+      'https://jp.investing.com/rss/news_95.rss',
+      'Investing',
+      10,
+    ).catch(() => [] as Headline[]),
+  ])
+  const items = mergeHeadlines([fj, forexLive, investingEco, investingJp])
+  liveWireCache = { at: Date.now(), items }
+  return items
+}
+
+async function loadHeadlineSnapshot(url: string): Promise<{
+  headlines: Headline[]
+  fetchedAt: number | null
+}> {
+  const res = await fetch(url, { signal: AbortSignal.timeout(8_000) })
+  if (!res.ok) return { headlines: [], fetchedAt: null }
+  const data = (await res.json()) as {
+    headlines?: Headline[]
+    fetchedAt?: number
+  }
+  const headlines = (data.headlines ?? []).map((h) => ({
+    ...h,
+    importance: h.importance ?? scoreHeadlineImportance(h.title),
+  }))
+  return {
+    headlines,
+    fetchedAt: typeof data.fetchedAt === 'number' ? data.fetchedAt : null,
+  }
+}
+
 /** Fast wires first: FJ · ForexLive · Investing · Reuters / CI snapshot. */
 export async function fetchHeadlines(): Promise<Headline[]> {
   if (!import.meta.env.DEV) {
-    const res = await fetch(liveNewsUrl('headlines'))
-    if (!res.ok) throw new Error(`headlines snapshot ${res.status}`)
-    const data = (await res.json()) as { headlines?: Headline[] }
-    return (data.headlines ?? []).map((h) => ({
-      ...h,
-      importance: h.importance ?? scoreHeadlineImportance(h.title),
-    }))
+    // CDN live-data + raw + Pages + live RSS (cron/CDN can each go stale alone).
+    const bust = Date.now()
+    const [cdnSnap, rawSnap, pagesSnap, wires] = await Promise.all([
+      loadHeadlineSnapshot(liveNewsUrl('headlines')).catch(() => ({
+        headlines: [] as Headline[],
+        fetchedAt: null,
+      })),
+      loadHeadlineSnapshot(
+        `${LIVE_DATA_RAW}/headlines.json?t=${bust}`,
+      ).catch(() => ({
+        headlines: [] as Headline[],
+        fetchedAt: null,
+      })),
+      loadHeadlineSnapshot(pagesNewsUrl('headlines')).catch(() => ({
+        headlines: [] as Headline[],
+        fetchedAt: null,
+      })),
+      fetchLiveWiresCached().catch(() => [] as Headline[]),
+    ])
+    const snaps = [cdnSnap, rawSnap, pagesSnap].sort(
+      (a, b) => (b.fetchedAt ?? 0) - (a.fetchedAt ?? 0),
+    )
+    const snap = snaps.find((s) => s.headlines.length)?.headlines ?? []
+    const merged = mergeHeadlines([wires, snap])
+    if (!merged.length) throw new Error('headlines empty')
+    return merged
   }
   const [
     reuters,

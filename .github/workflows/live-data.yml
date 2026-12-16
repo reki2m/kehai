@@ -2,8 +2,9 @@ name: Refresh live data
 
 on:
   schedule:
-    # GitHub may delay cron; still much fresher than Pages CDN (10m cache)
-    - cron: '* * * * *'
+    # Every 5 min. Do NOT use * * * * * — cancel-in-progress would kill the
+    # ~90s job every minute and freeze live-data for hours (GitHub also delays).
+    - cron: '*/5 * * * *'
   workflow_dispatch:
   push:
     branches: [main]
@@ -17,7 +18,8 @@ permissions:
 
 concurrency:
   group: live-data
-  cancel-in-progress: true
+  # Never cancel an in-flight publish — that was freezing headlines/ticks.
+  cancel-in-progress: false
 
 jobs:
   refresh:
