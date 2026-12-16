@@ -356,6 +356,38 @@ function mergeAccount(handle: string, fresh: Headline[]): void {
 /** Soft backoff after 404/5xx so the console is not flooded. */
 const pathCooldownUntil = new Map<string, number>()
 
+/**
+ * FxEmbed timeline endpoints that share the same `results` shape.
+ * `/statuses` is preferred; when it 5xxs (common for VIP), `/media` still
+ * returns recent posts with media and keeps the rail moving.
+ */
+const FX_TIMELINE_ENDS = ['statuses', 'media'] as const
+
+/** Media timelines can be months stale — only keep recent enough posts. */
+const MEDIA_FALLBACK_MAX_AGE_SEC = 7 * 24 * 60 * 60
+
+async function fetchFxTimeline(
+  path: string,
+  end: (typeof FX_TIMELINE_ENDS)[number],
+  opts: { count: number; since?: number; timeoutMs: number },
+): Promise<Response> {
+  const url = new URL(`${FX_API}/${path}/${end}`)
+  url.searchParams.set('count', String(opts.count))
+  // `since` is statuses-only; media ignores/filters oddly, so skip it there.
+  if (end === 'statuses' && opts.since) {
+    url.searchParams.set('since', String(opts.since))
+  }
+  return fetch(url, { signal: AbortSignal.timeout(opts.timeoutMs) })
+}
+
+function filterMediaFallback(posts: XStatus[]): XStatus[] {
+  const floor = Math.floor(Date.now() / 1000) - MEDIA_FALLBACK_MAX_AGE_SEC
+  return posts.filter((post) => {
+    const t = Number(post.created_timestamp)
+    return Number.isFinite(t) && t >= floor
+  })
+}
+
 async function pullPath(
   account: XAccount,
   path: string,
@@ -367,42 +399,70 @@ async function pullPath(
   if (Date.now() < coolUntil) return 'miss'
 
   const since = fresh ? undefined : sinceSec.get(account.handle)
-  const url = new URL(`${FX_API}/${path}/statuses`)
-  url.searchParams.set(
-    'count',
-    String(count ?? (fresh ? 3 : account.kind === 'vip' ? 8 : 20)),
-  )
-  if (since) url.searchParams.set('since', String(since))
-  let res: Response
-  try {
-    res = await fetch(url, { signal: AbortSignal.timeout(fresh ? 2_500 : 8_000) })
-  } catch {
+  const want = count ?? (fresh ? 3 : account.kind === 'vip' ? 8 : 20)
+  const timeoutMs = fresh ? 2_500 : 8_000
+
+  let lastStatus = 0
+  let networkFail = false
+  let sawEmptyOk = false
+  for (const end of FX_TIMELINE_ENDS) {
+    let res: Response
+    try {
+      res = await fetchFxTimeline(path, end, {
+        count: want,
+        since: end === 'statuses' ? since : undefined,
+        timeoutMs,
+      })
+    } catch {
+      networkFail = true
+      continue
+    }
+    lastStatus = res.status
+    if (res.status === 204) {
+      pathCooldownUntil.delete(coolKey)
+      return 'ok'
+    }
+    if (!res.ok) continue
+    let data: { results?: XStatus[] }
+    try {
+      data = (await res.json()) as { results?: XStatus[] }
+    } catch {
+      networkFail = true
+      continue
+    }
+    const raw = Array.isArray(data.results) ? data.results : []
+    const posts = end === 'media' ? filterMediaFallback(raw) : raw
+    if (posts.length === 0) {
+      sawEmptyOk = end === 'statuses' || raw.length === 0
+      // Empty /statuses without a since watermark → try /media.
+      if (end === 'statuses' && (fresh || since == null)) continue
+      if (end === 'media') continue
+      pathCooldownUntil.delete(coolKey)
+      return 'ok'
+    }
+    pathCooldownUntil.delete(coolKey)
+    mergeAccount(account.handle, xStatusesToHeadlines(account, posts))
+    let maxT = since ?? 0
+    for (const post of posts) {
+      const t = Number(post.created_timestamp)
+      if (Number.isFinite(t) && t > maxT) maxT = t
+    }
+    if (maxT > 0) sinceSec.set(account.handle, maxT)
+    return 'ok'
+  }
+
+  if (sawEmptyOk) {
+    pathCooldownUntil.delete(coolKey)
+    return 'ok'
+  }
+  if (networkFail && lastStatus === 0) {
     pathCooldownUntil.set(coolKey, Date.now() + 30_000)
     return 'fail'
   }
-  if (res.status === 204) return 'ok'
-  if (!res.ok) {
-    // 404/5xx: long cooldown so VIP 1s polls do not flood the console.
-    const wait = res.status >= 500 ? 180_000 : 120_000
-    pathCooldownUntil.set(coolKey, Date.now() + wait)
-    return 'miss'
-  }
-  pathCooldownUntil.delete(coolKey)
-  let data: { results?: XStatus[] }
-  try {
-    data = (await res.json()) as { results?: XStatus[] }
-  } catch {
-    return 'fail'
-  }
-  const posts = Array.isArray(data.results) ? data.results : []
-  mergeAccount(account.handle, xStatusesToHeadlines(account, posts))
-  let maxT = since ?? 0
-  for (const post of posts) {
-    const t = Number(post.created_timestamp)
-    if (Number.isFinite(t) && t > maxT) maxT = t
-  }
-  if (maxT > 0) sinceSec.set(account.handle, maxT)
-  return 'ok'
+  // 404/5xx on every endpoint: long cooldown so VIP 1s polls do not flood.
+  const wait = lastStatus >= 500 ? 180_000 : 120_000
+  pathCooldownUntil.set(coolKey, Date.now() + wait)
+  return 'miss'
 }
 
 async function pullAccount(
