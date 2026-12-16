@@ -39,7 +39,7 @@ import {
 import type { PeakPolicy } from './traderBrain'
 import { getDeskPairProfile } from './deskPairProfiles'
 
-export type EntryTrack = 'honmei' | 'day'
+export type EntryTrack = 'honmei' | 'day' | 'lab'
 
 export const SIMPLE = {
   name: 'KEHAI Peak Drive Heavy 50',

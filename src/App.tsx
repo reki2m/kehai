@@ -55,6 +55,9 @@ import {
   labStandby,
   labOrderCard,
 } from './lib/labDonchian'
+import { labChartMarkers } from './lib/labChartMarkers'
+import { labBoardSignal } from './lib/labBoardSignal'
+import { getLabActiveSpec } from './lib/labActiveSpec'
 import {
   loadLabManual,
   saveLabManual,
@@ -1299,6 +1302,15 @@ export default function App() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [archiveSignals, lastCandleTime, pair, candles.length])
 
+  /** Live chart arrows = lab Donchian only (Peak 買い★ confuses vs 影). */
+  const chartSignals = useMemo(() => {
+    if (pairId !== 'USDJPY' || timeframe !== '1m') return []
+    const nowSec = Math.floor(Date.now() / 1000)
+    const done = candles.filter((c) => c.time + 60 <= nowSec)
+    return labChartMarkers(done, getLabActiveSpec(), 48)
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [pairId, timeframe, lastCandleTime, candles.length, labCore.delta])
+
   const histPerf = useMemo(() => {
     if (candles.length < 80 || histSignals.length === 0) return null
     return simulateHistTrades(candles, histSignals, pair)
@@ -1681,7 +1693,7 @@ export default function App() {
     ],
   )
 
-  const signal = useMemo(
+  const peakSignal = useMemo(
     () => deriveBoardSignal(raw, gateInput),
     // gate fields listed explicitly for stable memo
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -1701,6 +1713,14 @@ export default function App() {
       entrySession,
     ],
   )
+
+  /** USDJPY board = lab Donchian only — Peak UT/SSL board is retired. */
+  const signal = useMemo(() => {
+    if (pairId === 'USDJPY') {
+      return labBoardSignal(labShadow.live, getLabActiveSpec())
+    }
+    return peakSignal
+  }, [pairId, labShadow.live, labCore.delta, peakSignal])
 
   // 全サイン追跡: 押さなくても GO は仮想トレードとして最後まで追う（成績はエントリー不問）。
   useEffect(() => {
@@ -3309,7 +3329,7 @@ export default function App() {
               loading={deskStrengthLoading}
             />
           </div>
-          <div className="desk-strip-peak">
+          <div className="desk-strip-peak" aria-label="ドンチャンサイン板">
             <SimpleBoard
               signal={
                 pairId === 'USDJPY'
@@ -3318,7 +3338,8 @@ export default function App() {
                       ...signal,
                       action: 'WAIT',
                       label: '監視',
-                      reason: 'ライブエントリーはドル円ドンチャンのみ',
+                      reason: 'ライブはドル円ドンチャンのみ · Peak無効',
+                      track: 'lab',
                       readySide: null,
                       entryPrice: null,
                       stopPrice: null,
@@ -3519,7 +3540,7 @@ export default function App() {
                       utAtr: raw.utAtr,
                       sslLen: raw.sslLen,
                     }}
-                    histSignals={histSignals}
+                    histSignals={chartSignals}
                     openLevels={
                       openLevels
                         ? {
