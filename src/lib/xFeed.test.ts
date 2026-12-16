@@ -253,6 +253,54 @@ describe('fetchXHeadlines', () => {
     )
   })
 
+  it('falls back to /media when /statuses 5xxs for VIP', async () => {
+    resetXFeedCache()
+    const nowSec = Math.floor(Date.now() / 1000)
+    const fetchMock = vi.fn(async (input: RequestInfo | URL) => {
+      const url = String(input)
+      if (!url.includes('25073877') && !url.includes('1889019333960998912')) {
+        return new Response(JSON.stringify({ results: [] }), { status: 200 })
+      }
+      if (url.includes('/statuses')) {
+        return new Response(
+          JSON.stringify({ code: 500, results: [] }),
+          { status: 500 },
+        )
+      }
+      if (url.includes('/media')) {
+        const id = url.includes('25073877') ? 'tm' : 'bm'
+        return new Response(
+          JSON.stringify({
+            results: [
+              {
+                id,
+                text: 'media fallback post',
+                created_timestamp: nowSec - 60,
+              },
+              {
+                id: `${id}-old`,
+                text: 'stale media post',
+                created_timestamp: nowSec - 30 * 24 * 60 * 60,
+              },
+            ],
+          }),
+          { status: 200 },
+        )
+      }
+      return new Response(JSON.stringify({ results: [] }), { status: 200 })
+    })
+    vi.stubGlobal('fetch', fetchMock)
+    const rows = await fetchOfficialXHeadlines()
+    expect(rows.map((h) => h.id).sort()).toEqual(['x-bm', 'x-tm'])
+    expect(rows.some((h) => h.id.endsWith('-old'))).toBe(false)
+    expect(
+      fetchMock.mock.calls.some((c) => String(c[0]).includes('/media')),
+    ).toBe(true)
+    // Media success must clear cooldown so the 1s VIP poll keeps running.
+    const again = await fetchOfficialXHeadlines()
+    expect(again.map((h) => h.id).sort()).toEqual(['x-bm', 'x-tm'])
+  })
+
   it('reads squawk wires fresh, twelve posts at a time', async () => {
     resetXFeedCache()
     // Numeric id paths + handle paths for FXStreet / InvestingLive.
