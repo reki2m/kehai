@@ -56,6 +56,7 @@ import {
   labOrderCard,
 } from './lib/labDonchian'
 import { labChartMarkers } from './lib/labChartMarkers'
+import { labBoardSignal } from './lib/labBoardSignal'
 import { getLabActiveSpec } from './lib/labActiveSpec'
 import {
   loadLabManual,
@@ -1692,7 +1693,7 @@ export default function App() {
     ],
   )
 
-  const signal = useMemo(
+  const peakSignal = useMemo(
     () => deriveBoardSignal(raw, gateInput),
     // gate fields listed explicitly for stable memo
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -1712,6 +1713,14 @@ export default function App() {
       entrySession,
     ],
   )
+
+  /** USDJPY board = lab Donchian only — Peak UT/SSL board is retired. */
+  const signal = useMemo(() => {
+    if (pairId === 'USDJPY') {
+      return labBoardSignal(labShadow.live, getLabActiveSpec())
+    }
+    return peakSignal
+  }, [pairId, labShadow.live, labCore.delta, peakSignal])
 
   // 全サイン追跡: 押さなくても GO は仮想トレードとして最後まで追う（成績はエントリー不問）。
   useEffect(() => {
@@ -3320,7 +3329,7 @@ export default function App() {
               loading={deskStrengthLoading}
             />
           </div>
-          <div className="desk-strip-peak">
+          <div className="desk-strip-peak" aria-label="ドンチャンサイン板">
             <SimpleBoard
               signal={
                 pairId === 'USDJPY'
@@ -3329,7 +3338,8 @@ export default function App() {
                       ...signal,
                       action: 'WAIT',
                       label: '監視',
-                      reason: 'ライブエントリーはドル円ドンチャンのみ',
+                      reason: 'ライブはドル円ドンチャンのみ · Peak無効',
+                      track: 'lab',
                       readySide: null,
                       entryPrice: null,
                       stopPrice: null,

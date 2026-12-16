@@ -110,7 +110,12 @@ export function SimpleBoard({
             )}
           </p>
         )}
-        {!inPosition && signal.progress && (
+        {!inPosition && signal.track === 'lab' && (
+          <p className="entry-progress-note" aria-label="ドンチャン状態">
+            {signal.reason}
+          </p>
+        )}
+        {!inPosition && signal.track !== 'lab' && signal.progress && (
           <div className="entry-progress" aria-label="エントリー進捗">
             <div className="entry-progress-row">
               <span className="entry-progress-side buy">買い</span>

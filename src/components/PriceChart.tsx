@@ -781,27 +781,25 @@ export function PriceChart({
     const key = visible.map((s) => `${s.time}:${s.side}:${s.prime ? 1 : 0}`).join('|')
     if (key === markersKey.current) return
     markersKey.current = key
+    // Live chart is Donchian-only; Peak 買い★/売り★ text is never drawn.
     const markers: SeriesMarker<Time>[] = visible.map((s) => {
-      const lab = s.track === 'lab'
-      const recommended =
-        s.prime === true || s.grade === 'S' || s.grade === 'A'
       if (s.side === 'BUY') {
         return {
           time: s.time as UTCTimestamp,
           position: 'belowBar' as const,
           shape: 'arrowUp' as const,
-          color: lab ? '#5EEAD4' : recommended ? '#FFE566' : '#C4B87A',
-          text: lab ? '影買' : recommended ? '買い★' : '買い',
-          size: recommended || lab ? 2 : 1,
+          color: '#5EEAD4',
+          text: '影買',
+          size: 2,
         }
       }
       return {
         time: s.time as UTCTimestamp,
         position: 'aboveBar' as const,
         shape: 'arrowDown' as const,
-        color: lab ? '#FB7185' : recommended ? '#FF4D9A' : '#C47A9A',
-        text: lab ? '影売' : recommended ? '売り★' : '売り',
-        size: recommended || lab ? 2 : 1,
+        color: '#FB7185',
+        text: '影売',
+        size: 2,
       }
     })
     markersApi.current.setMarkers(markers)
