@@ -38,6 +38,17 @@ describe('translateEventTitle', () => {
       'ドイツZEW景況感指数',
     )
     expect(translateEventTitle('Capacity Utilization Rate')).toBe('設備稼働率')
+    expect(translateEventTitle('NAHB Housing Market Index')).toBe(
+      'NAHB住宅市場指数',
+    )
+    expect(translateEventTitle('EU Economic Summit')).toBe('EU経済サミット')
+    expect(translateEventTitle('Monetary Policy Summary')).toBe('金融政策要約')
+    expect(translateEventTitle('BOE Inflation Letter')).toBe(
+      '英中銀インフレ書簡',
+    )
+    expect(translateEventTitle('CBI Industrial Order Expectations')).toBe(
+      'CBI製造業受注見通し',
+    )
   })
 
   it('localizes governor and designate speech rows', () => {

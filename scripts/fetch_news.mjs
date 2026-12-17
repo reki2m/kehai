@@ -422,38 +422,55 @@ let xposts = []
 await Promise.all(
   X_ACCOUNTS.map(async (account) => {
     const paths = [account.path, account.handle]
+    // Prefer /statuses; fall back to /media when FxEmbed statuses 5xxs.
+    const ends = ['statuses', 'media']
+    let got = false
     for (const path of paths) {
-      try {
-        const res = await fetch(
-          `https://api.fxtwitter.com/2/profile/${path}/statuses?count=20`,
-          { headers: { 'User-Agent': 'Mozilla/5.0 KEHAI-news' } },
-        )
-        if (!res.ok) {
-          console.error('x', account.handle, path, res.status)
-          continue
+      if (got) break
+      for (const end of ends) {
+        try {
+          const res = await fetch(
+            `https://api.fxtwitter.com/2/profile/${path}/${end}?count=20`,
+            { headers: { 'User-Agent': 'Mozilla/5.0 KEHAI-news' } },
+          )
+          if (!res.ok) {
+            console.error('x', account.handle, path, end, res.status)
+            continue
+          }
+          const data = await res.json()
+          let results = data.results ?? []
+          if (end === 'media') {
+            // Media timelines can be months stale — keep the last week only.
+            const floor = fetchedAt - 7 * 24 * 60 * 60
+            results = results.filter((post) => {
+              const t = Number(post.created_timestamp)
+              return Number.isFinite(t) && t >= floor
+            })
+          }
+          if (!results.length && end !== 'statuses') continue
+          for (const post of results) {
+            const text = String(post.text || post.raw_text || '')
+              .replace(/\s+/g, ' ')
+              .trim()
+            if (!text || !post.id) continue
+            const relay = post.reposted_by ? '転送 ' : ''
+            const title = `${account.label} · ${relay}${text.slice(0, 180)}`
+            const time = Number(post.created_timestamp)
+            xposts.push({
+              id: `x-${post.id}`,
+              time: Number.isFinite(time) ? time : fetchedAt,
+              title,
+              link: post.url || `https://x.com/${account.handle}/status/${post.id}`,
+              kind: 'headline',
+              source: `X · ${account.label}`,
+              summary: text,
+            })
+          }
+          got = true
+          break
+        } catch (e) {
+          console.error('x fail', account.handle, path, end, e.message || e)
         }
-        const data = await res.json()
-        for (const post of data.results ?? []) {
-          const text = String(post.text || post.raw_text || '')
-            .replace(/\s+/g, ' ')
-            .trim()
-          if (!text || !post.id) continue
-          const relay = post.reposted_by ? '転送 ' : ''
-          const title = `${account.label} · ${relay}${text.slice(0, 180)}`
-          const time = Number(post.created_timestamp)
-          xposts.push({
-            id: `x-${post.id}`,
-            time: Number.isFinite(time) ? time : fetchedAt,
-            title,
-            link: post.url || `https://x.com/${account.handle}/status/${post.id}`,
-            kind: 'headline',
-            source: `X · ${account.label}`,
-            summary: text,
-          })
-        }
-        break
-      } catch (e) {
-        console.error('x fail', account.handle, e.message || e)
       }
     }
   }),

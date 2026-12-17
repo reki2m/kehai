@@ -11,7 +11,11 @@ import {
   mergeInvestingActuals,
 } from './investingCalendar'
 import { sourceLabelJa, translateHeadline } from './jaHeadline'
-import { displayCalendarTitle, translateEventTitle } from './jaNews'
+import {
+  displayCalendarTitle,
+  englishTitleFromEventId,
+  translateEventTitle,
+} from './jaNews'
 import { parseForexLiveRss, parseInvestingRss } from './wireFeeds'
 
 export type NewsImpact = 'High' | 'Medium' | 'Low' | 'Holiday' | string
@@ -136,6 +140,59 @@ export function isMarketVoiceHeadline(title: string): boolean {
     FX_RELATED_RE.test(t) ||
     EQUITY_RELATED_RE.test(t) ||
     AI_RELATED_RE.test(t)
+  )
+}
+
+function hasJapanese(text: string): boolean {
+  return /[\u3040-\u30ff\u3400-\u9fff]/.test(text)
+}
+
+/**
+ * Keep Japanese wires and FX/macro English; drop FJ corporate/AI noise
+ * that was flooding 最新ニュース.
+ *
+ * Note: all `FJ ·` rows score importance≥3 via X_WIRE_RE — do not use that
+ * alone or corporate FJ blurbs refill the rail.
+ */
+export function isDeskRailHeadline(h: Headline): boolean {
+  const title = h.title ?? ''
+  if (hasJapanese(title)) return true
+  if (h.source?.startsWith('X')) return true
+  const t = stripHeadlineLabel(title)
+  return FX_RELATED_RE.test(t) || EQUITY_RELATED_RE.test(t)
+}
+
+/** Prefer live-data Japanese titles; add FF-only rows; keep fresher figures. */
+export function mergeCalendarRows(
+  preferred: CalendarEvent[],
+  extra: CalendarEvent[],
+): CalendarEvent[] {
+  const keyOf = (e: CalendarEvent): string => {
+    const en = (englishTitleFromEventId(e.id) ?? e.title)
+      .toLowerCase()
+      .replace(/\s+/g, ' ')
+      .trim()
+    return `${e.country}|${Math.round(e.time / 300)}|${en}`
+  }
+  const map = new Map<string, CalendarEvent>()
+  for (const e of extra) map.set(keyOf(e), e)
+  for (const e of preferred) {
+    const k = keyOf(e)
+    const prev = map.get(k)
+    if (!prev) {
+      map.set(k, e)
+      continue
+    }
+    map.set(k, {
+      ...e,
+      actual: e.actual || prev.actual,
+      forecast: e.forecast || prev.forecast,
+      previous: e.previous || prev.previous,
+      importance: Math.max(e.importance, prev.importance) as Importance,
+    })
+  }
+  return [...map.values()].sort(
+    (a, b) => a.time - b.time || b.importance - a.importance,
   )
 }
 
@@ -315,7 +372,7 @@ async function loadFfLiveCalendar(): Promise<CalendarBundle | null> {
       const events = parseCalendarRows(rows)
       if (!events.length) continue
       return {
-        events,
+        events: localizeEvents(events),
         fetchedAt: Math.floor(Date.now() / 1000),
         source: import.meta.env.DEV ? 'dev-ff' : 'ff-live',
       }
@@ -329,19 +386,24 @@ async function loadFfLiveCalendar(): Promise<CalendarBundle | null> {
 /**
  * Forex Factory schedule via CI live-data / FF live, then merge
  * jp.investing.com actuals (FF JSON no longer ships 結果).
+ *
+ * Never dump Japanese live-data titles for FF English just because the cron
+ * is late (GitHub schedules often lag past 90 minutes).
  */
 export async function fetchCalendarBundle(): Promise<CalendarBundle> {
-  const live = await loadLiveDataCalendar()
-  const nowSec = Math.floor(Date.now() / 1000)
-  const stale =
-    live == null ||
-    live.fetchedAt == null ||
-    nowSec - live.fetchedAt > 90 * 60
-  if (live && !stale) return withInvestingActuals(live)
-
-  const ff = await loadFfLiveCalendar()
-  if (ff) return withInvestingActuals(ff)
-  if (live) return withInvestingActuals(live)
+  const [live, ff] = await Promise.all([
+    loadLiveDataCalendar(),
+    loadFfLiveCalendar(),
+  ])
+  if (live?.events.length && ff?.events.length) {
+    return withInvestingActuals({
+      events: mergeCalendarRows(live.events, ff.events),
+      fetchedAt: Math.max(live.fetchedAt ?? 0, ff.fetchedAt ?? 0) || null,
+      source: live.source,
+    })
+  }
+  if (live?.events.length) return withInvestingActuals(live)
+  if (ff?.events.length) return withInvestingActuals(ff)
   throw new Error('calendar empty')
 }
 
@@ -531,7 +593,7 @@ async function fetchLiveWiresCached(): Promise<Headline[]> {
   ) {
     return liveWireCache.items
   }
-  const [fj, forexLive, investingJp, investingEco] = await Promise.all([
+  const [fjRaw, forexLive, investingJp, investingEco] = await Promise.all([
     fetchRss2JsonFeed(
       'https://www.financialjuice.com/feed.ashx',
       'FJ',
@@ -553,7 +615,15 @@ async function fetchLiveWiresCached(): Promise<Headline[]> {
       10,
     ).catch(() => [] as Headline[]),
   ])
-  const items = mergeHeadlines([fj, forexLive, investingEco, investingJp])
+  // Japanese Investing first; keep only market-relevant English FJ/ForexLive.
+  const fj = fjRaw.filter(isDeskRailHeadline)
+  const fl = forexLive.filter(isDeskRailHeadline)
+  const items = mergeHeadlines([
+    investingEco,
+    investingJp,
+    fl,
+    fj,
+  ]).filter(isDeskRailHeadline)
   liveWireCache = { at: Date.now(), items }
   return items
 }
@@ -603,8 +673,11 @@ export async function fetchHeadlines(): Promise<Headline[]> {
     const snaps = [cdnSnap, rawSnap, pagesSnap].sort(
       (a, b) => (b.fetchedAt ?? 0) - (a.fetchedAt ?? 0),
     )
-    const snap = snaps.find((s) => s.headlines.length)?.headlines ?? []
-    const merged = mergeHeadlines([wires, snap])
+    const snap = (snaps.find((s) => s.headlines.length)?.headlines ?? []).filter(
+      isDeskRailHeadline,
+    )
+    // Live JA wires first so English snapshot leftovers cannot bury them.
+    const merged = mergeHeadlines([wires, snap]).filter(isDeskRailHeadline)
     if (!merged.length) throw new Error('headlines empty')
     return merged
   }
