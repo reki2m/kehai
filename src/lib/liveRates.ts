@@ -6,7 +6,7 @@ import {
 import type { Candle } from './marketData'
 import type { PairId, Timeframe } from './pairs'
 import { TIMEFRAMES } from './pairs'
-import { apiUrl, liveSnapshotUrl, liveTickUrl } from './http'
+import { apiUrl, liveDataFileUrls } from './http'
 
 export interface LiveQuote {
   price: number
@@ -107,19 +107,47 @@ function tfSeconds(tf: Timeframe): number {
   return TIMEFRAMES.find((t) => t.id === tf)?.seconds ?? 60
 }
 
+async function loadSnapshotJson(
+  pairId: PairId,
+  snapTf: string,
+): Promise<LiveSnapshot | null> {
+  const urls = await liveDataFileUrls(`${pairId}_${snapTf}.json`)
+  let best: LiveSnapshot | null = null
+  // Race a few hosts; keep the freshest fetchedAt (branch CDN/raw often lag).
+  const results = await Promise.all(
+    urls.map(async (url) => {
+      try {
+        const res = await fetch(url, { signal: AbortSignal.timeout(8_000) })
+        if (!res.ok) return null
+        const data = (await res.json()) as LiveSnapshot
+        if (!data.candles || data.candles.length < 30) return null
+        return data
+      } catch {
+        return null
+      }
+    }),
+  )
+  for (const data of results) {
+    if (!data) continue
+    if (
+      !best ||
+      (data.fetchedAt ?? 0) > (best.fetchedAt ?? 0) ||
+      ((data.fetchedAt ?? 0) === (best.fetchedAt ?? 0) &&
+        (data.candles?.length ?? 0) > (best.candles?.length ?? 0))
+    ) {
+      best = data
+    }
+  }
+  return best
+}
+
 async function fetchSnapshot(
   pairId: PairId,
   timeframe: Timeframe,
 ): Promise<{ candles: Candle[]; lastPrice: number | null; source: string }> {
   const snapTf = timeframe === '4H' ? '1H' : timeframe
-  let res = await fetch(liveSnapshotUrl(pairId, snapTf))
-  if (!res.ok && !import.meta.env.DEV) {
-    const base = import.meta.env.BASE_URL || '/'
-    res = await fetch(`${base}live/${pairId}_${snapTf}.json?t=${Date.now()}`)
-  }
-  if (!res.ok) throw new Error(`live ${res.status}`)
-  const data = (await res.json()) as LiveSnapshot
-  if (!data.candles || data.candles.length < 30) throw new Error('live empty')
+  const data = await loadSnapshotJson(pairId, snapTf)
+  if (!data?.candles || data.candles.length < 30) throw new Error('live empty')
   let out = data.candles.map((c) => ({ ...c }))
   if (timeframe === '4H') out = resample(out, 4)
   const lastPrice =
@@ -248,49 +276,58 @@ async function fetchTwelvePrice(pairId: PairId): Promise<LiveQuote | null> {
   }
 }
 
-/** CI が Swissquote/Yahoo で書いたティック（CORS不要・raw.githubusercontent） */
+/** CI が Swissquote/Yahoo で書いたティック（CORS不要・SHA pin / CDN / raw） */
 async function fetchSnapshotTick(pairId: PairId): Promise<LiveQuote | null> {
-  const res = await fetch(liveTickUrl(pairId))
-  // Missing ticks (e.g. VIX/US10Y) are common — return null without throwing
-  // so the browser console stays quiet and Yahoo/live snapshots remain the path.
-  if (!res.ok) return null
-  const data = (await res.json()) as {
-    mid?: number
-    bid?: number
-    ask?: number
-    lastPrice?: number
-    fetchedAt?: number
-    source?: string
+  const urls = await liveDataFileUrls(`tick_${pairId}.json`)
+  let best: LiveQuote | null = null
+  const results = await Promise.all(
+    urls.map(async (url) => {
+      try {
+        const res = await fetch(url, { signal: AbortSignal.timeout(5_000) })
+        // Missing ticks (e.g. VIX/US10Y) are common — skip quietly.
+        if (!res.ok) return null
+        return (await res.json()) as {
+          mid?: number
+          bid?: number
+          ask?: number
+          lastPrice?: number
+          fetchedAt?: number
+          source?: string
+        }
+      } catch {
+        return null
+      }
+    }),
+  )
+  for (const data of results) {
+    if (!data) continue
+    const bid =
+      data.bid != null && Number.isFinite(data.bid) ? data.bid : undefined
+    const ask =
+      data.ask != null && Number.isFinite(data.ask) ? data.ask : undefined
+    const price =
+      data.mid ??
+      data.lastPrice ??
+      (bid != null && ask != null ? (bid + ask) / 2 : null)
+    if (price == null || !Number.isFinite(price)) continue
+    const q: LiveQuote = {
+      price,
+      bid,
+      ask,
+      source: data.source ?? 'live-data',
+      at: data.fetchedAt ?? Math.floor(Date.now() / 1000),
+    }
+    if (!best || q.at > best.at) best = q
   }
-  const bid = data.bid != null && Number.isFinite(data.bid) ? data.bid : undefined
-  const ask = data.ask != null && Number.isFinite(data.ask) ? data.ask : undefined
-  const price =
-    data.mid ??
-    data.lastPrice ??
-    (bid != null && ask != null ? (bid + ask) / 2 : null)
-  if (price == null || !Number.isFinite(price)) return null
-  return {
-    price,
-    bid,
-    ask,
-    source: data.source ?? 'live-data',
-    at: data.fetchedAt ?? Math.floor(Date.now() / 1000),
-  }
+  return best
 }
 
 /** CI-written Yahoo tip (Pages has no /api/yahoo proxy). */
 async function fetchYahooLiveSnapshotQuote(
   pairId: PairId,
 ): Promise<LiveQuote | null> {
-  const url = liveSnapshotUrl(pairId, '1m')
-  const res = await fetch(url)
-  if (!res.ok) return null
-  const data = (await res.json()) as {
-    lastPrice?: number
-    fetchedAt?: number
-    candles?: Array<{ close: number; time: number }>
-    source?: string
-  }
+  const data = await loadSnapshotJson(pairId, '1m')
+  if (!data) return null
   const tip = data.candles?.length
     ? data.candles[data.candles.length - 1]!.close
     : null
@@ -799,15 +836,12 @@ export function preserveLiveTip(
  */
 export async function fetchSnapshotM1(pairId: PairId): Promise<Candle[]> {
   // `_1m_day` (≈28h, USDJPY) when CI provides it, else the standard 360-bar file.
-  let res = await fetch(liveSnapshotUrl(pairId, '1m_day'))
-  if (!res.ok) res = await fetch(liveSnapshotUrl(pairId, '1m'))
-  if (!res.ok && !import.meta.env.DEV) {
-    const base = import.meta.env.BASE_URL || '/'
-    res = await fetch(`${base}live/${pairId}_1m.json?t=${Date.now()}`)
-  }
-  if (!res.ok) throw new Error(`live ${res.status}`)
-  const data = (await res.json()) as LiveSnapshot
-  if (!data.candles || data.candles.length < 100) throw new Error('live empty')
+  const day = await loadSnapshotJson(pairId, '1m_day')
+  const data =
+    day && (day.candles?.length ?? 0) >= 100
+      ? day
+      : await loadSnapshotJson(pairId, '1m')
+  if (!data?.candles || data.candles.length < 100) throw new Error('live empty')
   return sanitizeCandles(
     data.candles.map((c) => ({ ...c })),
     60,

@@ -689,10 +689,12 @@ export default function App() {
       } catch (e) {
         if (cancelled) return
         setLiveError(e instanceof Error ? e.message : '取得失敗')
+        // Keep the last good chart on transient feed blips; only clear when
+        // the first load has nothing to show.
         if (initial) {
           setLiveSource(null)
-          setCandles([])
-          setArchiveSignals([])
+          setCandles((prev) => (prev.length >= 30 ? prev : []))
+          if (archive.length < 30) setArchiveSignals([])
         }
       } finally {
         if (!cancelled && initial) setLiveLoading(false)
