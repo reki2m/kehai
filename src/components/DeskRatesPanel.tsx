@@ -2,8 +2,9 @@
  * Live mids for the five desk-core FX pairs — replaces the fill/rules column.
  */
 import { useEffect, useState } from 'react'
-import { fetchBiquoteQuote, subscribeBiquoteTicksMany } from '../lib/biquote'
+import { subscribeBiquoteTicksMany } from '../lib/biquote'
 import { DESK_CORE_IDS } from '../lib/deskCore'
+import { fetchLiveQuote } from '../lib/liveRates'
 import { getPair, type PairId } from '../lib/pairs'
 
 type Dir = 'up' | 'down' | null
@@ -116,7 +117,9 @@ export function DeskRatesPanel({ activeId, onSelect }: Props) {
       await Promise.all(
         DESK_CORE_IDS.map(async (id) => {
           try {
-            const q = await fetchBiquoteQuote(id)
+            // biquote → Twelve → Yahoo/CI Swissquote — never leave the strip blank
+            // on a single-feed outage.
+            const q = await fetchLiveQuote(id)
             if (!q) return
             apply(id, q.price, q.bid ?? null, q.ask ?? null, q.at)
           } catch {

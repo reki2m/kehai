@@ -26,13 +26,75 @@ export function pagesNewsUrl(name: 'calendar' | 'headlines'): string {
 /**
  * Live snapshots:
  * - Dev: same-origin /live (Vite public/)
- * - Prod: jsDelivr of live-data (raw.githubusercontent.com ignores ?t= and stays stale)
+ * - Prod: pin jsDelivr to the live-data tip SHA (branch tags on orphan
+ *   live-data stay stale for hours on both raw.githubusercontent and CDN).
  */
-const LIVE_DATA_CDN =
-  'https://cdn.jsdelivr.net/gh/reki2m/kehai@live-data'
-/** Fallback if jsDelivr lags. */
+const LIVE_DATA_CDN = 'https://cdn.jsdelivr.net/gh/reki2m/kehai@live-data'
+const LIVE_DATA_CDN_SHA = (sha: string) =>
+  `https://cdn.jsdelivr.net/gh/reki2m/kehai@${sha}`
+/** Fallback host when CDN misses. */
 export const LIVE_DATA_RAW =
   'https://raw.githubusercontent.com/reki2m/kehai/live-data'
+
+const TIP_TTL_MS = 90_000
+let tipCache: { sha: string; at: number } | null = null
+let tipInflight: Promise<string | null> | null = null
+
+/** @internal vitest only */
+export function resetLiveDataTipCacheForTests(): void {
+  tipCache = null
+  tipInflight = null
+}
+
+/** Resolve current `live-data` tip SHA (cached ~90s). */
+export async function resolveLiveDataTipSha(): Promise<string | null> {
+  const now = Date.now()
+  if (tipCache && now - tipCache.at < TIP_TTL_MS) return tipCache.sha
+  if (tipInflight) return tipInflight
+  tipInflight = (async () => {
+    try {
+      const res = await fetch(
+        'https://api.github.com/repos/reki2m/kehai/commits/live-data?per_page=1',
+        {
+          headers: { Accept: 'application/vnd.github+json' },
+          signal: AbortSignal.timeout(5_000),
+        },
+      )
+      if (!res.ok) return tipCache?.sha ?? null
+      const data = (await res.json()) as { sha?: string }
+      if (!data.sha) return tipCache?.sha ?? null
+      tipCache = { sha: data.sha, at: Date.now() }
+      return data.sha
+    } catch {
+      return tipCache?.sha ?? null
+    } finally {
+      tipInflight = null
+    }
+  })()
+  return tipInflight
+}
+
+/** Prod URLs for one live-data file, freshest-first when tip SHA is known. */
+export async function liveDataFileUrls(file: string): Promise<string[]> {
+  const bust = Date.now()
+  if (import.meta.env.DEV) {
+    const base = import.meta.env.BASE_URL || '/'
+    return [`${base}live/${file}?t=${bust}`]
+  }
+  const sha = await resolveLiveDataTipSha()
+  const urls: string[] = []
+  if (sha) urls.push(`${LIVE_DATA_CDN_SHA(sha)}/${file}?t=${bust}`)
+  urls.push(`${LIVE_DATA_CDN}/${file}?t=${bust}`)
+  urls.push(`${LIVE_DATA_RAW}/${file}?t=${bust}`)
+  // SHA-pinned raw also bypasses branch-tag Fastly HIT on orphan pushes.
+  if (sha) {
+    urls.push(
+      `https://raw.githubusercontent.com/reki2m/kehai/${sha}/${file}?t=${bust}`,
+    )
+  }
+  urls.push(`${import.meta.env.BASE_URL || '/'}live/${file}?t=${bust}`)
+  return urls
+}
 
 export function liveSnapshotUrl(pairId: string, timeframe: string): string {
   const bust = Date.now()
@@ -41,6 +103,11 @@ export function liveSnapshotUrl(pairId: string, timeframe: string): string {
     return `${base}live/${pairId}_${timeframe}.json?t=${bust}`
   }
   return `${LIVE_DATA_CDN}/${pairId}_${timeframe}.json?t=${bust}`
+}
+
+/** Secondary CDN URL (branch tag — may lag; prefer liveDataFileUrls). */
+export function liveSnapshotCdnUrl(pairId: string, timeframe: string): string {
+  return `${LIVE_DATA_CDN}/${pairId}_${timeframe}.json?t=${Date.now()}`
 }
 
 export function liveNewsUrl(name: 'calendar' | 'headlines'): string {
@@ -60,6 +127,10 @@ export function liveTickUrl(pairId: string): string {
     return `${base}live/tick_${pairId}.json?t=${bust}`
   }
   return `${LIVE_DATA_CDN}/tick_${pairId}.json?t=${bust}`
+}
+
+export function liveTickCdnUrl(pairId: string): string {
+  return `${LIVE_DATA_CDN}/tick_${pairId}.json?t=${Date.now()}`
 }
 
 /** CI live-data health stamp (fetchedAt / fail counts). */
