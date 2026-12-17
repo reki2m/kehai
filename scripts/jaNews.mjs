@@ -151,6 +151,11 @@ const EXACT = {
   'Prelim Machine Tool Orders y/y': '工作機械受注速報 前年比',
   'Machine Tool Orders y/y': '工作機械受注 前年比',
   'German Factory Orders m/m': 'ドイツ工場受注 前月比',
+  'NAHB Housing Market Index': 'NAHB住宅市場指数',
+  'EU Economic Summit': 'EU経済サミット',
+  'Monetary Policy Summary': '金融政策要約',
+  'BOE Inflation Letter': '英中銀インフレ書簡',
+  'CBI Industrial Order Expectations': 'CBI製造業受注見通し',
 
   // Japan
   'BOJ Policy Rate': '日銀政策金利',
