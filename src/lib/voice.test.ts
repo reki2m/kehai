@@ -40,10 +40,14 @@ describe('voice helpers', () => {
     expect(chunks.every((c) => c.length <= 60)).toBe(true)
   })
 
-  it('formats rate change without 前からで cutoff phrasing', () => {
-    expect(formatPipsChange(1.2, '直近1分')).toBe('直近1分は、プラス1.2ピプス')
-    expect(formatPipsChange(-0.01, '直近1分')).toBe('直近1分は、ほぼ変わらず')
-    expect(formatPipsChange(12, '直近5分')).toBe('直近5分は、プラス12ピプス')
+  it('formats rate change with pauses so 1分 and pips do not glue', () => {
+    expect(formatPipsChange(1.2, '直近1分')).toBe('直近1分。プラス、1てん2ピプス')
+    expect(formatPipsChange(7.2, '直近1分')).toBe('直近1分。プラス、7てん2ピプス')
+    expect(formatPipsChange(-0.01, '直近1分')).toBe('直近1分。ほぼ変わらず')
+    expect(formatPipsChange(12, '直近5分')).toBe('直近5分。プラス、12ピプス')
+    expect(formatPipsChange(-3.5, '直近5分')).toBe(
+      '直近5分。マイナス、3てん5ピプス',
+    )
   })
 
   it('builds mid text as the bid/ask midpoint', () => {
