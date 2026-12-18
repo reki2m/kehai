@@ -1,5 +1,6 @@
 import { useMemo, useState } from 'react'
 import {
+  isDeskRailHeadline,
   scoreHeadlineImportance,
   type Headline,
   type Importance,
@@ -58,7 +59,9 @@ export function LatestNewsBox({ headlines, loading, error, nowMs }: Props) {
   const [openId, setOpenId] = useState<string | null>(null)
   const items = useMemo(() => {
     const cutoff = (nowMs ?? Date.now()) / 1000 - 36 * 3600
-    return pinDeskHeadlines(headlines.filter((h) => h.time >= cutoff)).slice(0, 18)
+    return pinDeskHeadlines(
+      headlines.filter((h) => h.time >= cutoff && isDeskRailHeadline(h)),
+    ).slice(0, 18)
   }, [headlines, nowMs])
   const ja = useJaHeadlines(
     items.flatMap((h) => (h.summary ? [h.title, h.summary] : [h.title])),

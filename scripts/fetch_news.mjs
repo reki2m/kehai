@@ -63,6 +63,29 @@ function cleanTitle(title, source) {
   return t
 }
 
+/** rss2json / naive ISO times are UTC; do not let host TZ shift them. */
+function parseRssPubDateMs(raw) {
+  const s = String(raw ?? '').trim()
+  if (!s) return NaN
+  if (/Z$/i.test(s) || /\bGMT\b/i.test(s) || /[+-]\d{2}:?\d{2}\s*$/.test(s)) {
+    return Date.parse(s)
+  }
+  const m = s.match(
+    /^(\d{4})-(\d{2})-(\d{2})[ T](\d{2}):(\d{2})(?::(\d{2}))?(?:\.\d+)?$/,
+  )
+  if (m) {
+    return Date.UTC(
+      Number(m[1]),
+      Number(m[2]) - 1,
+      Number(m[3]),
+      Number(m[4]),
+      Number(m[5]),
+      Number(m[6] ?? 0),
+    )
+  }
+  return Date.parse(s)
+}
+
 function parseRss(xml, source, limit) {
   const items = [...xml.matchAll(/<item>([\s\S]*?)<\/item>/g)].slice(0, limit)
   const out = []
@@ -72,7 +95,7 @@ function parseRss(xml, source, limit) {
     const title = cleanTitle(raw, source)
     const link = pick(block, 'link')
     const pub = pick(block, 'pubDate')
-    const t = Date.parse(pub)
+    const t = parseRssPubDateMs(pub)
     if (!title) continue
     const time = Number.isFinite(t) ? Math.floor(t / 1000) : fetchedAt
     out.push({
@@ -320,7 +343,7 @@ function parseLabeledRss(xml, source, label, idPrefix, limit, stripRe) {
     const link = pick(block, 'link')
     const pub = pick(block, 'pubDate')
     const guid = pick(block, 'guid')
-    const t = Date.parse(pub)
+    const t = parseRssPubDateMs(pub)
     const time = Number.isFinite(t) ? Math.floor(t / 1000) : fetchedAt
     out.push({
       id: guid ? `${idPrefix}-${guid}` : `${idPrefix}-${time}-${raw.slice(0, 40)}`,
@@ -419,41 +442,56 @@ const PRINT_RE =
   /\b(CPI|PPI|PCE|NFP|non-?farm|payrolls?|unemployment rate|jobless claims|initial claims|continuing claims|GDP|retail sales|ISM|PMI|durable goods|housing starts|building permits|ADP|consumer price|producer price|personal income|personal spending|trade balance|manufactured goods|JOLTS|average hourly|core inflation|natural gas)\b|雇用統計|失業率|求人|消費者物価|生産者物価|小売売上|住宅着工|耐久財|新規失業|天然ガス|ACTUAL\b|実績/i
 
 let xposts = []
+const X_MAX_AGE_SEC = 7 * 24 * 60 * 60
 await Promise.all(
   X_ACCOUNTS.map(async (account) => {
     const paths = [account.path, account.handle]
+    // Prefer /statuses; fall back to /media when FxEmbed statuses 5xxs.
+    const ends = ['statuses', 'media']
+    let got = false
     for (const path of paths) {
-      try {
-        const res = await fetch(
-          `https://api.fxtwitter.com/2/profile/${path}/statuses?count=20`,
-          { headers: { 'User-Agent': 'Mozilla/5.0 KEHAI-news' } },
-        )
-        if (!res.ok) {
-          console.error('x', account.handle, path, res.status)
-          continue
-        }
-        const data = await res.json()
-        for (const post of data.results ?? []) {
-          const text = String(post.text || post.raw_text || '')
-            .replace(/\s+/g, ' ')
-            .trim()
-          if (!text || !post.id) continue
-          const relay = post.reposted_by ? '転送 ' : ''
-          const title = `${account.label} · ${relay}${text.slice(0, 180)}`
-          const time = Number(post.created_timestamp)
-          xposts.push({
-            id: `x-${post.id}`,
-            time: Number.isFinite(time) ? time : fetchedAt,
-            title,
-            link: post.url || `https://x.com/${account.handle}/status/${post.id}`,
-            kind: 'headline',
-            source: `X · ${account.label}`,
-            summary: text,
+      if (got) break
+      for (const end of ends) {
+        try {
+          const res = await fetch(
+            `https://api.fxtwitter.com/2/profile/${path}/${end}?count=20`,
+            { headers: { 'User-Agent': 'Mozilla/5.0 KEHAI-news' } },
+          )
+          if (!res.ok) {
+            console.error('x', account.handle, path, end, res.status)
+            continue
+          }
+          const data = await res.json()
+          let results = data.results ?? []
+          const floor = fetchedAt - X_MAX_AGE_SEC
+          results = results.filter((post) => {
+            const t = Number(post.created_timestamp)
+            return Number.isFinite(t) && t >= floor
           })
+          if (!results.length && end !== 'statuses') continue
+          for (const post of results) {
+            const text = String(post.text || post.raw_text || '')
+              .replace(/\s+/g, ' ')
+              .trim()
+            if (!text || !post.id || text === '[object Object]') continue
+            const relay = post.reposted_by ? '転送 ' : ''
+            const title = `${account.label} · ${relay}${text.slice(0, 180)}`
+            const time = Number(post.created_timestamp)
+            xposts.push({
+              id: `x-${post.id}`,
+              time: Number.isFinite(time) ? time : fetchedAt,
+              title,
+              link: post.url || `https://x.com/${account.handle}/status/${post.id}`,
+              kind: 'headline',
+              source: `X · ${account.label}`,
+              summary: text,
+            })
+          }
+          got = true
+          break
+        } catch (e) {
+          console.error('x fail', account.handle, path, end, e.message || e)
         }
-        break
-      } catch (e) {
-        console.error('x fail', account.handle, e.message || e)
       }
     }
   }),
