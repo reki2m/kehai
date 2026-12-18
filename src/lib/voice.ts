@@ -634,13 +634,23 @@ export function unlockAudio(): void {
   // Silent unlock — avoid the stiff「サインを読み上げます」line.
 }
 
-/** Exported for tests — keep phrasing TTS-safe (avoid「〜前からで」切れ). */
+/** Speak pip magnitude so「7.2」does not glue onto「直近1分」. */
+function pipsAmountJa(abs: number): string {
+  if (abs >= 10) return abs.toFixed(0)
+  const [whole, frac = '0'] = abs.toFixed(1).split('.')
+  return `${whole}てん${frac}`
+}
+
+/**
+ * Exported for tests — keep phrasing TTS-safe.
+ * Pause after the window and after プラス/マイナス so synth does not say
+ *「直近1分7てん2ピプス」(swallows the direction word).
+ */
 export function formatPipsChange(pips: number, windowJa: string): string {
   const abs = Math.abs(pips)
-  const rounded = abs >= 10 ? abs.toFixed(0) : abs.toFixed(1)
-  if (Math.abs(pips) < 0.05) return `${windowJa}は、ほぼ変わらず`
+  if (Math.abs(pips) < 0.05) return `${windowJa}。ほぼ変わらず`
   const dir = pips > 0 ? 'プラス' : 'マイナス'
-  return `${windowJa}は、${dir}${rounded}ピプス`
+  return `${windowJa}。${dir}、${pipsAmountJa(abs)}ピプス`
 }
 
 /** Mid between bid/ask — 「間をとった中央値」for rate TTS. */
