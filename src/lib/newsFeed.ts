@@ -139,6 +139,54 @@ export function isMarketVoiceHeadline(title: string): boolean {
   )
 }
 
+function hasJapanese(text: string): boolean {
+  return /[\u3040-\u30ff\u3400-\u9fff]/.test(text)
+}
+
+/**
+ * Keep Japanese wires and FX/macro English; drop FJ corporate/AI noise
+ * that floods 最新ニュース.
+ *
+ * Note: all `FJ ·` rows score importance≥3 via X_WIRE_RE — do not use that
+ * alone or corporate FJ blurbs refill the rail.
+ */
+export function isDeskRailHeadline(h: Headline): boolean {
+  const title = h.title ?? ''
+  if (hasJapanese(title)) return true
+  if (h.source?.startsWith('X')) return true
+  const t = stripHeadlineLabel(title)
+  return FX_RELATED_RE.test(t) || EQUITY_RELATED_RE.test(t)
+}
+
+/**
+ * Parse RSS / rss2json pubDate to epoch ms.
+ *
+ * rss2json emits naive `YYYY-MM-DD HH:mm:ss` that are UTC. Browsers in
+ * Asia/Tokyo treat those as local → desk times show ~9h early (e.g. 03:39
+ * instead of 12:39) and the rail looks frozen in the early morning.
+ */
+export function parseRssPubDateMs(raw: string | undefined | null): number {
+  const s = (raw ?? '').trim()
+  if (!s) return NaN
+  if (/Z$/i.test(s) || /\bGMT\b/i.test(s) || /[+-]\d{2}:?\d{2}\s*$/.test(s)) {
+    return Date.parse(s)
+  }
+  const m = s.match(
+    /^(\d{4})-(\d{2})-(\d{2})[ T](\d{2}):(\d{2})(?::(\d{2}))?(?:\.\d+)?$/,
+  )
+  if (m) {
+    return Date.UTC(
+      Number(m[1]),
+      Number(m[2]) - 1,
+      Number(m[3]),
+      Number(m[4]),
+      Number(m[5]),
+      Number(m[6] ?? 0),
+    )
+  }
+  return Date.parse(s)
+}
+
 /** Score a Reuters/Investing/X headline for desk color (1–5). Default = low. */
 export function scoreHeadlineImportance(title: string): Importance {
   const raw = title.normalize('NFKC')
@@ -408,7 +456,7 @@ function parseRssItems(
         .trim()
         .slice(0, 480)
     }
-    const t = Date.parse(pub)
+    const t = parseRssPubDateMs(pub)
     if (!title) continue
     const time = Number.isFinite(t) ? Math.floor(t / 1000) : Date.now() / 1000
     const display = source === 'Reuters' ? `Reuters · ${title}` : title
@@ -467,8 +515,10 @@ export function parseRss2JsonItems(
     const rawTitle = (it.title ?? '').trim()
     const title = cleanHeadlineTitle(rawTitle, source)
     if (!title) continue
-    const t = Date.parse(it.pubDate ?? '')
-    const time = Number.isFinite(t) ? Math.floor(t / 1000) : Math.floor(Date.now() / 1000)
+    const t = parseRssPubDateMs(it.pubDate)
+    const time = Number.isFinite(t)
+      ? Math.floor(t / 1000)
+      : Math.floor(Date.now() / 1000)
     let summary = it.description ? stripHtml(it.description) : undefined
     if (summary) {
       summary = summary.replace(/\s+/g, ' ').trim().slice(0, 480)
@@ -531,7 +581,7 @@ async function fetchLiveWiresCached(): Promise<Headline[]> {
   ) {
     return liveWireCache.items
   }
-  const [fj, forexLive, investingJp, investingEco] = await Promise.all([
+  const [fjRaw, forexLive, investingJp, investingEco] = await Promise.all([
     fetchRss2JsonFeed(
       'https://www.financialjuice.com/feed.ashx',
       'FJ',
@@ -553,7 +603,15 @@ async function fetchLiveWiresCached(): Promise<Headline[]> {
       10,
     ).catch(() => [] as Headline[]),
   ])
-  const items = mergeHeadlines([fj, forexLive, investingEco, investingJp])
+  // Japanese Investing first; keep only market-relevant English FJ/ForexLive.
+  const fj = fjRaw.filter(isDeskRailHeadline)
+  const fl = forexLive.filter(isDeskRailHeadline)
+  const items = mergeHeadlines([
+    investingEco,
+    investingJp,
+    fl,
+    fj,
+  ]).filter(isDeskRailHeadline)
   liveWireCache = { at: Date.now(), items }
   return items
 }
@@ -603,8 +661,11 @@ export async function fetchHeadlines(): Promise<Headline[]> {
     const snaps = [cdnSnap, rawSnap, pagesSnap].sort(
       (a, b) => (b.fetchedAt ?? 0) - (a.fetchedAt ?? 0),
     )
-    const snap = snaps.find((s) => s.headlines.length)?.headlines ?? []
-    const merged = mergeHeadlines([wires, snap])
+    const snap = (
+      snaps.find((s) => s.headlines.length)?.headlines ?? []
+    ).filter(isDeskRailHeadline)
+    // Live JA wires first so English snapshot leftovers cannot bury them.
+    const merged = mergeHeadlines([wires, snap]).filter(isDeskRailHeadline)
     if (!merged.length) throw new Error('headlines empty')
     return merged
   }

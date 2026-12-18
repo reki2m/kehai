@@ -20,7 +20,7 @@ describe('parseRss2JsonItems', () => {
     )
     expect(rows).toHaveLength(1)
     expect(rows[0]!.title).toMatch(/^FJ ·/)
-    expect(rows[0]!.time).toBeGreaterThan(1_700_000_000)
+    expect(rows[0]!.time).toBe(Date.UTC(2026, 11, 16, 9, 30, 0) / 1000)
     expect(rows[0]!.summary).toContain('Flash')
   })
 
