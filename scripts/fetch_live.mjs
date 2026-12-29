@@ -90,6 +90,35 @@ async function fetchChart(symbol, interval, range) {
   return res.json()
 }
 
+/** Yahoo 1m rejects range=1mo; stitch 7-day windows (API keeps ~30d of M1). */
+async function fetchChartPeriod(symbol, interval, period1, period2) {
+  const url = `https://query1.finance.yahoo.com/v8/finance/chart/${encodeURIComponent(symbol)}?interval=${interval}&period1=${period1}&period2=${period2}`
+  const res = await fetch(url, {
+    headers: { 'User-Agent': 'Mozilla/5.0 KEHAI-live-fetcher' },
+  })
+  if (!res.ok) throw new Error(`Yahoo ${res.status} ${symbol} ${period1}`)
+  return res.json()
+}
+
+async function fetchUsdJpyMonthM1() {
+  const end = Math.floor(Date.now() / 1000)
+  const byTime = new Map()
+  // 5×7d covers Yahoo's ~30d M1 lookback so 本月/通算 can be rebuilt.
+  for (let i = 0; i < 5; i++) {
+    const period2 = end - i * 7 * 86400
+    const period1 = period2 - 7 * 86400
+    try {
+      const data = await fetchChartPeriod('USDJPY=X', '1m', period1, period2)
+      const { candles } = toCandles(data, 60, 20_000)
+      for (const c of candles) byTime.set(c.time, c)
+    } catch (e) {
+      console.error('usdjpy month chunk', period1, e.message || e)
+    }
+    await new Promise((r) => setTimeout(r, 200))
+  }
+  return [...byTime.values()].sort((a, b) => a.time - b.time)
+}
+
 function toCandles(data, stepSec = 60, keep = 360) {
   const result = data?.chart?.result?.[0]
   const ts = result?.timestamp ?? []
@@ -233,6 +262,31 @@ for (const [pairId, symbol] of Object.entries(SYMBOLS)) {
       console.error('fail', pairId, tf, e.message || e)
     }
   }
+}
+
+try {
+  const month = await fetchUsdJpyMonthM1()
+  if (month.length >= 1000) {
+    writeFileSync(
+      join(OUT, 'USDJPY_1m_month.json'),
+      JSON.stringify({
+        pairId: 'USDJPY',
+        timeframe: '1m',
+        source: 'Yahoo Finance',
+        fetchedAt,
+        lastPrice: month[month.length - 1]?.close ?? null,
+        candles: month,
+      }),
+    )
+    console.log('ok USDJPY 1m_month', month.length)
+    ok++
+  } else {
+    console.error('USDJPY 1m_month short', month.length)
+  }
+} catch (e) {
+  fail++
+  failures.push(`chart:USDJPY:1m_month:${e.message || e}`)
+  console.error('fail USDJPY 1m_month', e.message || e)
 }
 
 const total = ok + fail

@@ -22,6 +22,9 @@ interface Props {
   ask?: string
   changeText?: string
   changeUp?: boolean
+  /** JST calendar-day move (open → last). */
+  dayChangeText?: string
+  dayChangeUp?: boolean
   spreadLabel?: string
   barElapsedSec?: number | null
   barSeconds?: number | null
@@ -37,6 +40,8 @@ export function SimpleBoard({
   ask = '—',
   changeText,
   changeUp = true,
+  dayChangeText,
+  dayChangeUp = true,
   spreadLabel,
   barElapsedSec = null,
   barSeconds = null,
@@ -97,10 +102,23 @@ export function SimpleBoard({
             <strong className="simple-quote-num">{ask}</strong>
           </div>
         </div>
-        {(changeText || spreadLabel || showBar) && (
+        {(dayChangeText || changeText || spreadLabel || showBar) && (
           <p className="simple-quote-meta">
+            {dayChangeText != null && (
+              <span
+                className={dayChangeUp ? 'up' : 'down'}
+                title="日本時間の当日始値からの変動"
+              >
+                当日 {dayChangeText}
+              </span>
+            )}
             {changeText != null && (
-              <span className={changeUp ? 'up' : 'down'}>{changeText}</span>
+              <span
+                className={changeUp ? 'up' : 'down'}
+                title="表示中チャート左端からの変動（1日の変動率ではない）"
+              >
+                表示足 {changeText}
+              </span>
             )}
             {spreadLabel != null && <span>スプレッド {spreadLabel}</span>}
             {showBar && (

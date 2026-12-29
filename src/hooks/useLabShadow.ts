@@ -5,10 +5,16 @@ import {
   type DonchianTrade,
 } from '../lib/labDonchian'
 import { getLabActiveSpec } from '../lib/labActiveSpec'
-import { fetchLiveCandles, fetchSnapshotM1 } from '../lib/liveRates'
+import { histCandlesUrl } from '../lib/http'
+import {
+  fetchLabShadowM1,
+  fetchLiveCandles,
+  mergeArchiveCandles,
+} from '../lib/liveRates'
 import type { Candle } from '../lib/marketData'
 import {
   loadLabLedger,
+  replaceTradesFrom,
   saveLabLedger,
   upsertTrades,
   type LedgerTrade,
@@ -44,7 +50,7 @@ export interface LabShadowState {
   trades: LedgerTrade[]
   /** Fresh run on the live feed — open / pending / channel status. */
   live: DonchianRun | null
-  /** Source age of the 5-day snapshot used for the ledger (sec). */
+  /** Source age of the M1 history used for the ledger (sec). */
   snapshotAgeSec: number | null
   /** Seconds between the last completed bar's close and now — the signal-latency floor. */
   liveLagSec: number | null
@@ -55,7 +61,7 @@ export interface LabShadowState {
 
 /**
  * Shadow-tracks the lab Donchian fade on USDJPY regardless of any manual entry.
- * Closed trades come from the 5-day CI snapshot (one consistent source);
+ * Closed trades come from the ~30d CI month snapshot + November archive;
  * the live signal state comes from the fastest feed.
  */
 export function useLabShadow(): LabShadowState {
@@ -77,7 +83,18 @@ export function useLabShadow(): LabShadowState {
       snapBusy.current = true
       try {
         const nowSec = Math.floor(Date.now() / 1000)
-        const snap = completed(await fetchSnapshotM1('USDJPY'), nowSec)
+        const liveSnap = completed(await fetchLabShadowM1(), nowSec)
+        let hist: Candle[] = []
+        try {
+          const histRes = await fetch(histCandlesUrl('USDJPY', '1m'))
+          if (histRes.ok) {
+            const body = (await histRes.json()) as { candles?: Candle[] }
+            hist = Array.isArray(body.candles) ? body.candles : []
+          }
+        } catch {
+          hist = []
+        }
+        const snap = completed(mergeArchiveCandles(hist, liveSnap, 60), nowSec)
         if (cancelled) return
         const spec = getLabActiveSpec()
         if (snap.length > WARMUP_BARS + spec.n) {
@@ -87,7 +104,14 @@ export function useLabShadow(): LabShadowState {
             .filter((t) => t.entryTime >= from)
             .map(toLedger)
           setTrades((prev) => {
-            const next = upsertTrades(prev, incoming)
+            const spanSec =
+              snap[snap.length - 1]!.time - snap[0]!.time
+            // Long history (archive + ~30d) rebuilds 本月/通算; short fallback
+            // still upserts so a 6h snapshot cannot wipe older days.
+            const next =
+              spanSec >= 5 * 86400
+                ? replaceTradesFrom(prev, incoming, from)
+                : upsertTrades(prev, incoming)
             saveLabLedger(next)
             return next
           })

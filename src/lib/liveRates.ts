@@ -797,21 +797,50 @@ export function preserveLiveTip(
  * Whole CI snapshot of 1m bars (single source, ≈28h for USDJPY). Unlike
  * fetchLiveCandles it is NOT trimmed to 360 bars — used for day/month shadow performance.
  */
+async function loadSnapshotCandles(
+  pairId: PairId,
+  snapTf: string,
+  minBars: number,
+): Promise<Candle[] | null> {
+  const urls = [liveSnapshotUrl(pairId, snapTf)]
+  if (!import.meta.env.DEV) {
+    const base = import.meta.env.BASE_URL || '/'
+    urls.push(`${base}live/${pairId}_${snapTf}.json?t=${Date.now()}`)
+  }
+  for (const url of urls) {
+    try {
+      const res = await fetch(url)
+      if (!res.ok) continue
+      const data = (await res.json()) as LiveSnapshot
+      if (!data.candles || data.candles.length < minBars) continue
+      return sanitizeCandles(
+        data.candles.map((c) => ({ ...c })),
+        60,
+      )
+    } catch {
+      /* try next */
+    }
+  }
+  return null
+}
+
 export async function fetchSnapshotM1(pairId: PairId): Promise<Candle[]> {
   // `_1m_day` (≈28h, USDJPY) when CI provides it, else the standard 360-bar file.
-  let res = await fetch(liveSnapshotUrl(pairId, '1m_day'))
-  if (!res.ok) res = await fetch(liveSnapshotUrl(pairId, '1m'))
-  if (!res.ok && !import.meta.env.DEV) {
-    const base = import.meta.env.BASE_URL || '/'
-    res = await fetch(`${base}live/${pairId}_1m.json?t=${Date.now()}`)
-  }
-  if (!res.ok) throw new Error(`live ${res.status}`)
-  const data = (await res.json()) as LiveSnapshot
-  if (!data.candles || data.candles.length < 100) throw new Error('live empty')
-  return sanitizeCandles(
-    data.candles.map((c) => ({ ...c })),
-    60,
-  )
+  const day = await loadSnapshotCandles(pairId, '1m_day', 100)
+  if (day) return day
+  const m1 = await loadSnapshotCandles(pairId, '1m', 100)
+  if (m1) return m1
+  throw new Error('live empty')
+}
+
+/**
+ * Lab shadow history: ~30d USDJPY M1 when CI ships `_1m_month`, else the
+ * day/360 fallback. Caller may prepend the bundled November archive.
+ */
+export async function fetchLabShadowM1(): Promise<Candle[]> {
+  const month = await loadSnapshotCandles('USDJPY', '1m_month', 1000)
+  if (month) return month
+  return fetchSnapshotM1('USDJPY')
 }
 
 export async function fetchLiveCandles(

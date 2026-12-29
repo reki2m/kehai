@@ -203,6 +203,53 @@
   font-size: 0.72rem;
 }
 
+.day-report-recent {
+  margin: 0.3rem 0 0;
+}
+
+.day-report-recent-head {
+  margin: 0 0 0.15rem;
+  font-size: 0.58rem;
+  color: var(--muted);
+}
+
+.day-report-recent ol {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: 0.15rem;
+}
+
+.day-report-recent li {
+  display: grid;
+  gap: 0.02rem;
+  padding: 0.12rem 0.08rem;
+  border: 1px solid var(--line);
+  text-align: center;
+  font-variant-numeric: tabular-nums;
+}
+
+.day-report-recent span,
+.day-report-recent small {
+  font-size: 0.52rem;
+  color: var(--muted);
+}
+
+.day-report-recent strong {
+  font-family: var(--font-mono);
+  font-size: 0.62rem;
+}
+
+.day-report-recent .up {
+  color: #5eead4;
+}
+
+.day-report-recent .down {
+  color: #f0a8a8;
+}
+
 .day-report-grid {
   display: grid;
   grid-template-columns: 1fr 1fr;
@@ -441,8 +488,8 @@
   width: 100%;
   max-width: 100%;
   /* Fixed band so peak/aux get a real height budget and can scroll. */
-  height: 11rem;
-  max-height: 11rem;
+  height: 13.2rem;
+  max-height: 13.2rem;
   overflow: hidden;
   box-sizing: border-box;
 }
@@ -1621,10 +1668,14 @@
 
   .desk-strip-fill,
   .desk-strip-peak,
-  .desk-strip-aux,
   .desk-strip-learn {
     height: 10rem;
     max-height: 10rem;
+  }
+
+  .desk-strip-aux {
+    height: 13.2rem;
+    max-height: 13.2rem;
   }
 
   .desk-strip-score-row {

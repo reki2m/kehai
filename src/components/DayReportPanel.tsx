@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react'
 import { BROKER_SPREAD_PIPS } from '../lib/filters'
-import type { PerfWindows } from '../lib/shadowLedger'
+import type { DailyPerf, PerfWindows } from '../lib/shadowLedger'
 import {
   exportFillLogCsv,
   exportFillLogJson,
@@ -25,6 +25,8 @@ interface Props {
   system?: PerfWindows
   /** Hero lead label — default ラボ影. */
   systemLabel?: string
+  /** Last JST days of lab shadow (oldest first). Shown inside 本日の成績. */
+  recentDays?: DailyPerf[]
   /** Nested content inside 本日の成績 (e.g. Session Score). */
   children?: ReactNode
 }
@@ -63,6 +65,7 @@ export function DayReportPanel({
   variant = 'full',
   system,
   systemLabel = 'ラボ影',
+  recentDays,
   children,
 }: Props) {
   const { today, d, spreadCost } = useTodayRollup(refreshKey, spreadCostPips)
@@ -125,6 +128,26 @@ export function DayReportPanel({
                   <small>{system.all.n}本</small>
                 </li>
               </ul>
+              {recentDays && recentDays.length > 0 && (
+                <div className="day-report-recent" aria-label="直近の日別成績">
+                  <p className="day-report-recent-head">直近7日（ラボ影）</p>
+                  <ol>
+                    {recentDays.map((d) => (
+                      <li key={d.day} title={`${d.day} ${d.n}本`}>
+                        <span>{d.day.slice(8)}</span>
+                        <strong
+                          className={
+                            d.net > 0 ? 'up' : d.net < 0 ? 'down' : ''
+                          }
+                        >
+                          {d.n ? `${d.net >= 0 ? '+' : ''}${d.net.toFixed(1)}` : '—'}
+                        </strong>
+                        <small>{d.n ? `${d.n}本` : '休'}</small>
+                      </li>
+                    ))}
+                  </ol>
+                </div>
+              )}
             </>
           ) : (
             <p className="day-report-lead">
