@@ -64,6 +64,8 @@ import {
   type LabManualEntry,
 } from './lib/labManual'
 import {
+  dailyRollup,
+  jstKeyFromSec,
   loadSigLedger,
   rollupWindows,
   saveSigLedger,
@@ -1563,6 +1565,13 @@ export default function App() {
   const last = candles[candles.length - 1]
   const change = last && first ? last.close - first.close : 0
   const changePct = last && first ? (change / first.close) * 100 : 0
+  const todayKey = jstKeyFromSec(Math.floor(freshClock / 1000))
+  const todayBars = candles.filter((c) => jstKeyFromSec(c.time) === todayKey)
+  const dayOpen = todayBars[0]?.open
+  const dayChange =
+    last && dayOpen != null && Number.isFinite(dayOpen) ? last.close - dayOpen : 0
+  const dayChangePct =
+    last && dayOpen != null && dayOpen !== 0 ? (dayChange / dayOpen) * 100 : 0
   const mid =
     livePrice != null && Number.isFinite(livePrice)
       ? livePrice
@@ -3356,6 +3365,8 @@ export default function App() {
               ask={ask}
               changeText={`${change >= 0 ? '+' : ''}${change.toFixed(pair.digits)} (${changePct >= 0 ? '+' : ''}${changePct.toFixed(3)}%)`}
               changeUp={change >= 0}
+              dayChangeText={`${dayChange >= 0 ? '+' : ''}${dayChange.toFixed(pair.digits)} (${dayChangePct >= 0 ? '+' : ''}${dayChangePct.toFixed(3)}%)`}
+              dayChangeUp={dayChange >= 0}
               spreadLabel={spreadLabel}
               barSeconds={
                 TIMEFRAMES.find((t) => t.id === timeframe)?.seconds ?? 60
@@ -3387,6 +3398,7 @@ export default function App() {
                 heroTrades={todayTradeCount(stats)}
                 system={rollupWindows(labShadow.trades, freshClock)}
                 systemLabel="ラボ影"
+                recentDays={dailyRollup(labShadow.trades, 7, freshClock)}
               />
               <div className="desk-aux-scroll">
                 <SystemReportPanel

@@ -62,7 +62,7 @@ export function SystemReportPanel({
       </table>
       <p className="sys-note">
         実エントリー（本日）: {signed(actualToday)} · {actualTrades}本 ·
-        影は直近5日分を再計算
+        影は取得できたM1（最大約30日＋11月アーカイブ）から再計算
       </p>
     </section>
   )

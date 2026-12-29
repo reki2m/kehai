@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import {
+  dailyRollup,
   dailySeries,
   netAtCost,
   strategyHealth,
@@ -7,6 +8,7 @@ import {
   emptySigLedger,
   rollupWindows,
   stepSigLedger,
+  replaceTradesFrom,
   upsertTrades,
   type LedgerTrade,
   type SigRowInput,
@@ -61,11 +63,34 @@ describe('upsertTrades / dailySeries', () => {
     expect(out[0]!.netPips).toBe(9)
   })
 
+  it('replaceTradesFrom drops covered ghosts and keeps older exits', () => {
+    const old = tr('old', 50, 4)
+    const ghost = tr('ghost', 150, 99)
+    const fresh = tr('fresh', 180, 3)
+    const out = replaceTradesFrom([old, ghost], [fresh], 100)
+    expect(out.map((t) => t.id)).toEqual(['old', 'fresh'])
+  })
+
   it('lists the last N JST days including empty ones', () => {
     const s = dailySeries([tr('a', nowSec - 60, 5)], 3, NOW)
     expect(s).toHaveLength(3)
     expect(s[2]).toMatchObject({ day: '2026-12-03', net: 5, n: 1 })
     expect(s[0]!.n).toBe(0)
+  })
+
+  it('dailyRollup includes win rate per JST day', () => {
+    const rows = dailyRollup(
+      [tr('a', nowSec - 60, 5), tr('b', nowSec - 120, -2)],
+      1,
+      NOW,
+    )
+    expect(rows[0]).toMatchObject({
+      day: '2026-12-03',
+      n: 2,
+      wins: 1,
+      winRate: 50,
+      net: 3,
+    })
   })
 })
 

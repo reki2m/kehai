@@ -106,25 +106,55 @@ export function rollupWindows(
   }
 }
 
+export interface DailyPerf {
+  day: string
+  net: number
+  n: number
+  wins: number
+  winRate: number
+}
+
 /** Per-JST-day net for the last `days` days (oldest first), for sparklines. */
 export function dailySeries(
   trades: readonly LedgerTrade[],
   days: number,
   nowMs: number = Date.now(),
 ): Array<{ day: string; net: number; n: number }> {
-  const by = new Map<string, { net: number; n: number }>()
+  return dailyRollup(trades, days, nowMs).map(({ day, net, n }) => ({
+    day,
+    net,
+    n,
+  }))
+}
+
+/** Last `days` JST days with win rate, newest last. */
+export function dailyRollup(
+  trades: readonly LedgerTrade[],
+  days: number,
+  nowMs: number = Date.now(),
+): DailyPerf[] {
+  const by = new Map<string, { net: number; n: number; wins: number }>()
   for (const t of trades) {
     const k = jstKeyFromSec(t.exitTime)
-    const cur = by.get(k) ?? { net: 0, n: 0 }
+    const cur = by.get(k) ?? { net: 0, n: 0, wins: 0 }
     cur.net += t.netPips
     cur.n += 1
+    if (t.netPips > 0) cur.wins += 1
     by.set(k, cur)
   }
-  const out: Array<{ day: string; net: number; n: number }> = []
+  const out: DailyPerf[] = []
   for (let i = days - 1; i >= 0; i--) {
     const k = jstKeyFromSec(Math.floor(nowMs / 1000) - i * 86400)
     const v = by.get(k)
-    out.push({ day: k, net: Math.round((v?.net ?? 0) * 10) / 10, n: v?.n ?? 0 })
+    const n = v?.n ?? 0
+    const wins = v?.wins ?? 0
+    out.push({
+      day: k,
+      net: Math.round((v?.net ?? 0) * 10) / 10,
+      n,
+      wins,
+      winRate: n ? Math.round((wins / n) * 1000) / 10 : 0,
+    })
   }
   return out
 }
@@ -174,8 +204,21 @@ export function upsertTrades(
     .slice(-MAX_TRADES)
 }
 
+/**
+ * Rebuild the covered window from a fresh sim, keep only trades that closed
+ * before `fromSec` (outside the newly recomputed span).
+ */
+export function replaceTradesFrom(
+  existing: readonly LedgerTrade[],
+  incoming: readonly LedgerTrade[],
+  fromSec: number,
+): LedgerTrade[] {
+  const kept = existing.filter((t) => t.exitTime < fromSec)
+  return upsertTrades(kept, incoming)
+}
+
 // ------------------------------------------------------------------ storage
-const LAB_KEY = 'kehai-lab-shadow-v1'
+const LAB_KEY = 'kehai-lab-shadow-v2'
 const SIG_KEY = 'kehai-signal-ledger-v1'
 
 export function loadLabLedger(): LedgerTrade[] {
